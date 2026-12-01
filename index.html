@@ -352,6 +352,10 @@ del{opacity:.55}
       <div><button class="minor" style="width:100%" onclick="exportData('vc-list','6monts-chantiers.json')">⬆️ Exporter tout (JSON)</button></div>
       <div><button class="minor" style="width:100%" onclick="$('imp-vc').click()">⬇️ Importer (JSON)</button><input type="file" id="imp-vc" accept=".json,application/json" style="display:none" onchange="importData('vc-list',this,loadList)"></div>
     </div>
+    <div class="row" style="margin-top:8px;background:#fdf3d3;border:1px solid #f5b800;border-radius:10px;padding:8px">
+      <div><button class="minor" style="width:100%" onclick="exportAll()">🗄️ Exporter TOUT (chauffage + boiler + plans)</button></div>
+      <div><button class="minor" style="width:100%" onclick="$('imp-all').click()">📥 Importer TOUT</button><input type="file" id="imp-all" accept=".json,application/json" style="display:none" onchange="importAll(this)"></div>
+    </div>
     <div class="row" style="margin-top:8px">
       <div><button class="minor" style="width:100%" onclick="transferOut('vc')">📤 Transférer vers un autre appareil</button></div>
       <div><button class="minor" style="width:100%" onclick="transferIn('vc')">📥 Recevoir d'un autre appareil</button></div>
@@ -624,7 +628,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",1.7],["Non isolé (brique pleine/cavage)",1.9],["Bloc creux non isolé",1.4],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v21 · 01/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v22 · 01/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1989,6 +1993,33 @@ function emailRapTh(){
   var pdf=buildTablesPDF(G,meta);
   var fname="rapport-thermique-"+(($("p-nom").value||"chantier").trim().replace(/\s+/g,"-"))+"-"+($("p-date").value||"")+".pdf";
   sharePDF(pdf,fname,"Rapport besoin thermique","Rapport de dimensionnement 6Monts");
+}
+function exportAll(){
+  var all={_app:APP_VER};
+  ["vc-list","bo-list","pl-list"].forEach(function(k){all[k]=JSON.parse(localStorage.getItem(k)||"{}")});
+  var blob=new Blob([JSON.stringify(all)],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="6monts-sauvegarde.json";
+  document.body.appendChild(a);a.click();a.remove();
+}
+function importAll(inp){
+  var f=inp.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var imported=JSON.parse(r.result);
+      var n=0;
+      ["vc-list","bo-list","pl-list"].forEach(function(k){
+        var imp=imported[k];if(!imp)return;
+        var all=JSON.parse(localStorage.getItem(k)||"{}");
+        Object.keys(imp).forEach(function(p){all[p]=imp[p];n++});
+        localStorage.setItem(k,JSON.stringify(all));
+      });
+      loadList();loadBoList();loadPlList();
+      alert("Import complet : "+n+" élément(s) ajouté(s)/mis à jour ✓ (chauffage + boiler + plans)");
+    }catch(e){alert("Fichier invalide : "+e.message)}
+    inp.value="";
+  };
+  r.readAsText(f);
 }
 function exportData(key,fname){
   var data=localStorage.getItem(key)||"{}";
