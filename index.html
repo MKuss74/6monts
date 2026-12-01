@@ -633,7 +633,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",1.7],["Non isolé (brique pleine/cavage)",1.9],["Bloc creux non isolé",1.4],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v23 · 01/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v23.1 · 01/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -2021,7 +2021,7 @@ function gTokRequest(ok,err){
       gTok=r.access_token;gTokExp=Date.now()+(r.expires_in||3600)*1000;ok(gTok);
     }
   });
-  tc.requestAccessToken({prompt:""});
+  tc.requestAccessToken({prompt:gTokExp?"":"select_account"});
 }
 function allData(){
   var all={_app:APP_VER};
@@ -2034,6 +2034,7 @@ function gDriveSave(){
     fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent("name='6monts-sauvegarde.json' and 'appDataFolder' in parents and trashed=false")+"&fields=files(id,modifiedTime)&orderBy=modifiedTime desc",{headers:{Authorization:"Bearer "+t}})
     .then(function(r){return r.json()})
     .then(function(list){
+      if(list.error){alert("Échec Drive (sauvegarde) : "+(list.error.message||list.error.status||"?"));return}
       var id=(list.files&&list.files[0]&&list.files[0].id)||null;
       var meta={name:"6monts-sauvegarde.json",mimeType:"application/json"};
       if(!id)meta.parents=["appDataFolder"];
@@ -2053,7 +2054,8 @@ function gDriveRestore(){
     fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent("name='6monts-sauvegarde.json' and 'appDataFolder' in parents and trashed=false")+"&fields=files(id,modifiedTime)&orderBy=modifiedTime desc",{headers:{Authorization:"Bearer "+t}})
     .then(function(r){return r.json()})
     .then(function(list){
-      if(!list.files||!list.files.length){alert("Aucune sauvegarde trouvée sur Drive");return}
+      if(list.error){alert("Échec Drive (accès) : "+(list.error.message||list.error.status||"?"));return}
+      if(!list.files||!list.files.length){alert("Aucune sauvegarde trouvée sur Drive (vérifier que c'est le même compte Google que lors de la sauvegarde)");return}
       return fetch("https://www.googleapis.com/drive/v3/files/"+list.files[0].id+"?alt=media",{headers:{Authorization:"Bearer "+t}})
       .then(function(r){return r.text()})
       .then(function(txt){
