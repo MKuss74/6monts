@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#16324f">
 <link rel="manifest" href="manifest.json">
+<script src="https://accounts.google.com/gsi/client" defer></script>
 <link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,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">
 <link rel="apple-touch-icon" href="data:image/png;base64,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">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Ccircle cx='392' cy='118' r='22' fill='%2316324F'/%3E%3Cpath d='M0 400 L55 348 L100 372 L158 300 L215 352 L272 312 L332 362 L392 326 L448 360 L512 338 L512 512 L0 512 Z' fill='%23F7DB8E' opacity='0.7'/%3E%3Cpath d='M0 470 L40 396 L76 420 L112 330 L146 362 L188 272 L230 344 L272 304 L314 356 L358 318 L404 386 L456 354 L512 408 L512 512 L0 512 Z' fill='%23F5B800'/%3E%3Cpath d='M188 272 L206 306 L192 310 L208 332 L180 306 L192 300 L178 296 Z' fill='%23FFFFFF' opacity='0.95'/%3E%3Cpath d='M112 330 L126 356 L114 359 L127 374 L104 354 L115 349 L105 346 Z' fill='%23FFFFFF' opacity='0.9'/%3E%3Ctext x='256' y='470' text-anchor='middle' font-family='Segoe UI,Helvetica Neue,Arial,sans-serif' font-size='470' font-weight='800' fill='%2316324F' fill-opacity='0.85'%3E6%3C/text%3E%3C/svg%3E">
@@ -356,6 +357,10 @@ del{opacity:.55}
       <div><button class="minor" style="width:100%" onclick="exportAll()">🗄️ Exporter TOUT (chauffage + boiler + plans)</button></div>
       <div><button class="minor" style="width:100%" onclick="$('imp-all').click()">📥 Importer TOUT</button><input type="file" id="imp-all" accept=".json,application/json" style="display:none" onchange="importAll(this)"></div>
     </div>
+    <div class="row" style="margin-top:6px;background:#fdf3d3;border:1px solid #f5b800;border-radius:10px;padding:8px">
+      <div><button class="minor" style="width:100%" onclick="gDriveSave()">☁️ Sauvegarder sur Drive</button></div>
+      <div><button class="minor" style="width:100%" onclick="gDriveRestore()">☁️ Restaurer depuis Drive</button></div>
+    </div>
     <div class="row" style="margin-top:8px">
       <div><button class="minor" style="width:100%" onclick="transferOut('vc')">📤 Transférer vers un autre appareil</button></div>
       <div><button class="minor" style="width:100%" onclick="transferIn('vc')">📥 Recevoir d'un autre appareil</button></div>
@@ -628,7 +633,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",1.7],["Non isolé (brique pleine/cavage)",1.9],["Bloc creux non isolé",1.4],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v22 · 01/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v23 · 01/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1994,9 +1999,75 @@ function emailRapTh(){
   var fname="rapport-thermique-"+(($("p-nom").value||"chantier").trim().replace(/\s+/g,"-"))+"-"+($("p-date").value||"")+".pdf";
   sharePDF(pdf,fname,"Rapport besoin thermique","Rapport de dimensionnement 6Monts");
 }
-function exportAll(){
+function mergeImported(imported){
+  var n=0;
+  ["vc-list","bo-list","pl-list"].forEach(function(k){
+    var imp=imported[k];if(!imp)return;
+    var all=JSON.parse(localStorage.getItem(k)||"{}");
+    Object.keys(imp).forEach(function(p){all[p]=imp[p];n++});
+    localStorage.setItem(k,JSON.stringify(all));
+  });
+  return n;
+}
+var G_CLIENT_ID="302899830933-6siuqe0n15pp51oelps0f53rpe5sl3u4.apps.googleusercontent.com";
+var gTok=null,gTokExp=0;
+function gTokRequest(ok,err){
+  if(gTok&&Date.now()<gTokExp-60000){ok(gTok);return}
+  if(!window.google||!google.accounts||!google.accounts.oauth2){alert("Module Google indisponible (connexion réseau ?)");err&&err();return}
+  var tc=google.accounts.oauth2.initTokenClient({
+    client_id:G_CLIENT_ID,scope:"https://www.googleapis.com/auth/drive.appdata",
+    callback:function(r){
+      if(r.error!==undefined){alert("Connexion Google refusée : "+(r.error||"?"));err&&err(r.error);return}
+      gTok=r.access_token;gTokExp=Date.now()+(r.expires_in||3600)*1000;ok(gTok);
+    }
+  });
+  tc.requestAccessToken({prompt:""});
+}
+function allData(){
   var all={_app:APP_VER};
   ["vc-list","bo-list","pl-list"].forEach(function(k){all[k]=JSON.parse(localStorage.getItem(k)||"{}")});
+  return all;
+}
+function gDriveSave(){
+  gTokRequest(function(t){
+    var all=allData(),body=JSON.stringify(all);
+    fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent("name='6monts-sauvegarde.json' and 'appDataFolder' in parents and trashed=false")+"&fields=files(id,modifiedTime)&orderBy=modifiedTime desc",{headers:{Authorization:"Bearer "+t}})
+    .then(function(r){return r.json()})
+    .then(function(list){
+      var id=(list.files&&list.files[0]&&list.files[0].id)||null;
+      var meta={name:"6monts-sauvegarde.json",mimeType:"application/json"};
+      if(!id)meta.parents=["appDataFolder"];
+      var b="6monts"+Date.now(),del="\r\n--"+b+"\r\n";
+      var parts=del+"Content-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+del+"Content-Type: application/json\r\n\r\n"+body+"\r\n--"+b+"--";
+      var url=id?"https://www.googleapis.com/upload/drive/v3/files/"+id+"?uploadType=multipart":"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
+      fetch(url,{method:id?"PATCH":"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"multipart/related; boundary="+b},body:parts})
+      .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})
+      .then(function(){alert("Sauvegardé sur Drive ✓ (chauffage + boiler + plans · "+all._app+")")})
+      .catch(function(e){alert("Échec sauvegarde Drive : "+e.message)});
+    })
+    .catch(function(e){alert("Échec accès Drive : "+e.message)});
+  });
+}
+function gDriveRestore(){
+  gTokRequest(function(t){
+    fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent("name='6monts-sauvegarde.json' and 'appDataFolder' in parents and trashed=false")+"&fields=files(id,modifiedTime)&orderBy=modifiedTime desc",{headers:{Authorization:"Bearer "+t}})
+    .then(function(r){return r.json()})
+    .then(function(list){
+      if(!list.files||!list.files.length){alert("Aucune sauvegarde trouvée sur Drive");return}
+      return fetch("https://www.googleapis.com/drive/v3/files/"+list.files[0].id+"?alt=media",{headers:{Authorization:"Bearer "+t}})
+      .then(function(r){return r.text()})
+      .then(function(txt){
+        var imported=JSON.parse(txt);
+        var n=mergeImported(imported);
+        loadList();loadBoList();loadPlList();
+        alert("Restauré depuis Drive ✓ : "+n+" élément(s) (sauvegarde "+(imported._app||"?")+")");
+      });
+    })
+    .catch(function(e){alert("Échec restauration Drive : "+e.message)});
+  });
+}
+function exportAll(){
+  var all=allData();
   var blob=new Blob([JSON.stringify(all)],{type:"application/json"});
   var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="6monts-sauvegarde.json";
   document.body.appendChild(a);a.click();a.remove();
@@ -2006,14 +2077,7 @@ function importAll(inp){
   var r=new FileReader();
   r.onload=function(){
     try{
-      var imported=JSON.parse(r.result);
-      var n=0;
-      ["vc-list","bo-list","pl-list"].forEach(function(k){
-        var imp=imported[k];if(!imp)return;
-        var all=JSON.parse(localStorage.getItem(k)||"{}");
-        Object.keys(imp).forEach(function(p){all[p]=imp[p];n++});
-        localStorage.setItem(k,JSON.stringify(all));
-      });
+      var n=mergeImported(JSON.parse(r.result));
       loadList();loadBoList();loadPlList();
       alert("Import complet : "+n+" élément(s) ajouté(s)/mis à jour ✓ (chauffage + boiler + plans)");
     }catch(e){alert("Fichier invalide : "+e.message)}
