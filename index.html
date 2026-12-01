@@ -637,7 +637,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",1.7],["Non isolé (brique pleine/cavage)",1.9],["Bloc creux non isolé",1.4],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v24 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v24.1 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1311,9 +1311,10 @@ function plRender(){
           var vx2=(b.x-a.x)/LuL,vy2=(b.y-a.y)/LuL,nx2=-vy2,ny2=vx2,cxo2=(a.x+b.x)/2,cyo2=(a.y+b.y)/2,od2=bandG*0.5+12;
           if(plInside(Rm,{x:cxo2+nx2*od2,y:cyo2+ny2*od2})){nx2=-nx2;ny2=-ny2}
           var dcol=lk?"#b8860b":(act?"#5f7c8a":"#b6c4cc");
-          var A2x=a.x+nx2*od2,A2y=a.y+ny2*od2,B2x=b.x+nx2*od2,B2y=b.y+ny2*od2;
-          h+="<line x1='"+(a.x-nx2*(bandG*0.5+2))+"' y1='"+(a.y-ny2*(bandG*0.5+2))+"' x2='"+(a.x+nx2*(od2+5))+"' y2='"+(a.y+ny2*(od2+5))+"' stroke='"+dcol+"' stroke-width='.9'/>"; // attache A (depuis l'interieur du mur)
-          h+="<line x1='"+(b.x-nx2*(bandG*0.5+2))+"' y1='"+(b.y-ny2*(bandG*0.5+2))+"' x2='"+(b.x+nx2*(od2+5))+"' y2='"+(b.y+ny2*(od2+5))+"' stroke='"+dcol+"' stroke-width='.9'/>"; // attache B
+          var lat2=bandG*0.5,ax2=a.x+vx2*lat2,ay2=a.y+vy2*lat2,bx2=b.x-vx2*lat2,by2=b.y-vy2*lat2; // decalage lateral : attache au coin INTERIEUR du mur (pas au croisement des axes)
+          var A2x=ax2+nx2*od2,A2y=ay2+ny2*od2,B2x=bx2+nx2*od2,B2y=by2+ny2*od2;
+          h+="<line x1='"+(ax2+nx2*(bandG*0.5+2))+"' y1='"+(ay2+ny2*(bandG*0.5+2))+"' x2='"+(ax2+nx2*(od2+5))+"' y2='"+(ay2+ny2*(od2+5))+"' stroke='"+dcol+"' stroke-width='.9'/>"; // attache A (face exterieure, coin interieur)
+          h+="<line x1='"+(bx2+nx2*(bandG*0.5+2))+"' y1='"+(by2+ny2*(bandG*0.5+2))+"' x2='"+(bx2+nx2*(od2+5))+"' y2='"+(by2+ny2*(od2+5))+"' stroke='"+dcol+"' stroke-width='.9'/>"; // attache B
           h+="<line x1='"+A2x+"' y1='"+A2y+"' x2='"+B2x+"' y2='"+B2y+"' stroke='"+dcol+"' stroke-width='1.1'/>"; // ligne de cote
           var tx2=vx2-nx2,ty2=vy2-ny2,tn2=Math.hypot(tx2,ty2)||1;tx2/=tn2;ty2/=tn2; // ticks obliques 45°
           h+="<line x1='"+(A2x-tx2*3.5)+"' y1='"+(A2y-ty2*3.5)+"' x2='"+(A2x+tx2*3.5)+"' y2='"+(A2y+ty2*3.5)+"' stroke='"+dcol+"' stroke-width='1.4'/>";
