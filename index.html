@@ -128,6 +128,18 @@ del{opacity:.55}
       </div>
     </div>
   </div>
+  <div class="card" style="margin-top:14px">
+    <h2>Sauvegarde &amp; synchro</h2>
+    <p class="hint">Tous les modules en un fichier : chauffage + boiler + plans.</p>
+    <div class="row" style="margin-top:4px;background:#fdf3d3;border:1px solid #f5b800;border-radius:10px;padding:8px">
+      <div><button class="minor" style="width:100%" onclick="exportAll()">🗄️ Exporter TOUT (fichier)</button></div>
+      <div><button class="minor" style="width:100%" onclick="$('imp-all').click()">📥 Importer TOUT</button><input type="file" id="imp-all" accept=".json,application/json" style="display:none" onchange="importAll(this)"></div>
+    </div>
+    <div class="row" style="margin-top:6px;background:#fdf3d3;border:1px solid #f5b800;border-radius:10px;padding:8px">
+      <div><button class="minor" style="width:100%" onclick="gDriveSave()">☁️ Sauvegarder sur Drive</button></div>
+      <div><button class="minor" style="width:100%" onclick="gDriveRestore()">☁️ Restaurer depuis Drive</button></div>
+    </div>
+  </div>
 </section>
 
 <section id="s-chauf">
@@ -352,14 +364,6 @@ del{opacity:.55}
     <div class="row" style="margin-top:8px">
       <div><button class="minor" style="width:100%" onclick="exportData('vc-list','6monts-chantiers.json')">⬆️ Exporter tout (JSON)</button></div>
       <div><button class="minor" style="width:100%" onclick="$('imp-vc').click()">⬇️ Importer (JSON)</button><input type="file" id="imp-vc" accept=".json,application/json" style="display:none" onchange="importData('vc-list',this,loadList)"></div>
-    </div>
-    <div class="row" style="margin-top:8px;background:#fdf3d3;border:1px solid #f5b800;border-radius:10px;padding:8px">
-      <div><button class="minor" style="width:100%" onclick="exportAll()">🗄️ Exporter TOUT (chauffage + boiler + plans)</button></div>
-      <div><button class="minor" style="width:100%" onclick="$('imp-all').click()">📥 Importer TOUT</button><input type="file" id="imp-all" accept=".json,application/json" style="display:none" onchange="importAll(this)"></div>
-    </div>
-    <div class="row" style="margin-top:6px;background:#fdf3d3;border:1px solid #f5b800;border-radius:10px;padding:8px">
-      <div><button class="minor" style="width:100%" onclick="gDriveSave()">☁️ Sauvegarder sur Drive</button></div>
-      <div><button class="minor" style="width:100%" onclick="gDriveRestore()">☁️ Restaurer depuis Drive</button></div>
     </div>
     <div class="row" style="margin-top:8px">
       <div><button class="minor" style="width:100%" onclick="transferOut('vc')">📤 Transférer vers un autre appareil</button></div>
@@ -633,7 +637,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",1.7],["Non isolé (brique pleine/cavage)",1.9],["Bloc creux non isolé",1.4],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v23.2 · 01/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v23.3 · 01/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -2021,7 +2025,7 @@ function gTokRequest(ok,err){
       gTok=r.access_token;gTokExp=Date.now()+(r.expires_in||3600)*1000;ok(gTok);
     }
   });
-  tc.requestAccessToken({prompt:gTokExp?"":"select_account"});
+  tc.requestAccessToken({prompt:""});
 }
 function allData(){
   var all={_app:APP_VER};
