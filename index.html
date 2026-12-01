@@ -554,6 +554,9 @@ del{opacity:.55}
       <div><button class="pl-mode" id="pl-ob-clim" style="width:100%" onclick="plSetObj('clim')">❄️ Clim</button></div>
       <div><button class="pl-mode" id="pl-ob-ann" style="width:100%" onclick="plSetObj('ann')">📍 Annotation</button></div>
       <div><button class="pl-mode" id="pl-ob-north" style="width:100%" onclick="plSetObj('north')">🧭 Nord</button></div>
+      <div><button class="pl-mode" id="pl-ob-elec" style="width:100%" onclick="plSetObj('elec')">⚡ Coffret élec.</button></div>
+      <div><button class="pl-mode" id="pl-ob-drain" style="width:100%" onclick="plSetObj('drain')">🕳️ Décharge</button></div>
+      <div><button class="pl-mode" id="pl-ob-water" style="width:100%" onclick="plSetObj('water')">💧 Compteur eau</button></div>
     </div>
     <div class="row3 noprint" style="margin-top:10px;grid-template-columns:1fr 1fr 1fr">
       <div><label>Épaisseur murs (cm)</label><input type="number" id="pl-wt" min="5" max="60" step="1" value="20" onchange="plSetWt()"></div>
@@ -638,7 +641,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",1.7],["Non isolé (brique pleine/cavage)",1.9],["Bloc creux non isolé",1.4],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v25 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v26 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1084,7 +1087,10 @@ var PL_OBJS={ // dimensions standards en metres (modifiables par objet)
   pacin:{n:"PAC intérieure",w:0.5,h:0.35},
   clim:{n:"Climatisation",w:0.87,h:0.3},
   ann:{n:"Annotation",w:0.4,h:0.4},
-  north:{n:"Flèche Nord",w:0.6,h:0.6}
+  north:{n:"Flèche Nord",w:0.6,h:0.6},
+  elec:{n:"Coffret électrique",w:0.4,h:0.5},
+  drain:{n:"Point de décharge",w:0.25,h:0.25},
+  water:{n:"Compteur d'eau",w:0.3,h:0.3}
 };
 function plSetObj(t){PL.objType=t;PL.objSel=-1;$("pl-objedit").style.display="none";plObjBarHi();plRender()}
 function plObjBarHi(){Object.keys(PL_OBJS).forEach(function(k){var b=$("pl-ob-"+k);if(b)b.classList.toggle("on",k===PL.objType&&PL.mode==="obj")})}
@@ -1136,6 +1142,22 @@ function plObjSVG(o,oi){ // dessin centré sur (0,0), en unites du plan
     h+="<path d='M0 "+(-rr*0.66)+" L"+(rr*0.2)+" "+(rr*0.12)+" L0 "+(rr*0.02)+" L"+(-rr*0.2)+" "+(rr*0.12)+" Z' fill='#16324f'/>";
     h+="<line x1='0' y1='"+(rr*0.02)+"' x2='0' y2='"+(rr*0.6)+"' stroke='#16324f' stroke-width='1.4'/>";
     h+="<g transform='rotate("+(-(o.rot||0))+" 0 "+(-rr*0.55)+")'><text x='0' y='"+(-rr*0.42)+"' text-anchor='middle' font-size='"+rr*0.34+"' font-weight='700' fill='#16324f' pointer-events='none'>N</text></g>";
+  }else if(o.t==="elec"){ // coffret electrique : rectangle + eclair
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='1.5' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<path d='M"+(wu*0.06)+" "+(-hu*0.36)+" L"+(-wu*0.16)+" "+(hu*0.04)+" L"+(-wu*0.01)+" "+(hu*0.04)+" L"+(-wu*0.06)+" "+(hu*0.36)+" L"+(wu*0.16)+" "+(-hu*0.04)+" L"+(wu*0.01)+" "+(-hu*0.04)+" Z' fill='"+col+"'/>";
+  }else if(o.t==="drain"){ // point de decharge : cercle + croix
+    var r3=Math.min(wu,hu)/2;
+    h+="<circle cx='0' cy='0' r='"+r3+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<line x1='"+(-r3*0.72)+"' y1='"+(-r3*0.72)+"' x2='"+(r3*0.72)+"' y2='"+(r3*0.72)+"' stroke='"+col+"' stroke-width='1'/>";
+    h+="<line x1='"+(-r3*0.72)+"' y1='"+(r3*0.72)+"' x2='"+(r3*0.72)+"' y2='"+(-r3*0.72)+"' stroke='"+col+"' stroke-width='1'/>";
+    h+="<line x1='"+(-r3)+"' y1='0' x2='"+(-r3*0.45)+"' y2='0' stroke='"+col+"' stroke-width='1'/>";
+    h+="<line x1='"+(r3*0.45)+"' y1='0' x2='"+r3+"' y2='0' stroke='"+col+"' stroke-width='1'/>";
+  }else if(o.t==="water"){ // compteur d'eau : cercle + rotor + fleche de flux
+    var r4=Math.min(wu,hu)/2;
+    h+="<circle cx='0' cy='0' r='"+r4+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<circle cx='0' cy='0' r='"+(r4*0.45)+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+    h+="<line x1='0' y1='0' x2='"+(r4*0.45)+"' y2='0' stroke='"+col+"' stroke-width='1'/>";
+    h+="<path d='M"+(r4*0.5)+" "+(-r4*0.28)+" L"+(r4*0.85)+" 0 L"+(r4*0.5)+" "+(r4*0.28)+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
   }else{ // chaudière (defaut) : corps + bruleur
     h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
     h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)*0.22+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
@@ -1183,7 +1205,8 @@ function plObjTableHTML(objs){var r="";
     if(o.t==="ann"&&m.letter)n="Annotation "+m.letter;
     if(o.t==="rad")n="Radiateur T"+(o.rt||"22");
     var pp=plRadPower(o);
-    r+="<tr><td>"+(m.num||"-")+"</td><td>"+plEsc(n)+"</td><td>"+Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm</td><td>"+(pp?fmt(pp.p50,0)+" W · "+fmt(pp.p20,0)+" W":"-")+"</td><td>"+plEsc(o.rem||"")+"</td></tr>"});
+    var dim=(o.t==="rad")?(Math.round(o.w*100)+(o.hh?(" h "+Math.round(o.hh*100)):"")+" cm"):(Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm"); // radiateur : longueur h hauteur
+    r+="<tr><td>"+(m.num||"-")+"</td><td>"+plEsc(n)+"</td><td>"+dim+"</td><td>"+(pp?fmt(pp.p50,0)+" W · "+fmt(pp.p20,0)+" W":"-")+"</td><td>"+plEsc(o.rem||"")+"</td></tr>"});
   return "<table><tr><th>N°</th><th>Objet</th><th>Dimensions</th><th>Puissance 75/65 · 45/35</th><th>Remarque</th></tr>"+r+"</table>"}
 function plObjMeta(){ // Map objet -> {num (doublons), letter (annotations A, B, C…)}
   var cnt={},idx={},om=new Map(),annC=0;
