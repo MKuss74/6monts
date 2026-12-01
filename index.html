@@ -1,0 +1,2016 @@
+
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#16324f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAAGoElEQVR42u3dwZLcNBCAYT0FB3gLqgK5U8UJCHDnSG3l6bjyQnkEiuJCMOtZj8djybLUlrpbf1dfks145NZXLY3tzYTPBFERgRIQACIARACIABBBAIgAEAEgAkAEASACQASACAARBIAIABEAIgBEEAC6Jr74+sOSX33z6zrf//xxTgAR95hkrNEkciMJQIPGNPeZYtwzAlAjNGlDdhkB6MSGRjwdGAJQ1Z4GQwBq1GwyDQGIfjPWnjrgRkPaXchGBKTHjYOFbCBAsp/DaUIDAVK1WjlrQs4BmXADIOgACDpsgwBkZa/j6YKQE0DKP2E5XsU8APJBB0DQabEHen4VgNCT1X7SrwXQiDuefEA5LwfQoI3nEFD+EQA0rp4YoLMHARB6PtacNYBG1CPVftobMgDI+vXllu0HQCPqWQMS6bsAGlQPgNAjf++CTTS75qo7XwBCz7l9D4DQk6Un/347V6LRU0iHe2FsnG8p8nyPtlvx6gAhxlwE9Ajm5/EioAc0AMLN2IAMfYBCDIBw4wsQ6xSAvAGi5ZgBRMsBkBNAULAHCDoAMg8IAQCCzpCA0AMgk4CYcgChB0A9ADHZfgChB0CWADHNAAIQgDoBYo4BhB4AAQhAUtHyl7+YYIeA0AMgABEAIgAEIAABCEAuAC1fcZKZ0Bkd0FkxeAKQMBowOb+Q2J7OgIyc38po72Y0SQCCEYAsAPLKyDmg9VeQwghAHpqQM0MAgpFBQC0fCdK5irkxNMTvhWkGZN0QgGAEIBeAjBoCEIZsAhr5cqInQwDCEIAsf4y3bsj//9JqFJAVQwACEIB8bYBsGXL+VQd2248VQ/0BXXpfzAEg5YY8f92TDz0AOo6pRkJoflrrcQNIsyEtX3kpu5DNer79/js3gNQaUvStzfOs17eft97z8poAGgbQvJZVtqJHPS80obEAVe6HNnpoQoMCKljL5pfs6aEJjQdozsVEjpsv3/34CuVlNz0ZAlCWnmdG93z3y/qP07+ZfDwnCxmA9vKH3265+sukG5oQgJ71rAzl6BFsQm9vBCB9gM7peTN0COjxHwjMDYb8AEpvffZ+KjYlfQ0BSKL97AFaG4r8VHIyMGQB0Bk9pwy12/sDqBugiJ40oLShKyZAikX+BgtAGRNQqufQUJ9rEHl6BPf7owASbz8bQw301BvK3++rMhS8tp+Yof7XQjP0HBt6rQOA4kWP6zkLaGNIIaDkyFOV+efTH1OOC+jfvz9NuVP0pJ4CQM3aT4GhI/qpysyA+hrqD+ivP0MbPQoB5bXPaFkWQB0Zhb56pnz/4fd0mWy1n0xD55bgeDW6G1IB6G7Ifvu5AXp8XqBGzylAzRgt76UI0GGxrLSftKGy8Z8CdB2j53cJffUsgHIMWWk/d0BPhmpO4SwgWUOxtwiVBy174bRxnjIGKFYsW4AezqJaTxmgekaHBw8ihy7Q8wwobaiy+l0Arc+icvwxQzmACuYo/7BBEGY+oN0lbANoUy+7gEToxAzlz3TOBJ06WjmgylEmAMUM1de9FyDxrAG0maBlKSg4SDmgSuzLoNdL2GHJABQzVDzx64moMRQuWhpjhjbjzgEkkp4ArQ3V06k0FC7Ss8tod9y7KxeArgAUo1NjKFyqZ8Nod9D/l+N6Q84ALYYE9ZQZCg30pM/hVo6LDfkDNBsSpFNmKPTVswCaDblpQg30ZAI6q+esodBGTw4gT9ugZiclTucso9CAzuHJODPU7HRi01xPJ99QaKAHQC0BCerJMRQa6NEDqIGhlueymWNxOjmGQnc9AKoH1CCzAF2hRxugSw01PpGWgGKGQnc9bgz51hMzFC7VoxaQuKH24+8C6NlQuFSPZkCChroMvhegjaFQQEFcTy9A9Yw6DrsjoLWBcOnjI6fG1HEyChj1HW1fPWsDVRRk78L0nZJ8RhrGqQHQDCDUNxLBezEa5kZ/KtEzZ7juQSQAAaj8QaSy0YBjXEAbRsUDwochPceAyjZWNQOCyOiA6hMlVvQcAOo1JqAACEND6EkB6jssuNgGpGFkiNGvRzUgDOnXsw9Iz+CgAyAMedazA0jhENEDIAz51LMFpHaUAAIQhhzqeQCkf6zoARCGXOm5AzI0YvQACENO9NwAWRw3erQAMjpuT4xMT4FtQA4MWa+/eUCmDTkovgdAFhm5KbsfQIYMeaq5K0D6GfmrtkNAOhl5rbNbQHoY+a6wc0AdJQ1S2FEAtWQ0VEnHAnQdpmHLOC6gSk9UDEAkgEgAkQAiAUSSACLb53/aApiYUYa0IAAAAABJRU5ErkJggg==">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAGKklEQVR42u3dS47USBCA4TwFC+YWSDCzR5oV7z3LUYvTzXYuxBFGiA2NGxdutx/pfGdE5B+KDdVd7qjIj3CWq1Tl7gniJBwtIMBBgIMABwEOAhwEOAhwEOAgwEGAgyDAQYCDAAcBDgIcBDiMxB+vPj178X6d0y1L/vXhy5zgGFSDJw0QAcdFhGuwRwQc5UGY8QGOlFNGmo+FCDhGHBLG5ofDRBcf4Bjr3GHPxxA4ppXoa0LpycU4DiEmlA4PBwtwDIRDLAt1PuzgkLOxAAfTAhywAAcswGEEh6LtBTgYGCVxnN0LHKIvftfGcXlHcJgdGH4cgfcFh2UZM46EsdHeh0OGorEBDoObjEMcOf8BRsdhj0XOVhQcxmWcjQ1wIONUBjiQkXLhCxxDzwyerbAJ/XT5Mgo4RpQR+OoaV0gHkhHOgtdWhpAxgajXjUFflVUN4t5uOGR0GQ/gMCXjfrwAByZE4uDEAQ5NOAAhAgejAhzScSBAHA5YgEMoDlZdLo6O7wxV/XnCQ+BgYIBDEA4GBjgYGMpxIAMcInCwuuBABjiQYRsHYwMcjA1wiMTBJQ1wMDbAAQ5wgAMc4ABHPxwsJzjAAY6aPpYv0gpMcFjGEasBK/ZxlDUxmhKbOGqbGESJwcvnHRMc4BiFiMFXZSX4sEHE4Jt9hOAwQAQc+BgJh0AfSomAAx/gwId8HGNuO5T6AAc+BsOxfHkFPsChbHJo8WHzk31U4JDvwyAO+ecULT7AgQ9hOKr6UIdDrI9uOCp9bJxGGWJ9WPt4a3AYwVF8eOiVIdNH56/UKOhj/cWt+LCAI9vHu6cy7sBhCsfUkXlps2fG3e/EhxUcC5G0sbGTcffn36/BYQ1H7PzYs2B4mMUx5yWR+Reev3w75a8hcYCD4WEHx747s4DHfPlx/c/pF6bl3yTDYxQcT/LN51uubvSyYHgMgmORsfLhZ1HKx+qvgEP42Fj58I+Npz/NXYCOEwgc93Ey3nz27Db2Pzpb2sKCwdEax5GMQxx+HwU7Dg59MgJ9NDoPGvIhEseJDD8Oj4/iXc5f9cCtLjgKjI2Nj82NHfbRAU+CSm2ZbeIoOzY8PuTgCNwvC/EhDEe2jL2Pbk/CA2T4fPx+4N+//jsWjh/fvh4091xGLI7ZR1UZsT6uqj3tw4Sjlw/XRcac9WRUPaEk4AigfNqEGUcXIj1xXPYlE4eIK7wBMm59OHnsaxyNibheMh4mx/t//H0RPjZuOJ6+IpjAwu9jj6OBj/mviMDh96EAx5GPhILDcVQisjl+NxyTjDkvfUiWceYjGXSsjyJEzo7sco4Ye5f//3NzHuI4bI3wsTHHY+V5Ms6a4MeR7OPysC7/uLE4NpPD70MLjqXyTBlpOKIWIvBoiTjSKltY+HGsu5PT4i448mUc+ghfzv1CTG2PNZGIIwfvemycnVY23dGFo2wm41hWYTmJT5kgIw5HMt79hmPzVKVGjoxjzSLHhysu45DIvlbP2ADHxke+jDQfrpKMjY99oQ8PvqYPAzgWH/ks0ny4ejL8Rd8ePDgK4QiREevD1ZbhqduGj6o7pykLsoj14WrLuMShfdtR+1F41jKBRZQP10tGAxwNfDR4CGcLmSMj0IerKgMcRXBsFjKfRaAP10tGGxxVfbSpf72QBVmE+HD1ZICjLI56GYSjrIwQ6Xp9mJHh8eE6ymiGo7iPZmU3w3How1WSIQ1HQR8ta26JY+/DBcqIvbgWWE3LRhfx0bjgxjg2S+xiF7ssjvY+kom0r7O9jM0Su7SVVo0jlkivCnvhWNbX1Xh/QFQdvVrvhyKhqo445sydAUWu7EpYCWnZXUYBHHsfCUVAQSWOhF1MWh1okCajJI7FBziGwNG4FEyIkgEOcCTh6FINMuTIOMXRqxpwgAMfCmQc4+heEzLAAQ5tOISUhQxw4EOujC0OacUhAxzgEI9DZn3IAMeIPoTLeMQhvEpkgGMUHypk3HBoqRUZrXEoqlU7EXWt1odDqQ+NfVaJQ50PpU3WikMLEdXt1Y1DuA/tvVWPQyYRG101gkMOEUv9NIWjLxF7nTSIo7ESww20jKOqkhH6NgSOUlBG69VwOEhwkOAgwUGCgwQHqSR/Ar9k+m15oJcvAAAAAElFTkSuQmCC">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Ccircle cx='392' cy='118' r='22' fill='%2316324F'/%3E%3Cpath d='M0 400 L55 348 L100 372 L158 300 L215 352 L272 312 L332 362 L392 326 L448 360 L512 338 L512 512 L0 512 Z' fill='%23F7DB8E' opacity='0.7'/%3E%3Cpath d='M0 470 L40 396 L76 420 L112 330 L146 362 L188 272 L230 344 L272 304 L314 356 L358 318 L404 386 L456 354 L512 408 L512 512 L0 512 Z' fill='%23F5B800'/%3E%3Cpath d='M188 272 L206 306 L192 310 L208 332 L180 306 L192 300 L178 296 Z' fill='%23FFFFFF' opacity='0.95'/%3E%3Cpath d='M112 330 L126 356 L114 359 L127 374 L104 354 L115 349 L105 346 Z' fill='%23FFFFFF' opacity='0.9'/%3E%3Ctext x='256' y='470' text-anchor='middle' font-family='Segoe UI,Helvetica Neue,Arial,sans-serif' font-size='470' font-weight='800' fill='%2316324F' fill-opacity='0.85'%3E6%3C/text%3E%3C/svg%3E">
+<title>6Monts · Dimensionnement chantier</title>
+<style>
+:root{font-family:system-ui,-apple-system,Roboto,sans-serif;color:#123;background:#eef2f3;--accent:#16324f;--accent2:#f5b800;--ok:#2e7d32;--warn:#b26a00;--bad:#c62828}
+*{box-sizing:border-box}
+body{margin:0;padding:0 0 80px}
+header{background:var(--accent);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:10;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+header h1{margin:0;font-size:1.15rem}
+header h1 .six{color:var(--accent2);font-weight:800}
+header .sub{font-size:.75rem;opacity:.85}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:#fff;border-bottom:1px solid #d8e0e2}
+nav button{flex:0 0 auto;border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:20px;padding:8px 14px;font-size:.85rem;font-weight:600;cursor:pointer}
+nav button.active{background:var(--accent);color:#fff}
+section{display:none;padding:14px 12px;max-width:760px;margin:0 auto}
+section.active{display:block}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{margin:0 0 10px;font-size:1rem;color:var(--accent)}
+.card h3{margin:14px 0 8px;font-size:.9rem;color:#333}
+label{display:block;font-size:.8rem;font-weight:600;margin:10px 0 4px;color:#345}
+input,select{width:100%;padding:9px 10px;border:1px solid #c3ced2;border-radius:8px;font-size:1rem;background:#fff;color:#123}
+input:focus,select:focus{outline:2px solid var(--accent2);border-color:var(--accent2)}
+textarea{width:100%;min-height:60px;padding:10px;border:1px solid #cfd8dc;border-radius:8px;font:inherit;box-sizing:border-box;background:#fff}
+@media print{.print-only{display:block!important}#s-boiler .card{break-inside:avoid}
+body.pc-chauf #s-boiler{display:none!important}body.pc-chauf #s-home{display:none!important}
+body.pc-chauf #s-projet .card,body.pc-chauf #s-k .card,body.pc-chauf #s-conso .card,body.pc-chauf #s-crois .card{display:none!important}
+body.pc-chauf #subnav{display:none!important}body.pc-chauf #th-report{display:block!important}
+body.pc-boiler #s-home{display:none!important}}
+.chk{display:flex;flex-wrap:wrap;gap:12px;font-size:.85rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:14px}
+.tile{background:#fff;border:2px solid #e3e8eb;border-radius:14px;padding:26px 18px;text-align:center;cursor:pointer;transition:all .15s}
+.tile:hover{border-color:var(--accent2);transform:translateY(-3px);box-shadow:0 6px 14px rgba(0,0,0,.08)}
+.tile .ico{font-size:2.4rem}
+.tile h3{margin:10px 0 6px;color:var(--accent)}
+.tile p{font-size:.85rem;opacity:.7;margin:0}
+.subnav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.subnav button{flex:1;min-width:130px;border:1px solid #cfd8dc;background:#fff;color:var(--accent);border-radius:10px;padding:10px 8px;font-size:.85rem;font-weight:600;cursor:pointer}
+.subnav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+#th-report{display:none}
+.rep.wide td:first-child{width:auto}
+#bo-report{display:none}
+.repwrap{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.rep{width:100%;border-collapse:collapse;font-size:.78rem}
+.rep th{background:#16324f;color:#fff;text-align:left;padding:3px 8px;font-size:.8rem}
+.rep td{border:1px solid #d7dee3;padding:2px 8px}
+.rep td:first-child{color:#16324f;width:55%}
+@media print{body.pc-boiler #s-boiler .card{display:none!important}body.pc-boiler #bo-report{display:block!important}}
+.chk label{display:flex;align-items:center;gap:5px;font-weight:600;color:var(--accent)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.hint{font-size:.75rem;color:#667;margin-top:3px;line-height:1.3}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{border-bottom:1px solid #e2e8ea;padding:7px 6px;text-align:left}
+th{background:#f0f5f6;font-size:.75rem;text-transform:uppercase;color:#456}
+td input,td select{padding:6px;font-size:.85rem}
+.big{font-size:1.5rem;font-weight:700;color:var(--accent)}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.kpi div{background:#f0f7f8;border-radius:10px;padding:10px;text-align:center}
+.kpi .lab{font-size:.7rem;text-transform:uppercase;color:#567}
+.kpi .val{font-size:1.3rem;font-weight:700;color:var(--accent)}
+.tag{display:inline-block;font-size:.7rem;padding:2px 8px;border-radius:10px;font-weight:700}
+.tag.ok{background:#e3f2e5;color:var(--ok)}
+.tag.warn{background:#fff3e0;color:var(--warn)}
+.tag.bad{background:#fdecea;color:var(--bad)}
+button.minor{background:#eef2f3;border:1px solid #c3ced2;border-radius:8px;padding:7px 12px;font-size:.8rem;cursor:pointer;margin-top:8px}
+button.primary{background:var(--accent2);border:none;color:#1a1a1a;border-radius:10px;padding:11px 18px;font-size:.95rem;font-weight:700;cursor:pointer}
+.bar-wrap{background:#e2e8ea;border-radius:8px;height:22px;margin:6px 0;overflow:hidden}
+.bar{height:100%;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.7rem;font-weight:700}
+.note{font-size:.72rem;color:#789;background:#f6f9fa;border-left:3px solid var(--accent);padding:8px 10px;margin-top:10px;line-height:1.4}
+.err{color:var(--bad);font-size:.8rem}
+del{opacity:.55}
+#pl-svg{width:100%;height:auto;background:#f7fafc;border:1px solid #cfd8dc;border-radius:10px;touch-action:none;user-select:none;-webkit-user-select:none}
+#pl-svg .wall{stroke:#16324f;stroke-width:2.5;fill:none;stroke-linecap:round}
+#pl-svg .wall.sel{stroke:#f5b800;stroke-width:4.5}
+#pl-svg .vert{fill:#16324f}
+#pl-svg .vert.h{fill:#f5b800}
+#pl-svg .wlab{font-size:11px;fill:#16324f;font-family:inherit;font-weight:600;pointer-events:none}
+.pl-mode{border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:10px;padding:10px 8px;font-weight:600;font-size:.85rem;cursor:pointer}
+.pl-mode.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#pl-print{display:none}
+#pl-print .pg{page-break-after:always;padding:6px 2px}
+#pl-print .pg:last-child{page-break-after:auto}
+#pl-print h1,#pl-print h2{margin:0;color:#16324f}
+#pl-print .phead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#pl-print h2{font-size:1.15rem}
+#pl-print table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.85rem}
+#pl-print th,#pl-print td{border:1px solid #b9cbd5;padding:4px 8px;text-align:left}
+#pl-print th{background:#eef5f9}
+#pl-print .pinfo{margin:2px 0 8px;font-size:.9rem}
+#pl-print .psvg{margin-top:10px}
+@media print{body.pc-plan section{display:none!important}body.pc-plan header{display:none!important}body.pc-plan #pl-print{display:block!important}}
+@media print{nav,header button,.noprint{display:none}section{display:block!important}header{background:#fff;color:#16324f;box-shadow:none;border-bottom:2px solid #f5b800}header .sub{opacity:.7}body.pc-boiler section:not(#s-boiler){display:none!important}body.pc-chauf #s-boiler{display:none!important}body.pc-plan section:not(#s-plans){display:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1><span style="display:inline-block;background:#fff;border-radius:8px;padding:3px;line-height:0;vertical-align:-8px;margin-right:4px;box-shadow:0 1px 3px rgba(0,0,0,.35)"><svg viewBox="0 0 512 512" style="width:30px;height:30px"><circle cx="392" cy="118" r="22" fill="#16324F"/><path d="M0 400 L55 348 L100 372 L158 300 L215 352 L272 312 L332 362 L392 326 L448 360 L512 338 L512 512 L0 512 Z" fill="#F7DB8E" opacity="0.7"/><path d="M0 470 L40 396 L76 420 L112 330 L146 362 L188 272 L230 344 L272 304 L314 356 L358 318 L404 386 L456 354 L512 408 L512 512 L0 512 Z" fill="#F5B800"/><path d="M188 272 L206 306 L192 310 L208 332 L180 306 L192 300 L178 296 Z" fill="#FFFFFF" opacity="0.95"/><path d="M112 330 L126 356 L114 359 L127 374 L104 354 L115 349 L105 346 Z" fill="#FFFFFF" opacity="0.9"/><text x="256" y="470" text-anchor="middle" font-family="Segoe UI,Helvetica Neue,Arial,sans-serif" font-size="470" font-weight="800" fill="#16324F" fill-opacity="0.85">6</text></svg></span><span class="six">6Monts</span> · Dimensionnement chantier</h1>
+  <div class="sub">Relevés &amp; calculs de dimensionnement pour vos chantiers · Normes BE-Wallonie (PEB, EN 12831-1)</div>
+</header>
+<nav id="nav"></nav>
+
+<section id="s-home">
+  <div class="card">
+    <h2>Que faites-vous aujourd'hui ?</h2>
+    <p class="hint">Choisissez l'outil dont vous avez besoin pour cette visite.</p>
+    <div class="tiles">
+      <div class="tile" onclick="tileGo('Besoin thermique')">
+        <div class="ico">🔥</div><h3>Besoin thermique</h3>
+        <p>Déperditions par les parois, K actuel, croisement consommation → puissance de dimensionnement</p>
+      </div>
+      <div class="tile" onclick="tileGo('Boiler')">
+        <div class="ico">🚿</div><h3>Boiler ECS</h3>
+        <p>Fiche de relevé complète pour un devis de boiler électrique ou thermodynamique</p>
+      </div>
+      <div class="tile" onclick="tileGo('Plans')">
+        <div class="ico">📐</div><h3>Plans</h3>
+        <p>Dessinez le contour d'une pièce (cave, garage...) et mettez-le à l'échelle d'après vos mesures</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="s-chauf">
+  <div class="subnav" id="subnav"></div>
+  <div id="th-report" style="display:none"></div>
+</section>
+
+<section id="s-projet">
+  <div class="card">
+    <h2>1. Projet</h2>
+    <div class="row">
+      <div><label>Client / chantier</label><input id="p-nom" placeholder="Nom du client"></div>
+      <div><label>Date</label><input type="date" id="p-date"></div>
+    </div>
+    <div class="row">
+      <div><label>Adresse</label><input id="p-adr" placeholder="Rue, n°, localité"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>2. Géométrie du volume protégé</h2>
+    <label class="hint" style="font-weight:600">Dimensions extérieures de l'enveloppe chauffée (cave et grenier non chauffés exclus)</label>
+    <div class="row3">
+      <div><label>Longueur (m)</label><input type="number" id="g-L" value="10" min="1" step="0.1"></div>
+      <div><label>Largeur (m)</label><input type="number" id="g-W" value="8" min="1" step="0.1"></div>
+      <div><label>Niveaux dans le volume (RDC inclus)</label><input type="number" id="g-n" value="3" min="1" step="1"></div>
+    </div>
+    <div class="row">
+      <div><label>Dimensions saisies</label><select id="g-dims">
+        <option value="int" selected>Dimensions INTÉRIEURES</option>
+        <option value="ext">Dimensions EXTÉRIEURES (comme PEB/EN 12831)</option>
+      </select></div>
+      <div><label>Épaisseur des murs ext.</label><select id="g-mur">
+        <option value="0.15">Ossature bois / murs fins (10-20 cm)</option>
+        <option value="0.25" selected>Brique pleine ou bloc creux (20-30 cm)</option>
+        <option value="0.35">Bloc + isolation rénovée (±35 cm)</option>
+        <option value="0.45">Maison neuve bloc + isolation (±45 cm)</option>
+        <option value="0.50">Pierre massive ancienne (40-60 cm)</option>
+      </select></div>
+    </div>
+    <div class="row3">
+      <div><label>H. par étage (m)</label><input type="number" id="g-h" value="2.5" min="1" step="0.05"></div>
+      <div><label>Vitrages</label><select id="g-winSel">
+        <option value="0.10">Petites fenêtres classiques</option>
+        <option value="0.15" selected>Fenêtres standard</option>
+        <option value="0.20">Quelques baies vitrées</option>
+        <option value="0.28">Beaucoup de baies vitrées</option>
+        <option value="manuel">Préciser en m² (avancé)</option>
+      </select><input type="number" id="g-win" value="0" min="0" step="0.5" style="display:none;margin-top:6px"></div>
+      <div><label>Dernier niveau / toiture</label><select id="g-roof">
+        <option value="plat">Toit plat / combles perdus (hors volume)</option>
+        <option value="pente" selected>Combles chauffés (dans volume, avec radiateur)</option>
+        <option value="pente_nc">Combles dans le volume SANS radiateur</option>
+      </select></div>
+    </div>
+    <div class="row">
+      <div><label>Inclinaison de la toiture (°)</label><input type="number" id="g-pente" value="35" min="15" max="70" step="1">
+      <div class="hint" style="margin-top:4px">Si toit en pente : 35-40 ° = ardoises classiques · 45 °+ = forte pente. Rampants = surface au sol ÷ cos(angle), pignons calculés via tangente (faîtage le long de la longueur).</div></div>
+    </div>
+    <div class="row">
+      <div><label>Radiateurs présents</label><select id="g-rad">
+        <option value="all" selected>Tous les niveaux chauffés du volume</option>
+        <option value="rdc">RDC uniquement (étage(s) sans radiateur)</option>
+      </select></div>
+    </div>
+    <div class="kpi">
+      <div><div class="lab">Volume protégé V</div><div class="val" id="o-V">- m³</div></div>
+      <div><div class="lab">Surface déperdition At</div><div class="val" id="o-At">- m²</div></div>
+      <div><div class="lab">Surface chauffée</div><div class="val" id="o-Sh">- m²</div></div>
+      <div><div class="lab">Compacité V/At</div><div class="val" id="o-C">-</div></div>
+    </div>
+    <div class="hint" id="o-geo">At estimé = murs + toiture + sol (les fenêtres font partie des murs). Ajustez les dimensions si la maison n'est pas rectangulaire : entrez des dimensions "équivalentes".</div>
+  </div>
+  <div class="card">
+    <h2>3. Conditions de dimensionnement (Wallonie)</h2>
+    <div class="row">
+      <div><label>Zone climatique (T° ext. de base)</label><select id="c-zone">
+        <option value="-8">Plaine / centre (ex. Hesbaye, Liège) : -8 °C</option>
+        <option value="-10" selected>Moyenne Ardenne (ex. Manhay, La Roche) : -10 °C</option>
+        <option value="-12">Hautes Fagnes / haut plateau : -12 °C</option>
+      </select></div>
+      <div><label>T° intérieure de confort</label><input type="number" id="c-tint" value="21" step="0.5"> </div>
+    </div>
+    <div class="row">
+      <div><label>Degrés-jours base 15/15 (moyenne)</label><select id="c-dj">
+        <option value="2200">± 2 200 (fond de vallée, sud de la Wallonie)</option>
+        <option value="2500" selected>± 2 500 (Wallonie moyenne)</option>
+        <option value="2900">± 2 900 (Ardenne / altitudes)</option>
+      </select></div>
+      <div><label>Ventilation / étanchéité</label><select id="c-ventSel">
+        <option value="0.4">Neuve très étanche (infiltrométrie OK, VMC double flux)</option>
+        <option value="0.5">Construction récente 2013+, étanchéité soignée</option>
+        <option value="0.7">1990 - 2012, menuiseries correctes</option>
+        <option value="0.9" selected>Maison ancienne correcte, menuiseries récentes</option>
+        <option value="1.2">Vieille maison, courants d'air, menuiseries usées</option>
+        <option value="manuel">Préciser le taux (avancé)</option>
+      </select><input type="number" id="c-vent" value="0.9" min="0.1" step="0.1" style="display:none;margin-top:6px"></div>
+    </div>
+    <div class="hint">Base : NBN EN 12831-1 + annexe nationale belge (ANB 2020) pour les températures de base par zone. Ventilation + infiltrations : Hv = 0,34 × n × V W/K. Valeur n indicative : 0,5 (neuf très étanche), 0,8 (moyen), 1,0-1,2 (ancien non étanche).</div>
+  </div>
+</section>
+
+<section id="s-k">
+  <div class="card">
+    <h2>Étape 1 · Profil de départ (état d'origine du bâtiment)</h2>
+    <div class="row">
+      <div><label>Profil du bâtiment (avant travaux)</label><select id="k-profil">
+        <option value="160">Bâtiment ancien sans aucune isolation</option>
+        <option value="120" selected>Bâtiment ancien avec toiture isolée</option>
+        <option value="95">Bât. ancien avec toiture isolée + doubles vitrages</option>
+        <option value="70">Bâtiment isolé selon réglementation 1984-1996</option>
+        <option value="65">Bâtiment en rénovation avec changement d'affectation</option>
+        <option value="55">Bâtiment isolé selon réglementation 1996-2010</option>
+        <option value="45">Bâtiment isolé selon réglementation après 2010</option>
+        <option value="35">Bâtiment isolé selon réglementation "Basse conso" (2021)</option>
+        <option value="16">Bâtiment "Passif"</option>
+      </select></div>
+      <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="applyProfil()">⚡ Générer les parois types</button></div>
+    </div>
+    <div class="hint">Choisissez le profil de la maison d'origine (tableau energieplus-lesite.be). Ce profil prédéfinir la composition de chaque paroi ET l'étanchéité à l'air typique. Ensuite, indiquez les travaux réalisés directement dans le tableau ci-dessous (ex. : toiture passée à « Isolée 25 cm + », châssis en « Triple vitrage », murs isolés...). Le K actuel et la puissance se recalculent en direct.</div>
+  </div>
+  <div class="card">
+    <h2>Étape 2 · Parois du bâtiment (état actuel, travaux compris)</h2>
+    <table id="b-table">
+      <thead><tr><th>Paroi</th><th>Surface m²</th><th>Composition / travaux</th><th>α</th><th>U (W/m²K)</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div style="margin-top:8px"><button class="minor" onclick="addRow()">+ Ajouter une paroi</button>
+    <button class="minor" onclick="preFill()">Re-générer depuis la géométrie</button></div>
+    <h3>Résultat : état actuel du bâtiment</h3>
+    <div class="kpi">
+      <div><div class="lab">Ht transmis. (W/K)</div><div class="val" id="B-Ht">-</div></div>
+      <div><div class="lab">Um (W/m²K)</div><div class="val" id="B-Um">-</div></div>
+      <div><div class="lab">K actuel estimé</div><div class="val" id="B-K">-</div></div>
+      <div><div class="lab">Puissance design</div><div class="val" id="B-P">- kW</div></div>
+      <div><div class="lab">Ventilation Hv (W/K) · selon onglet 1</div><div class="val" id="B-Hv">-</div></div>
+      <div><div class="lab">Coef G équivalent (W/m³K)</div><div class="val" id="B-G">-</div></div>
+    </div>
+    <div class="hint" id="B-detail"></div>
+    <div class="note">K = 100 × Um / Um,réf (Um,réf = (C+2)/3 si 1 &lt; C &lt; 4), méthode PEB. α : 1 = extérieur, 0,7 = sol, 0,6 = espace non chauffé. Zone non chauffée dans le volume : série plafond → enveloppe avec T° d'équilibre (EN 12831). Ajoutez une ligne « ponts thermiques » si nécessaire.</div>
+  </div>
+</section>
+
+<section id="s-conso">
+  <div class="card">
+    <h2>Méthode C - Consommation réelle de combustible</h2>
+    <div class="row">
+      <div><label>Combustible</label><select id="f-type">
+        <option value="gaz">Gaz naturel (m³)</option>
+        <option value="mazout">Mazout (litres)</option>
+        <option value="pellets">Pellets (kg)</option>
+        <option value="propane">Propane (litres)</option>
+        <option value="elec">Électricité (kWh)</option>
+      </select></div>
+      <div><label>Consommation annuelle</label><input type="number" id="f-qte" value="2000" min="0" step="1"></div>
+    </div>
+    <div class="row">
+      <div><label>Type de chaudière</label><select id="f-chaud">
+        <option value="0.95">Gaz condensation</option>
+        <option value="0.80">Gaz HR classique</option>
+        <option value="0.92">Mazout condensation</option>
+        <option value="0.75">Mazout HR classique</option>
+        <option value="0.60">Vieille chaudière (avant 1990)</option>
+        <option value="0.85">Poêle/chaudière pellets</option>
+        <option value="1.00">Électricité (rendement ≈ 100 %)</option>
+      </select></div>
+      <div><label>Part chauffage (+ eau chaude ?)</label><select id="f-ecs">
+        <option value="1">100 % chauffage (pas d'ECS ou déduite)</option>
+        <option value="0.85" selected>≈ 85 % (ECS gaz/mazout incluse)</option>
+        <option value="0.75">≈ 75 % (grosse famille / ECS solaire)</option>
+      </select></div>
+    </div>
+    <div class="row">
+      <div><label>T° intérieure réelle vs 21 °C</label><input type="number" id="f-tint" value="20" step="0.5"></div>
+      <div><label>Hiver de l'année mesurée</label><select id="f-hiver">
+        <option value="1">Normal (≈ DJU moyens)</option>
+        <option value="0.9">Plus doux que la moyenne</option>
+        <option value="1.1">Plus froid que la moyenne</option>
+      </select></div>
+    </div>
+    <div class="row">
+      <div><label>Installation envisagée (correction moyenne → design)</label><select id="f-exp">
+        <option value="1.3">PAC / plancher chauffant (continu ≈ 2 400 h/an) → ×1,3</option>
+        <option value="1.5" selected>Chaudière + radiateurs avec setback nuit (≈ 1 600 h/an) → ×1,5</option>
+        <option value="2">Radiateurs, chauffage fortement coupé (≈ 1 200 h/an) → ×2</option>
+        <option value="1">Continu sans marge (info/debug, sous-dimensionné) → ×1</option>
+      </select></div>
+    </div>
+    <div class="hint">La consommation donne la puissance MOYENNE de la maison sur la saison : elle profite du soleil et des apports internes, et suppose 24 h/24. Pour dimensionner, on corrige selon le PROJET : une PAC sur plancher chauffant tourne en continu (pas de relance à rattraper) mais il faut une marge ×1,3 car par -10 °C couvert les apports gratuits disparaissent ; des radiateurs avec abaissement nocturne doivent en plus rattraper la relance (×1,5) ; un chauffage fortement coupé encore plus (×2). Le résultat est une puissance de dimensionnement cohérente avec la méthode parois (onglet A).</div>
+    <h3>Résultat</h3>
+    <div class="kpi">
+      <div><div class="lab">Chaleur utile</div><div class="val" id="C-Q">- kWh/an</div></div>
+      <div><div class="lab">H équivalent (W/K)</div><div class="val" id="C-H">-</div></div>
+      <div><div class="lab">Besoin annuel</div><div class="val" id="C-need">- kWh/an</div></div>
+      <div><div class="lab">Puissance design</div><div class="val" id="C-P">- kW</div></div>
+    </div>
+    <div class="hint" id="C-detail"></div>
+    <div class="note">Principe : Q_utile = conso × PCI × rendement × part chauffage, corrigé de l'hiver et de la T° intérieure. Ensuite H(W/K) = Q × 1000 / (24 × DJU), car Q(kWh/an) = H × ΔT_moy × heures ≈ H × DJU × 24 / 1000. P = H × ΔT_design.</div>
+  </div>
+</section>
+
+<section id="s-crois">
+  <div class="card">
+    <h2>3. Croisement des méthodes</h2>
+    <div id="x-list"></div>
+    <div class="kpi">
+      <div><div class="lab">Puissance retenue (moyenne pondérée)</div><div class="val" id="X-P">- kW</div></div>
+      <div><div class="lab">Écart max entre méthodes</div><div class="val" id="X-ec">-</div></div>
+      <div><div class="lab">Besoin annuel estimé</div><div class="val" id="X-Q">- kWh/an</div></div>
+      <div><div class="lab">Besoin spécifique</div><div class="val" id="X-spec">- kWh/m²an</div></div>
+    </div>
+    <div id="x-advise"></div>
+    <div class="hint">Pondération : la méthode la plus fiable dépend de vos infos. En cas de doute, la consommation réelle (C) reflète le comportement réel, les parois (B) l'état physique du bâti, le K (A) est l'estimation la plus grossière.</div>
+  </div>
+  <div class="card noprint">
+    <h2>Actions</h2>
+    <button class="primary" onclick="printRap('chauf')">🖨️ Imprimer / PDF du rapport</button>
+    <button class="minor" style="margin-top:8px;margin-left:8px" onclick="emailRapTh()">📧 PDF / Email du rapport</button>
+    <div class="row" style="margin-top:12px">
+      <div><button class="minor" style="width:100%" onclick="saveProj()">💾 Sauver le chantier</button></div>
+      <div><button class="minor" style="width:100%" onclick="loadList()">📂 Charger un chantier</button></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div><button class="minor" style="width:100%" onclick="exportData('vc-list','6monts-chantiers.json')">⬆️ Exporter tout (JSON)</button></div>
+      <div><button class="minor" style="width:100%" onclick="$('imp-vc').click()">⬇️ Importer (JSON)</button><input type="file" id="imp-vc" accept=".json,application/json" style="display:none" onchange="importData('vc-list',this,loadList)"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div><button class="minor" style="width:100%" onclick="transferOut('vc')">📤 Transférer vers un autre appareil</button></div>
+      <div><button class="minor" style="width:100%" onclick="transferIn('vc')">📥 Recevoir d'un autre appareil</button></div>
+    </div>
+    <div id="save-list"></div>
+  </div>
+  <div class="card">
+    <h2>Références normatives (Wallonie)</h2>
+    <ul style="font-size:.78rem;color:#567;line-height:1.5;padding-left:18px">
+      <li>Niveau K : annexe VII réglementation PEB (K = 100 × Um / Um,réf), exigence K35 pour le neuf en Wallonie.</li>
+      <li>Dimensionnement : NBN EN 12831-1:2017 + annexe nationale belge (ANB 2020), températures de base par zone climatique.</li>
+      <li>Degrés-jours : norme IRM/Uccle base 15/15, moyennes régionales wallonnes 2 000 à 2 900 GD.</li>
+      <li>PCI indicatifs : gaz 9,8 kWh/m³ · mazout 10 kWh/L · pellets 4,7 kWh/kg · propane 6,9 kWh/L · élec 1 kWh/kWh.</li>
+      <li>Estimations indicatives à usage de visite chantier : pour un dimensionnement réglementaire, faire réaliser un calcul PEB/EN 12831 complet.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="s-boiler">
+  <div class="print-only bo-printhead" style="display:none">
+    <span style="display:inline-block;background:#fff;border-radius:8px;padding:3px;line-height:0;vertical-align:-12px;margin-right:8px"><svg viewBox="0 0 512 512" style="width:34px;height:34px"><circle cx="392" cy="118" r="22" fill="#16324F"/><path d="M0 400 L55 348 L100 372 L158 300 L215 352 L272 312 L332 362 L392 326 L448 360 L512 338 L512 512 L0 512 Z" fill="#F7DB8E" opacity="0.7"/><path d="M0 470 L40 396 L76 420 L112 330 L146 362 L188 272 L230 344 L272 304 L314 356 L358 318 L404 386 L456 354 L512 408 L512 512 L0 512 Z" fill="#F5B800"/><path d="M188 272 L206 306 L192 310 L208 332 L180 306 L192 300 L178 296 Z" fill="#FFFFFF" opacity="0.95"/><path d="M112 330 L126 356 L114 359 L127 374 L104 354 L115 349 L105 346 Z" fill="#FFFFFF" opacity="0.9"/><text x="256" y="470" text-anchor="middle" font-family="Segoe UI,Helvetica Neue,Arial,sans-serif" font-size="470" font-weight="800" fill="#16324F" fill-opacity="0.85">6</text></svg></span>
+    <strong style="font-size:1.15rem">6Monts · Fiche boiler</strong>
+    <div id="bo-pr-info" style="font-size:.85rem;opacity:.75;margin-top:2px"></div>
+    <div style="height:3px;background:#f5b800;margin:8px 0 14px;border-radius:2px"></div>
+  </div>
+  <div id="bo-report" style="display:none"></div>
+  <div class="card">
+    <h2>1 · Contexte</h2>
+    <div class="row">
+      <div><label>Client</label><input type="text" id="bo-client"></div>
+      <div><label>Lieu</label><input type="text" id="bo-lieu"></div>
+      <div><label>Date</label><input type="date" id="bo-date"></div>
+      <div><label>Concerne</label><select id="bo-concerne"><option value=""></option>
+        <option value="rempl_el">Remplacement d'un boiler électrique</option>
+        <option value="rempl_other">Remplacement autre boiler (gaz/mazout...)</option>
+        <option value="neuf">Installation neuve</option>
+      </select></div>
+    </div>
+    <div class="row">
+      <div><label>Motif du remplacement (fuite, panne, entartrage, capacité...)</label><input type="text" id="bo-motif" style="width:100%"></div>
+    </div>
+    <div class="row">
+      <div><label>Nombre d'utilisateurs</label><input type="number" id="bo-users" min="1" step="1"></div>
+      <div><label>Volume indicatif</label><div class="kpi" style="margin:0"><div><div class="val" id="bo-volhint" style="font-size:1rem">-</div></div></div></div>
+    </div>
+    <div class="row">
+      <div><label>Capacité du boiler existant (L)</label><input type="number" id="bo-capexist" min="0"></div>
+      <div><label>Modèle existant</label><input type="text" id="bo-modele"></div>
+    </div>
+    <div class="row">
+      <div><label>Situation</label><select id="bo-situation"><option value=""></option><option value="cave">Cave</option><option value="rez">Rez</option><option value="etage">Étage</option></select></div>
+      <div><label>Accès / escalier</label><select id="bo-acces"><option value=""></option><option value="ras">RAS (direct)</option><option value="1">Escalier correct</option><option value="2">Escalier étroit / tournant</option><option value="3">Très difficile</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Hauteur sous plafond</label><select id="bo-hsp"><option value=""></option><option value="ras">RAS</option><option value="cm">Préciser (cm) :</option></select></div>
+      <div><label>cm</label><input type="number" id="bo-hsp-cm"></div>
+    </div>
+    <div class="row">
+      <div><label>Remarques</label><textarea id="bo-rem"></textarea></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2 · Nouveau boiler</h2>
+    <div class="row">
+      <div><label>Type</label><select id="bo-type"><option value=""></option><option value="elec">Électrique</option><option value="thd">Thermodynamique</option></select></div>
+      <div><label>Volume (L)</label><select id="bo-volume"><option value=""></option>
+        <option>100</option><option>150</option><option>200</option><option>250</option><option>300</option>
+      </select></div>
+    </div>
+    <div class="row">
+      <div><label>Format</label><select id="bo-forme"><option value=""></option><option value="stable">Stable vertical</option><option value="mural_v">Mural vertical</option><option value="mural_h">Mural horizontal</option></select></div>
+      <div><label>Emplacement</label><select id="bo-empl"><option value=""></option><option value="idem">Idem ancien</option><option value="cave">Cave</option><option value="rez">Rez</option><option value="etage">Étage</option><option value="autre">Autre (préciser)</option></select><input type="text" id="bo-empl-a" style="display:none;margin-top:6px;width:100%"></div>
+    </div>
+    <div class="row" id="bo-elecrow">
+      <div><label>Alimentation électrique</label><select id="bo-alim"><option value=""></option><option value="mono">Mono 230 V</option><option value="tri220">Tri 220 V</option><option value="tri400">Tri 400 V</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Application spéciale</label><select id="bo-applic"><option value=""></option><option value="std">Standard</option><option value="laiterie">Laiterie</option><option value="autre">Autre (notes)</option></select></div>
+      <div><label>Socle / trépied</label><select id="bo-socle"><option value=""></option>
+        <option value="so">Sans objet</option><option value="pu_neuf">Socle PU neuf</option><option value="pu_recup">Socle PU récup</option>
+        <option value="tre_neuf">Trépied neuf</option><option value="tre_recup">Trépied récup</option>
+      </select></div>
+    </div>
+    <div id="bo-thd" style="display:none;background:#fff8e1;border-left:3px solid var(--accent2);padding:10px;border-radius:8px">
+      <h3>Spécifique thermodynamique</h3>
+      <div class="row">
+        <div><label>Volume de la pièce (m³)</label><input type="number" id="bo-piece" placeholder="min ~20 m³ conseillé"></div>
+        <div><label>T° ambiante hiver</label><select id="bo-tamb"><option value=""></option><option value="ok">≥ 2 °C (buanderie, garage...)</option><option value="risk">&lt; 2 °C possible</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>Évacuation condensats</label><select id="bo-cond"><option value=""></option><option value="egr">Égout proche</option><option value="prevoir">À prévoir (pompes/pente)</option><option value="so">Sans objet</option></select></div>
+        <div><label>Nuisance sonore</label><select id="bo-bruit"><option value=""></option><option value="non">Pièce non habitée / loin chambres</option><option value="oui">Chambre / séjour voisin !</option></select></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3 · Plomberie & électricité</h2>
+    <div class="row">
+      <div><label>Tuyauterie ECS/EF : mètres</label><input type="number" id="bo-pipe-mt" min="0" step="0.5"></div>
+    </div>
+    <div class="row">
+      <div><label>Diamètre</label><select id="bo-pipe-d"><option value=""></option><option>12</option><option>15</option><option>22</option><option>28</option></select></div>
+      <div><label>Matériau</label><select id="bo-pipe-mat"><option value=""></option><option>Cu</option><option>Fusio</option><option>Up</option><option>PEX</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Évacuation : mètres</label><input type="number" id="bo-evac-mt" min="0" step="0.5"></div>
+    </div>
+    <div class="row">
+      <div><label>Diamètre</label><select id="bo-evac-d"><option value=""></option><option>32</option><option>40</option></select></div>
+      <div><label>Matériau</label><select id="bo-evac-mat"><option value=""></option><option>PP</option><option>PVC</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Réducteur de pression</label><select id="bo-reduc"><option value=""></option><option value="so">Sans objet</option><option value="conserver">À conserver</option><option value="prevoir">À prévoir</option><option value="option">Option</option></select></div>
+      <div><label>Vase d'expansion sanitaire</label><select id="bo-vase"><option value=""></option><option value="so">Sans objet</option><option value="conserver">À conserver</option><option value="prevoir">À prévoir</option><option value="option">Option</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Isolation armaflex</label><select id="bo-arma"><option value=""></option><option value="so">Sans objet</option><option value="prevoir">À prévoir</option><option value="option">Option</option></select></div>
+      <div><label>Groupe de sécurité</label><select id="bo-gsec"><option value=""></option><option value="conserver">À conserver</option><option value="remplacer">À remplacer</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Coffret fusible</label><select id="bo-coffret"><option value=""></option><option value="so">Sans objet</option><option value="conserver">À conserver</option><option value="remplacer">À remplacer</option><option value="option">Option</option></select></div>
+      <div><label>Distance raccordement électrique (m)</label><input type="number" id="bo-cable" min="0" step="0.5"></div>
+    </div>
+    <div class="row">
+      <div><label>Remarques</label><textarea id="bo-rem-pl"></textarea></div>
+    </div>
+    <button class="primary noprint" style="margin-top:8px" onclick="printRap('boiler')">🖨️ Imprimer la fiche</button>
+    <button class="minor noprint" style="margin-top:8px;margin-left:8px" onclick="emailFiche()">📧 PDF / Email</button>
+    <div class="row noprint" style="margin-top:12px">
+      <div><button class="minor" style="width:100%" onclick="saveBoiler()">💾 Sauver la fiche</button></div>
+      <div><button class="minor" style="width:100%" onclick="loadBoList()">📂 Charger une fiche</button></div>
+    </div>
+    <div class="row noprint" style="margin-top:8px">
+      <div><button class="minor" style="width:100%" onclick="exportData('bo-list','6monts-fiches-boiler.json')">⬆️ Exporter tout (JSON)</button></div>
+      <div><button class="minor" style="width:100%" onclick="$('imp-bo').click()">⬇️ Importer (JSON)</button><input type="file" id="imp-bo" accept=".json,application/json" style="display:none" onchange="importData('bo-list',this,loadBoList)"></div>
+    </div>
+    <div class="row noprint" style="margin-top:8px">
+      <div><button class="minor" style="width:100%" onclick="transferOut('bo')">📤 Transférer vers un autre appareil</button></div>
+      <div><button class="minor" style="width:100%" onclick="transferIn('bo')">📥 Recevoir d'un autre appareil</button></div>
+    </div>
+    <div id="bo-list"></div>
+  </div>
+</section>
+
+<section id="s-plans">
+  <div class="card">
+    <h2>📐 Plan de pièce</h2>
+    <p class="hint">Plusieurs pièces par plan : ➕ Pièce, puis dessinez-la (touchez un sommet d'une pièce existante pour y rattacher la nouvelle, aimanté). Pincez à 2 doigts pour zoomer, ou boutons ＋/－/⤢ ; bouton ✥ (à côté du zoom) : glissez pour déplacer le plan. ✏️ Tracer : un sommet touché (cerclé doré) devient le départ. 📏 Cote : la 1re mesure met le plan à l'échelle ; cotations verrouillées sur badge doré, libres en gris fin ; 🔓 Libérer déverrouille. ✂️ Mur : supprime le mur touché. ↺ Annuler défait la dernière action.</p>
+    <div class="row">
+      <div><label>Nom du plan</label><input type="text" id="pl-nom" placeholder="ex. Cave, Garage, Séjour..."></div>
+      <div><div class="kpi"><div><div class="lab">Surface (pièce active)</div><div class="val" id="pl-area">-</div></div><div><div class="lab">Volume</div><div class="val" id="pl-per">-</div></div><div><div class="lab">Hauteur sous plafond</div><div class="val" id="pl-hkpi">-</div></div></div></div>
+    </div>
+    <div class="row noprint" style="margin-top:10px;grid-template-columns:2fr 1fr 1fr 1fr">
+      <div><label>Pièce active</label><select id="pl-roomsel"></select></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plAddRoom()">+ Pièce</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plRenRoom()">✎ Nom</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plDelRoom()">🗑️</button></div>
+    </div>
+    <div style="position:relative">
+      <svg id="pl-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="noprint" style="position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:6px">
+        <button class="pl-mode" id="pl-m-pan" style="padding:6px 8px">✥</button>
+        <button class="minor" style="margin:0;padding:6px 11px" onclick="plZoom(1.3)">＋</button>
+        <button class="minor" style="margin:0;padding:6px 11px" onclick="plZoom(0.77)">－</button>
+        <button class="minor" style="margin:0;padding:6px 9px" onclick="plFit()">⤢</button>
+      </div>
+    </div>
+    <div id="pl-objlist" class="noprint" style="margin-top:10px"></div>
+    <div class="row3 noprint" style="margin-top:10px;grid-template-columns:repeat(7,1fr)">
+      <div><button class="pl-mode" id="pl-m-draw" style="width:100%">✏️</button></div>
+      <div><button class="pl-mode" id="pl-m-move" style="width:100%">↖</button></div>
+      <div><button class="pl-mode" id="pl-m-room" style="width:100%">🧩</button></div>
+      <div><button class="pl-mode" id="pl-m-len" style="width:100%">📏</button></div>
+      <div><button class="pl-mode" id="pl-m-cut" style="width:100%">✂️</button></div>
+      <div><button class="pl-mode" id="pl-m-door" style="width:100%">🚪</button></div>
+      <div><button class="pl-mode" id="pl-m-obj" style="width:100%">📦</button></div>
+    </div>
+    <div id="pl-objbar" class="row3 noprint" style="display:none;margin-top:10px;grid-template-columns:repeat(4,1fr)">
+      <div><button class="pl-mode" id="pl-ob-boiler" style="width:100%" onclick="plSetObj('boiler')">🔥 Chaudière</button></div>
+      <div><button class="pl-mode" id="pl-ob-tank" style="width:100%" onclick="plSetObj('tank')">🛢️ Ballon</button></div>
+      <div><button class="pl-mode" id="pl-ob-rad" style="width:100%" onclick="plSetObj('rad')">♨️ Radiateur</button></div>
+      <div><button class="pl-mode" id="pl-ob-stair" style="width:100%" onclick="plSetObj('stair')">🪜 Escalier</button></div>
+      <div><button class="pl-mode" id="pl-ob-pacout" style="width:100%" onclick="plSetObj('pacout')">❄️ PAC ext</button></div>
+      <div><button class="pl-mode" id="pl-ob-pacin" style="width:100%" onclick="plSetObj('pacin')">🌬️ PAC int</button></div>
+      <div><button class="pl-mode" id="pl-ob-clim" style="width:100%" onclick="plSetObj('clim')">❄️ Clim</button></div>
+      <div><button class="pl-mode" id="pl-ob-ann" style="width:100%" onclick="plSetObj('ann')">📍 Annotation</button></div>
+      <div><button class="pl-mode" id="pl-ob-north" style="width:100%" onclick="plSetObj('north')">🧭 Nord</button></div>
+    </div>
+    <div class="row3 noprint" style="margin-top:10px;grid-template-columns:1fr 1fr 1fr">
+      <div><label>Épaisseur murs (cm)</label><input type="number" id="pl-wt" min="5" max="60" step="1" value="20" onchange="plSetWt()"></div>
+      <div><label>Hauteur sous plafond (m)</label><input type="number" id="pl-h" min="0" max="10" step="0.05" onchange="plSetH()"></div>
+      <div><label>Marge ext. objets (cm)</label><input type="number" id="pl-margin" min="0" max="300" step="10" value="50" onchange="plSetMargin()"></div>
+    </div>
+    <div id="pl-hsp" class="hint noprint" style="display:none;margin-top:10px;padding:10px;border:1px solid #f5b800;border-radius:10px;background:#fdf3d3">
+      <b>Pièce fermée :</b> n'oubliez pas de saisir la hauteur sous plafond (HsP) de <span id="pl-hsp-n"></span>.
+      <div style="display:flex;gap:6px;margin-top:6px;align-items:center">
+        <input type="number" id="pl-hsp-in" min="0" max="10" step="0.05" placeholder="2.50" style="max-width:100px">
+        <button class="primary" onclick="plHspOk()" style="padding:6px 14px">✓ HsP</button>
+        <button class="minor" onclick="plHspHide()" style="padding:6px 10px">Plus tard</button>
+      </div>
+    </div>
+    <div id="pl-lenbox" class="row3 noprint" style="display:none;margin-top:10px">
+      <div><label>Longueur réelle</label><div style="display:flex;gap:6px"><input type="text" id="pl-len" inputmode="decimal" style="flex:1"><button class="minor" id="pl-lenu" style="min-width:44px" onclick="plLenUnit()">cm</button></div></div>
+      <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plApplyLen()">✓ Appliquer</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%;display:none" id="pl-unlock" onclick="plUnlock()">🔓 Libérer</button></div>
+    </div>
+    <div id="pl-opbox" class="row3 noprint" style="display:none;margin-top:10px">
+      <div><label>Type</label><button class="minor" id="pl-opt" style="width:100%" onclick="plOpType()">🚪 Porte</button></div>
+      <div><label>Largeur</label><input type="text" id="pl-opw" inputmode="decimal"></div>
+      <div><label>Position (depuis début du mur)</label><input type="text" id="pl-opa" inputmode="decimal"></div>
+      <div id="pl-op-hy-w"><label>Hauteur (cm)</label><input type="text" id="pl-op-hy" inputmode="decimal"></div>
+      <div id="pl-op-al-w"><label>Hauteur sous allège (cm)</label><input type="text" id="pl-op-al" inputmode="decimal"></div>
+      <div id="pl-op-au-w"><label>Hauteur au-dessus (cm)</label><input type="text" id="pl-op-au" inputmode="decimal"></div>
+      <div style="grid-column:span 3"><label>Remarque</label><input type="text" id="pl-op-rem" placeholder="ex : démontable, sens d'ouverture…"></div>
+      <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plOpApply()">✓ Appliquer</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plOpDel()">🗑️ Supprimer</button></div>
+    </div>
+    <div id="pl-objedit" class="row3 noprint" style="display:none;margin-top:10px">
+      <div><label>Objet</label><button class="minor" id="pl-objt" style="width:100%">📦</button></div>
+      <div><label>Longueur (cm)</label><input type="text" id="pl-obj-w" inputmode="decimal"></div>
+      <div id="pl-obj-h-w"><label>Largeur (cm)</label><input type="text" id="pl-obj-h" inputmode="decimal"></div>
+      <div id="pl-rad-t-w" style="display:none"><label>Type radiateur</label><select id="pl-radtype"><option value="11">T11 (6 cm)</option><option value="20">T20 (10 cm)</option><option value="21">T21 (7 cm)</option><option value="22" selected>T22 (10 cm)</option><option value="30">T30 (15 cm)</option><option value="33">T33 (15 cm)</option></select></div>
+      <div id="pl-rad-h-w" style="display:none"><label>Hauteur (cm)</label><input type="text" id="pl-radh" inputmode="decimal"></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plObjRot()">↻ Pivoter 90°</button></div>
+      <div><label>Orientation (degrés)</label><input type="text" id="pl-obj-rot" inputmode="decimal"></div>
+      <div style="grid-column:span 3"><label>Remarque</label><input type="text" id="pl-obj-rem"></div>
+      <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plObjApply()">✓ Appliquer</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plObjDel()">🗑️ Supprimer</button></div>
+    </div>
+    <div id="pl-info" class="hint" style="margin-top:8px"></div>
+    <div class="row noprint" style="margin-top:10px;grid-template-columns:repeat(4,1fr)">
+      <div><button class="pl-mode on" id="pl-m-ortho" style="width:100%">🧲 90° ON</button></div>
+      <div><button class="minor" id="pl-close" style="width:100%;display:none" onclick="plClose()">✅ Fermer</button></div>
+      <div><button class="minor" style="width:100%" onclick="plUndo()">↺ Annuler</button></div>
+      <div><button class="minor" style="width:100%" onclick="plClear()">🗑️ Effacer</button></div>
+    </div>
+    <button class="primary noprint" style="margin-top:10px" onclick="plPrint()">🖨️ Imprimer le plan</button>
+    <div class="row noprint" style="margin-top:12px">
+      <div><button class="minor" style="width:100%" onclick="savePlan()">💾 Sauver le plan</button></div>
+      <div><button class="minor" style="width:100%" onclick="loadPlList()">📂 Charger un plan</button></div>
+    </div>
+    <div class="row noprint" style="margin-top:8px">
+      <div><button class="minor" style="width:100%" onclick="exportData('pl-list','6monts-plans.json')">⬆️ Exporter tout (JSON)</button></div>
+      <div><button class="minor" style="width:100%" onclick="$('imp-pl').click()">⬇️ Importer (JSON)</button><input type="file" id="imp-pl" accept=".json,application/json" style="display:none" onchange="importData('pl-list',this,loadPlList)"></div>
+    </div>
+    <div class="row noprint" style="margin-top:8px">
+      <div><button class="minor" style="width:100%" onclick="transferOut('pl')">📤 Transférer vers un autre appareil</button></div>
+      <div><button class="minor" style="width:100%" onclick="transferIn('pl')">📥 Recevoir d'un autre appareil</button></div>
+    </div>
+    <div id="pl-list"></div>
+  </div>
+</section>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var PCI={gaz:9.8,mazout:10,pellets:4.7,propane:6.9,elec:1};
+var COMPO={
+ "Mur": [["Pierre massive 40-60 cm non isolée",1.7],["Non isolé (brique pleine/cavage)",1.9],["Bloc creux non isolé",1.4],["Isolé ±4 cm",0.8],["Isolé ±8 cm",0.45],["Isolé 12-14 cm",0.30],["Isolé 16-20 cm",0.24]],
+ "Toiture": [["Non isolée",2.5],["Isolée ±6 cm",0.55],["Isolée ±10 cm",0.35],["Isolée 16-20 cm",0.22],["Isolée 25 cm +",0.14]],
+ "Sol / vide sanitaire": [["Non isolé",0.9],["Isolé ±4 cm",0.5],["Isolé ±8 cm",0.3],["Isolé 12 cm +",0.2]],
+ "Fenêtre": [["Simple vitrage",4.8],["Double vitrage ancien",2.8],["Double vitrage HR / verre faible émissivité",1.5],["Triple vitrage",0.8]],
+ "Porte": [["Non isolée",2.2],["Isolée moyenne",1.2],["Isolée performante",0.8]],
+ "Mur sur espace non chauffé": [["Non isolé",1.6],["Isolé ±4 cm",0.7],["Isolé 8 cm +",0.35]],
+ "Pont thermique (W/K direct)": [["Ponts soignés (nouvelle construction)",0],["Ponts moyens (rénovation)",40],["Ponts marqués (ancien non traité)",80]],
+ "Zone non chauffée - plafond (vers zone)": [["Plafond plâtre non isolé",1.0],["Plafond isolé ±6 cm",0.5],["Plafond isolé 10 cm +",0.3]],
+ "Zone non chauffée - toiture (rampants)": [["Non isolée",2.5],["Isolée ±6 cm",0.55],["Isolée ±10 cm",0.35],["Isolée 16-20 cm",0.22],["Isolée 25 cm +",0.14]],
+ "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",1.7],["Non isolé (brique pleine/cavage)",1.9],["Bloc creux non isolé",1.4],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
+};
+var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
+var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
+var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
+var curSub="s-projet";
+
+function geo(){
+  var L=parseFloat($("g-L").value)||0,W=parseFloat($("g-W").value)||0,n=parseInt($("g-n").value)||1,h=parseFloat($("g-h").value)||2.5;
+  // dimensions extérieures (PEB/EN 12831) à partir des dimensions saisies
+  var Le=L,We=W;
+  if($("g-dims")&&$("g-dims").value==="int"){var e=parseFloat($("g-mur").value)||0.25;Le=L+2*e;We=W+2*e;}
+  var SLAB=0.28; // ép. plancher intermédiaire : en dimensions ext. (EN 12831), la hauteur de façade de chaque niveau inclut le plancher
+  var wallGross=2*(Le+We)*(n*h+(n-1)*SLAB);
+  var sel=$("g-winSel")?$("g-winSel").value:"0.15";
+  var win=sel==="manuel"?(parseFloat($("g-win").value)||0):wallGross*parseFloat(sel);
+  var mode=$("g-roof").value, rad=$("g-rad")?$("g-rad").value:"all";
+  var wallA=wallGross-win;
+  var ang=Math.min(70,Math.max(15,parseFloat($("g-pente")?$("g-pente").value:"40")||40))*Math.PI/180;
+  var roof,pign=0;
+  if(mode==="plat"){roof=Le*We;}
+  else{roof=Le*We/Math.cos(ang);pign=We*We*Math.tan(ang)/2;}
+  if(mode==="pente")roof+=pign; // combles chauffés : rampants + pignons
+  var At=wallA+roof+Le*We;
+  var V=Le*We*n*h;
+  // niveaux avec émetteur de chauffage (les autres restent dans le volume protégé, T° d'équilibre)
+  var hCount=n;
+  if(mode==="pente_nc")hCount=n-1;
+  if(rad==="rdc")hCount=Math.min(hCount,1);
+  hCount=Math.max(1,hCount);
+  var uCount=n-hCount;
+  var Vheat=Le*We*hCount*h;
+  var wallPerLvl=wallGross/n, winPerLvl=win/n;
+  var uWalls=uCount>0?(wallPerLvl-winPerLvl)*uCount+pign*uCount:0;
+  var uRoof=uCount>0?roof:0;               // si le dernier niveau n'est pas chauffé, sa toiture lui appartient
+  var A_slab=Le*We;                        // plancher entre partie chauffée et zone non chauffée
+  return {L:L,W:W,Le:Le,We:We,n:n,h:h,V:V,Vheat:Vheat,At:At,Sh:L*W*hCount,hCount:hCount,uCount:uCount,wallGross:wallGross,
+          uWalls:uWalls,uRoof:uRoof,A_slab:A_slab,win:win,winRatio:wallGross>0?win/wallGross:0,roof:mode};
+}
+function updateGeo(){
+  var g=geo(),C=Ccompacite(g.V,g.At);
+  $("o-V").textContent=fmt(g.V,0)+" m³";
+  $("o-At").textContent=fmt(g.At,0)+" m²";
+  $("o-Sh").textContent=fmt(g.Sh,0)+" m²";
+  $("o-C").textContent=fmt(C,2);
+  $("g-win").style.display=$("g-winSel").value==="manuel"?"block":"none";
+  var t="Surface de vitrage retenue : "+fmt(g.win,1)+" m² ("+fmt(g.winRatio*100,0)+" % des murs) · At = murs + toiture + sol";
+  t+=($("g-dims")&&$("g-dims").value==="int")?" · Dimensions extérieures calculées : "+fmt(g.Le,2)+" × "+fmt(g.We,2)+" m":" · Dimensions extérieures saisies directement";
+  if(g.uCount>0)t+=" · ⚠️ "+g.uCount+" niveau(x) dans le volume SANS radiateur : T° d'équilibre (EN 12831), ventilation sur le volume chauffé ("+fmt(g.Vheat,0)+" m³).";
+  $("o-geo").textContent=t;
+}
+function Ccompacite(V,At){return At>0?V/At:0}
+function umRef(C){return C<1?1:(C>4?2:(C+2)/3)}
+function dT(){return (parseFloat($("c-tint").value)||21)-parseFloat($("c-zone").value)}
+function vent(){
+  var sel=$("c-ventSel").value;
+  var n=sel==="manuel"?(parseFloat($("c-vent").value)||0.8):parseFloat(sel);
+  $("c-vent").style.display=sel==="manuel"?"block":"none";
+  return 0.34*n*geo().Vheat;
+}
+function fmt(x,d){return x.toLocaleString("fr-BE",{minimumFractionDigits:d===undefined?1:d,maximumFractionDigits:d===undefined?1:d})}
+
+// --- Profils de départ : compositions types + étanchéité associées
+var PROFILS={
+ "160":{mur:0,toit:0,fen:0,sol:0,pl:0,zt:0,zm:0,vent:"1.2"},
+ "120":{mur:0,toit:1,fen:0,sol:0,pl:0,zt:1,zm:0,vent:"0.9"},
+ "95":{mur:0,toit:2,fen:2,sol:0,pl:0,zt:2,zm:0,vent:"0.9"},
+ "70":{mur:3,toit:3,fen:1,sol:1,pl:1,zt:3,zm:3,vent:"0.7"},
+ "65":{mur:3,toit:3,fen:2,sol:1,pl:1,zt:3,zm:3,vent:"0.7"},
+ "55":{mur:4,toit:4,fen:2,sol:2,pl:1,zt:4,zm:4,vent:"0.7"},
+ "45":{mur:5,toit:4,fen:2,sol:3,pl:2,zt:4,zm:4,vent:"0.5"},
+ "35":{mur:6,toit:4,fen:3,sol:3,pl:2,zt:4,zm:4,vent:"0.4"},
+ "16":{mur:6,toit:4,fen:3,sol:3,pl:2,zt:4,zm:4,vent:"0.4"}
+};
+var CURPROFIL=null;
+function applyProfil(){
+  CURPROFIL=PROFILS[$("k-profil").value]||null;
+  if(CURPROFIL&&$("c-ventSel").value!=="manuel"&&$("c-vent").style.display==="none")$("c-ventSel").value=CURPROFIL.vent;
+  preFill();
+}
+function setComp(tr,idx){
+  var t=tr.querySelector(".t").value;
+  var opts=COMPO[t];
+  if(!opts||idx===null||idx===undefined)return;
+  tr.querySelector(".c").value=String(idx);
+  tr.querySelector(".u").value=opts[idx][1];
+}
+
+// --- Méthode B
+function addRow(){
+  var tb=$("b-table").querySelector("tbody");
+  var tr=document.createElement("tr");
+  var keys=Object.keys(COMPO);
+  var opts=function(sel){var s="<select class='c'>"+COMPO[sel].map(function(o,i){return "<option value='"+i+"'>"+o[0]+"</option>"}).join("")+"</select>";return s};
+  tr.innerHTML="<td><select class='t'>"+keys.map(function(k){return "<option>"+k+"</option>"}).join("")+"</select></td>"+
+   "<td><input class='a' type='number' value='0' step='0.5' style='width:70px'></td>"+
+   "<td>"+opts(keys[0])+"</td>"+
+   "<td><select class='al'>"+Object.keys(ALPHAS).map(function(a){return "<option>"+a+"</option>"}).join("")+"</select></td>"+
+   "<td><input class='u' type='number' value='1.9' step='0.01' style='width:64px'></td>"+
+   "<td><button class='minor' style='margin:0;padding:4px 8px' onclick='this.closest(\"tr\").remove();calc()'>✕</button></td>";
+  tb.appendChild(tr);
+  tr.querySelector(".t").addEventListener("change",function(){
+    tr.querySelector(".c").innerHTML=opts(this.value);
+    tr.querySelector(".u").value=COMPO[this.value][0][1];calc();
+  });
+  tr.querySelector(".c").addEventListener("change",function(){
+    var t=tr.querySelector(".t").value;
+    tr.querySelector(".u").value=COMPO[t][this.value][1];calc();
+  });
+  tr.querySelector(".u").addEventListener("input",calc);
+  tr.querySelector(".a").addEventListener("input",calc);
+  tr.querySelector(".al").addEventListener("change",calc);
+  return tr;
+}
+function preFill(){
+  var g=geo(),tb=$("b-table").querySelector("tbody");tb.innerHTML="";
+  var winHeat=g.win*(g.hCount/g.n), wallHeat=(g.wallGross-g.win)*(g.hCount/g.n);
+  var rows=[
+    ["Mur",wallHeat,"Extérieur"],
+    ["Toiture",g.uCount>0?0:(g.roof==="pente"?2*(g.Le+g.We)*g.h*0.7:g.Le*g.We),"Extérieur"],
+    ["Sol / vide sanitaire",g.Le*g.We,"Sol"],
+    ["Fenêtre",winHeat,"Extérieur"]
+  ];
+  if(g.uCount>0){
+    rows[1][0]="Mur"; // la toiture de la zone non chauffée est traitée dans la ligne équivalent ci-dessous
+  }
+  rows.forEach(function(r){
+    if(g.uCount>0&&r[0]==="Toiture")return;
+    var tr=addRow();
+    tr.querySelector(".t").value=r[0];
+    tr.querySelector(".t").dispatchEvent(new Event("change"));
+    tr.querySelector(".a").value=Math.round(r[1]*10)/10;
+    tr.querySelector(".al").value=r[2];
+    if(CURPROFIL){
+      var key={"Mur":"mur","Toiture":"toit","Fenêtre":"fen","Sol / vide sanitaire":"sol"}[r[0]];
+      if(key!==undefined)setComp(tr,CURPROFIL[key]);
+    }
+  });
+  if(g.uCount>0){
+    // zone non chauffée : plafond + toiture (rampants) + murs, éditables, série calculée en direct
+    var zrows=[
+      ["Zone non chauffée - plafond (vers zone)",g.A_slab,"pl"],
+      ["Zone non chauffée - toiture (rampants)",g.uRoof,"zt"],
+      ["Zone non chauffée - murs (pignons/étage)",g.uWalls,"zm"]
+    ];
+    zrows.forEach(function(z){
+      var tr=addRow();
+      tr.querySelector(".t").value=z[0];
+      tr.querySelector(".t").dispatchEvent(new Event("change"));
+      tr.querySelector(".a").value=Math.round(z[1]*10)/10;
+      if(CURPROFIL)setComp(tr,CURPROFIL[z[2]]);
+    });
+  }
+  calc();
+}
+function calcB(){
+  var Ht=0,Hup=0,Henv=0,rows=$("b-table").querySelectorAll("tbody tr");
+  rows.forEach(function(tr){
+    var t=tr.querySelector(".t").value;
+    var a=parseFloat(tr.querySelector(".a").value)||0;
+    var u=parseFloat(tr.querySelector(".u").value)||0;
+    var al=ALPHAS[tr.querySelector(".al").value];
+    if(t==="Pont thermique (W/K direct)"||t==="Zone non chauffée (W/K équivalent)"){Ht+=u;return}
+    if(t==="Zone non chauffée - plafond (vers zone)"){Hup+=a*u;return}
+    if(t==="Zone non chauffée - toiture (rampants)"||t==="Zone non chauffée - murs (pignons/étage)"){Henv+=a*u;return}
+    Ht+=a*u*al;
+  });
+  var zoneTxt="";
+  if(Hup>0&&Henv>0){
+    var Hser=Hup*Henv/(Hup+Henv);
+    Ht+=Hser;
+    var Tz=(parseFloat($("c-tint").value)||21)-dT()*Hser/Hup;
+    zoneTxt=" · Zone non chauffée : série "+fmt(Hser,0)+" W/K (plafond "+fmt(Hup,0)+" ⊕ enveloppe "+fmt(Henv,0)+"), T° équilibre ≈ "+fmt(Tz,0)+" °C";
+  } else if(Hup>0){Ht+=Hup;zoneTxt=" · Zone non chauffée : plafond seul"}
+  else if(Henv>0){Ht+=Henv;zoneTxt=" · Zone non chauffée traitée comme extérieur (pas de plafond encodé)"}
+  var g=geo(),C=Ccompacite(g.V,g.At),ref=umRef(C),Um=g.At>0?Ht/g.At:0;
+  var K=ref>0?100*Um/ref:0,Hv=vent(),P=(Ht+Hv)*dT();
+  $("B-Ht").textContent=fmt(Ht,0);$("B-Um").textContent=fmt(Um,2);
+  $("B-K").textContent=K>0?Math.round(K):"-";
+  $("B-P").textContent=fmt(P/1000,1)+" kW";
+  $("B-Hv").textContent=fmt(Hv,0);
+  $("B-G").textContent=g.Vheat>0?fmt((Ht+Hv)/g.Vheat,2):"-";
+  $("B-detail").textContent="Nb de parois encodées : "+rows.length+" · Ventilation Hv = "+fmt(Hv,0)+" W/K · ΔT = "+dT()+" K"+zoneTxt;
+  RES.A=P;
+}
+
+// --- Méthode C
+function calcC(){
+  var t=$("f-type").value,q=parseFloat($("f-qte").value)||0,r=parseFloat($("f-chaud").value),part=parseFloat($("f-ecs").value);
+  var hiv=parseFloat($("f-hiver").value),tint=parseFloat($("f-tint").value)||20;
+  var Q=q*PCI[t]*r*part*hiv*(tint/21);
+  var dj=parseFloat($("c-dj").value);
+  var H=Q*1000/(24*dj);
+  var mult=parseFloat($("f-exp")?$("f-exp").value:"1.5")||1.5;
+  var Peq=H*dT(), P=Peq*mult;
+  $("C-Q").textContent=fmt(Q,0);$("C-H").textContent=fmt(H,0);
+  $("C-need").textContent=fmt(Q,0);$("C-P").textContent=fmt(P/1000,1)+" kW";
+  $("C-detail").textContent="PCI "+PCI[t]+" kWh/unité × rendement "+Math.round(r*100)+"% × part "+Math.round(part*100)+"% · DJU "+dj+" · P moyenne 24h/24 = "+fmt(Peq/1000,1)+" kW · ×"+mult+" (marge design du projet) → P design = "+fmt(P/1000,1)+" kW";
+  RES.C=P;RES.Q=Q;
+}
+
+// --- Croisement
+var RES={A:0,B:0,C:0,Q:0};
+function calcX(){
+  var g=geo();
+  var PA=RES.A,PC=RES.C;
+  var vals=[["A · Bâtiment & travaux (parois)",PA],["B · Consommation réelle",PC]].filter(function(v){return v[1]>0});
+  var max=Math.max.apply(null,vals.map(function(v){return v[1]}))||1;
+  var colors=["#e36414","#0f4c5c","#5f0f40"];
+  var html=vals.map(function(v,i){
+    return "<div style='margin:10px 0'><b style='font-size:.8rem'>"+v[0]+"</b> : "+fmt(v[1]/1000,1)+" kW ("+fmt(v[1]/g.Sh,0)+" W/m²)"+
+    "<div class='bar-wrap'><div class='bar' style='width:"+Math.round(v[1]/max*100)+"%;background:"+colors[i%3]+"'>"+Math.round(v[1]/max*100)+"%</div></div></div>";
+  }).join("");
+  $("x-list").innerHTML=html;
+  if(vals.length){
+    var ps=vals.map(function(v){return v[1]});
+    var moy=ps.reduce(function(a,b){return a+b},0)/ps.length;
+    var wP=moy;
+    $("X-P").textContent=fmt(wP/1000,1)+" kW";
+    var ecart=(Math.max.apply(null,ps)-Math.min.apply(null,ps))/moy*100;
+    $("X-ec").innerHTML=fmt(ecart,0)+" % <span class='tag "+(ecart<15?"ok":ecart<30?"warn":"bad")+"'>"+(ecart<15?"cohérent":ecart<30?"à creuser":"divergent")+"</span>";
+    var Q=RES.Q>0?RES.Q:(wP*1000/((parseFloat($("c-tint").value)||21)-parseFloat($("c-zone").value)))*parseFloat($("c-dj").value)*24/1000*0.75;
+    $("X-Q").textContent=fmt(Q,0);
+    $("X-spec").textContent=fmt(Q/g.Sh,0);
+    var adv="";
+    if(ecart>=30)adv+="<p class='hint' style='color:var(--warn)'>⚠️ Écart important : vérifiez les surfaces, le K choisi et la consommation déclarée (année complète ? ECS ? annexe chauffée ?). La consommation inclut le comportement réel (intermittence) et sous-estime la puissance de relance.</p>";
+    adv+="<p class='hint'>💡 Puissance de production à prévoir ≥ "+fmt(wP/1000,1)+" kW, + 10-20 % de marge de relance pour chaudière (moins pour PAC bien dimensionnée). Vérifier aussi le besoin d'ECS et l'éventuel chauffe-eau.</p>";
+    $("x-advise").innerHTML=adv;
+  } else {$("X-P").textContent="-";$("X-ec").textContent="-";$("X-Q").textContent="-";$("X-spec").textContent="-";}
+}
+function calc(){updateGeo();calcB();calcC();calcX()}
+
+// --- UI wiring
+TABS.forEach(function(t,i){
+  var b=document.createElement("button");b.textContent=t[1];
+  b.addEventListener("click",function(){
+    document.querySelectorAll("nav button").forEach(function(x){x.classList.remove("active")});
+    b.classList.add("active");document.querySelectorAll("section").forEach(function(s){s.classList.remove("active")});
+    $(t[0]).classList.add("active");
+    if(t[0]==="s-chauf")showSub(curSub);
+    window.scrollTo(0,0);
+  });
+  $("nav").appendChild(b);if(i===0){b.classList.add("active");$(t[0]).classList.add("active")}
+});
+function showSub(id){
+  curSub=id;
+  SUBTABS.forEach(function(t){$(t[0]).classList.remove("active")});
+  $(id).classList.add("active");
+  document.querySelectorAll("#subnav button").forEach(function(x){x.classList.toggle("active",x.dataset.sub===id)});
+}
+SUBTABS.forEach(function(t){
+  var b=document.createElement("button");b.textContent=t[1];b.dataset.sub=t[0];
+  b.addEventListener("click",function(){showSub(t[0]);window.scrollTo(0,0)});
+  $("subnav").appendChild(b);
+});
+function tileGo(lbl){document.querySelectorAll("nav button").forEach(function(x){if(x.textContent.indexOf(lbl)>=0)x.click()})}
+["g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-ventSel","f-type","f-qte","f-chaud","f-ecs","f-tint","f-hiver","f-exp","p-nom","p-adr","p-date"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
+$("k-profil").addEventListener("change",applyProfil);
+$("p-date").valueAsDate=new Date();
+if(location.protocol==="https:"&&"serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
+
+// --- localStorage
+function currentProjData(){
+  var data={};document.querySelectorAll("input,select").forEach(function(el){if(el.id&&el.id.indexOf("bo-")!==0&&el.id.indexOf("pl-")!==0)data[el.id]=el.type==="checkbox"?el.checked:el.value});
+  var rows=[];document.querySelectorAll("#b-table tbody tr").forEach(function(tr){
+    rows.push({t:tr.querySelector(".t").value,a:tr.querySelector(".a").value,c:tr.querySelector(".c").value,al:tr.querySelector(".al").value,u:tr.querySelector(".u").value});
+  });
+  data._rows=rows;
+  return data;
+}
+function saveProj(){
+  var data=currentProjData();
+  var name=($("p-nom").value||"chantier")+" · "+($("p-date").value||"");
+  try{var all=JSON.parse(localStorage.getItem("vc-list")||"{}");all[name]=data;localStorage.setItem("vc-list",JSON.stringify(all));loadList()}catch(e){alert("Sauvegarde impossible : "+e.message)}
+}
+function loadList(){
+  var all={};
+  try{all=JSON.parse(localStorage.getItem("vc-list")||"{}")}catch(e){all={}}
+  var names=Object.keys(all);
+  var host=$("save-list");host.innerHTML="";
+  if(!names.length){host.innerHTML="<p class='hint'>Aucun chantier sauvegardé pour l'instant.</p>";return}
+  var h3=document.createElement("h3");h3.textContent="Chantiers sauvés";host.appendChild(h3);
+  names.forEach(function(n){
+    var div=document.createElement("div");
+    div.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0";
+    var span=document.createElement("span");
+    span.style.cssText="flex:1;font-size:.82rem";span.textContent=n;
+    var b1=document.createElement("button");b1.className="minor";b1.style.margin="0";b1.textContent="Ouvrir";
+    b1.addEventListener("click",function(){loadProj(n)});
+    var b2=document.createElement("button");b2.className="minor";b2.style.margin="0";b2.textContent="X";
+    b2.addEventListener("click",function(){delProj(n)});
+    div.appendChild(span);div.appendChild(b1);div.appendChild(b2);host.appendChild(div);
+  });
+}
+function applyProjData(d){
+  Object.keys(d).forEach(function(k){if(k!=="_rows"&&k.indexOf("bo-")!==0&&k.indexOf("pl-")!==0&&$(k))$(k).value=d[k]});
+  var tb=$("b-table").querySelector("tbody");tb.innerHTML="";
+  (d._rows||[]).forEach(function(r){
+    var tr=addRow();
+    tr.querySelector(".t").value=r.t;tr.querySelector(".t").dispatchEvent(new Event("change"));
+    tr.querySelector(".a").value=r.a;tr.querySelector(".al").value=r.al;
+    tr.querySelector(".c").value=r.c;tr.querySelector(".u").value=r.u;
+  });
+  calc();
+}
+function loadProj(n){
+  var all=JSON.parse(localStorage.getItem("vc-list")||"{}"),d=all[n];if(!d)return;
+  applyProjData(d);document.querySelectorAll("nav button")[1].click();
+}
+function delProj(n){
+  if(!confirm("Supprimer le chantier "+n+" ?"))return;
+  var all=JSON.parse(localStorage.getItem("vc-list")||"{}");delete all[n];localStorage.setItem("vc-list",JSON.stringify(all));loadList();
+}
+
+// --- Module Boiler ECS (indépendant) ---
+function printRap(m){if(m==="boiler")boReport();if(m==="chauf")thReport();document.body.classList.add(m==="boiler"?"pc-boiler":"pc-chauf");window.print();setTimeout(function(){document.body.classList.remove("pc-boiler","pc-chauf")},800)}
+function boCalc(){
+  var n=parseInt($("bo-users").value)||0;
+  $("bo-volhint").textContent=n?("élec ≈ "+Math.min(300,Math.max(100,Math.ceil(n/2)*100))+" L · thermodyn. ≈ "+(n<=3?150:(n<=5?200:250))+" L"):"-";
+  $("bo-thd").style.display=$("bo-type").value==="thd"?"block":"none";
+  $("bo-empl-a").style.display=$("bo-empl").value==="autre"?"block":"none";
+  $("bo-pr-info").textContent="Client : "+($("bo-client").value||"-")+"   |   Lieu : "+($("bo-lieu").value||"-")+"   |   Date : "+($("bo-date").value||"-");
+}
+["bo-users","bo-type","bo-empl"].forEach(function(id){$(id).addEventListener("input",boCalc);$(id).addEventListener("change",boCalc)});
+function boData(){var d={};document.querySelectorAll("#s-boiler input,#s-boiler select,#s-boiler textarea").forEach(function(el){if(!el.id)return;d[el.id]=el.type==="checkbox"?el.checked:el.value});return d}
+function saveBoiler(){
+  var name=($("bo-client").value||"fiche")+" · "+($("bo-date").value||"");
+  try{var all=JSON.parse(localStorage.getItem("bo-list")||"{}");all[name]=boData();localStorage.setItem("bo-list",JSON.stringify(all));loadBoList()}catch(e){alert("Sauvegarde impossible : "+e.message)}
+}
+function loadBoList(){
+  var all={};try{all=JSON.parse(localStorage.getItem("bo-list")||"{}")}catch(e){all={}}
+  var host=$("bo-list");host.innerHTML="";
+  var names=Object.keys(all);
+  if(!names.length){host.innerHTML="<p class='hint'>Aucune fiche boiler sauvegardée.</p>";return}
+  var h3=document.createElement("h3");h3.textContent="Fiches boiler sauvées";host.appendChild(h3);
+  names.forEach(function(n){
+    var div=document.createElement("div");div.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0";
+    var span=document.createElement("span");span.style.cssText="flex:1;font-size:.82rem";span.textContent=n;
+    var b1=document.createElement("button");b1.className="minor";b1.style.margin="0";b1.textContent="Ouvrir";
+    b1.addEventListener("click",function(){loadBoiler(n)});
+    var b2=document.createElement("button");b2.className="minor";b2.style.margin="0";b2.textContent="X";
+    b2.addEventListener("click",function(){delBoiler(n)});
+    div.appendChild(span);div.appendChild(b1);div.appendChild(b2);host.appendChild(div);
+  });
+}
+function loadBoiler(n){
+  var all=JSON.parse(localStorage.getItem("bo-list")||"{}"),d=all[n];if(!d)return;
+  applyBoilerData(d);
+}
+function applyBoilerData(d){
+  Object.keys(d).forEach(function(k){var el=$(k);if(!el)return;if(el.type==="checkbox")el.checked=d[k];else el.value=d[k]});
+  boCalc();
+}
+function transferOut(key){
+  var d=key==="vc"?currentProjData():key==="pl"?plData():boData();
+  var code="6M1:"+btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+  function fallback(){prompt("Copiez ce code (Ctrl+C) et envoyez-le à l'autre appareil :",code)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(function(){alert("Code copié dans le presse-papier !\nEnvoyez-le (email, WhatsApp...) puis utilisez 📥 Recevoir sur l'autre appareil.")},fallback);
+  }else fallback();
+}
+function transferIn(key){
+  var code=prompt("Collez ici le code de transfert 6Monts :");
+  if(!code)return;
+  try{
+    code=code.trim();if(code.indexOf("6M1:")===0)code=code.slice(4);
+    var d=JSON.parse(decodeURIComponent(escape(atob(code))));
+    if(key==="vc"){applyProjData(d);document.querySelectorAll("nav button")[1].click();}
+    else if(key==="pl"){applyPlanData(d);document.querySelectorAll("nav button")[3].click();}
+    else{applyBoilerData(d);document.querySelectorAll("nav button")[2].click();}
+    alert("Transfert réussi ✓");
+  }catch(e){alert("Code invalide : "+e.message)}
+}
+function delBoiler(n){
+  if(!confirm("Supprimer la fiche "+n+" ?"))return;
+  var all=JSON.parse(localStorage.getItem("bo-list")||"{}");delete all[n];localStorage.setItem("bo-list",JSON.stringify(all));loadBoList();
+}
+// --- Module Plans (dessin de pièce à l'échelle) ---
+var PL={rooms:[],active:0,scale:0,mode:"draw",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,margin:0.5};
+var plPtrs={};
+function plNewRoom(name){return{name:name||("Pièce "+(PL.rooms.length+1)),pts:[],closed:false,locks:[],ops:[],h:null}}
+function plR(){return PL.rooms[PL.active]}
+function plXY(x,y){var s=$("pl-svg"),r=s.getBoundingClientRect(),vb=PL.vb;return{x:vb.x+(x-r.left)/r.width*vb.w,y:vb.y+(y-r.top)/r.height*vb.h}}
+function plDist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function plRad(f){return Math.min(30,f*PL.vb.w/400)} // rayon de tolérance adapté au zoom
+function plSnap(p,ref){ // aimantation axes + 45° ; renvoie {x,y,s}
+  if(!ref)return{x:p.x,y:p.y,s:false};
+  var dx=p.x-ref.x,dy=p.y-ref.y,d=Math.hypot(dx,dy);if(d<1)return{x:p.x,y:p.y,s:false};
+  var ang=Math.atan2(dy,dx),sn=Math.round(ang/(Math.PI/4))*(Math.PI/4);
+  if(Math.abs(ang-sn)<0.12)return{x:ref.x+Math.cos(sn)*d,y:ref.y+Math.sin(sn)*d,s:true};
+  return{x:p.x,y:p.y,s:false};
+}
+function plSegsOf(R){var n=R.pts.length,out=[],i;for(i=0;i<n-1;i++)out.push([i,i+1]);if(R.closed&&n>2)out.push([n-1,0]);return out}
+function plSegs(){return plSegsOf(plR())}
+function plSharedWall(ri,wi){ // mur wi de la pièce ri partagé (même partiellement) avec une autre pièce ?
+  var A=PL.rooms[ri];if(!A||!A.closed)return null;var sa=plSegsOf(A)[wi];if(!sa)return null;
+  var A0=A.pts[sa[0]],A1=A.pts[sa[1]],la=plDist(A0,A1);if(la<0.01)return null;
+  var ux=(A1.x-A0.x)/la,uy=(A1.y-A0.y)/la;
+  for(var j=0;j<PL.rooms.length;j++){if(j===ri)continue;var B=PL.rooms[j];if(!B||!B.closed)continue;
+    var sb=plSegsOf(B);for(var k=0;k<sb.length;k++){
+      var B0=B.pts[sb[k][0]],B1=B.pts[sb[k][1]],lb=plDist(B0,B1);if(lb<0.01)continue;
+      var vx=(B1.x-B0.x)/lb,vy=(B1.y-B0.y)/lb,dot=ux*vx+uy*vy;
+      if(Math.abs(dot)<0.99)continue; // pas colinéaires (peu importe le sens)
+      var mx=(B0.x+B1.x)/2-A0.x,my=(B0.y+B1.y)/2-A0.y;
+      if(Math.abs(mx*uy-my*ux)>0.5)continue; // pas alignés
+      return{rj:j,wj:k,eps:dot>0?1:-1,shift:((A0.x-B0.x)*vx+(A0.y-B0.y)*vy)*PL.scale}; // a_B = shift + eps.a_A (m)
+    }}
+  return null}
+function plSyncTwin(ri,op,del){ // ouverture jumelle dans la pièce voisine (mur partagé, même partiel)
+  var sh=plSharedWall(ri,op.w);if(!sh)return;
+  var A=PL.rooms[ri],sa=plSegsOf(A)[op.w];
+  var B=PL.rooms[sh.rj],sb=plSegsOf(B)[sh.wj];
+  var lenB=plDist(B.pts[sb[0]],B.pts[sb[1]])*PL.scale;
+  var a2=sh.eps>0?sh.shift+op.a:sh.shift-op.a-op.l;
+  var B=PL.rooms[sh.rj],tw=null;
+  (B.ops||[]).forEach(function(o){if(o.twid===op.id)tw=o});
+  if(del){if(tw)B.ops.splice(B.ops.indexOf(tw),1);return}
+  if(a2<-0.05||a2+op.l>lenB+0.05)return; // l'ouverture déborde du tronçon partagé : pas de jumelle
+  a2=Math.max(0,Math.min(a2,lenB-op.l));
+  var lbu=plDist(B.pts[sb[0]],B.pts[sb[1]]);
+  var uBx=(B.pts[sb[1]].x-B.pts[sb[0]].x)/lbu,uBy=(B.pts[sb[1]].y-B.pts[sb[0]].y)/lbu;
+  var mB={x:B.pts[sb[0]].x+uBx*(a2/PL.scale+op.l/PL.scale/2),y:B.pts[sb[0]].y+uBy*(a2/PL.scale+op.l/PL.scale/2)};
+  var nB={x:-uBy,y:uBx};
+  var swA=plInside(A,{x:mB.x+nB.x*3,y:mB.y+nB.y*3})?1:-1; // cote de la piece d'origine
+  if(!tw){B.ops=B.ops||[];tw={w:sh.wj,a:a2,l:op.l,t:op.t,twid:op.id,sw:swA};B.ops.push(tw)}else{tw.a=a2;tw.l=op.l;tw.t=op.t;tw.sw=swA}
+  tw.t=op.t; // jumelle du même type ; à l'écran un seul battant (le jumeau), à l'impression la porte apparaît dans les deux pièces
+  tw.hy=op.hy;tw.al=op.al;tw.au=op.au; // fenêtre : mêmes hauteurs des deux côtés du mur
+}
+var RAD_TYPES={ // profondeur (m) et puissance W/m2 frontal a dT50 (75/65/20) par type de radiateur compact
+  "11":{d:0.06,pw:1450},"20":{d:0.10,pw:1900},"21":{d:0.07,pw:2000},
+  "22":{d:0.10,pw:2650},"30":{d:0.15,pw:2900},"33":{d:0.15,pw:3800}};
+function plRadPower(o){ // puissances estimees (W) : 75/65/20 (=dT50) et 45/35/20 (=dT20, loi exponentielle n=1.3)
+  if(o.t!=="rad"||!o.hh||o.hh<=0||o.w<=0)return null;
+  var rt=o.rt||"22",k=RAD_TYPES[rt]||RAD_TYPES["22"];
+  var p50=k.pw*o.w*o.hh;
+  return{p50:Math.round(p50),p20:Math.round(p50*Math.pow(20/50,1.3))};
+}
+var PL_OBJS={ // dimensions standards en metres (modifiables par objet)
+  boiler:{n:"Chaudière",w:0.6,h:1.2},
+  tank:{n:"Ballon ECS / tampon",w:0.65,h:0.65},
+  rad:{n:"Radiateur",w:1.2,h:0.1},
+  stair:{n:"Escalier",w:0.9,h:2.6},
+  pacout:{n:"PAC extérieure",w:1.0,h:0.3},
+  pacin:{n:"PAC intérieure",w:0.5,h:0.35},
+  clim:{n:"Climatisation",w:0.87,h:0.3},
+  ann:{n:"Annotation",w:0.4,h:0.4},
+  north:{n:"Flèche Nord",w:0.6,h:0.6}
+};
+function plSetObj(t){PL.objType=t;PL.objSel=-1;$("pl-objedit").style.display="none";plObjBarHi();plRender()}
+function plObjBarHi(){Object.keys(PL_OBJS).forEach(function(k){var b=$("pl-ob-"+k);if(b)b.classList.toggle("on",k===PL.objType&&PL.mode==="obj")})}
+function plObjAt(p){ // objet sous le doigt (rectangle pivete)
+  var i,o,dx,dy,co,si,pad=plRad(10);
+  for(i=PL.objs.length-1;i>=0;i--){o=PL.objs[i];
+    dx=p.x-o.x;dy=p.y-o.y;co=Math.cos(-(o.rot||0)*Math.PI/180);si=Math.sin(-(o.rot||0)*Math.PI/180);
+    var lx=dx*co-dy*si,ly=dx*si+dy*co;
+    if(Math.abs(lx)<=o.w/2/PL.scale+pad&&Math.abs(ly)<=o.h/2/PL.scale+pad)return i}
+  return -1;
+}
+function plObjSVG(o,oi){ // dessin centré sur (0,0), en unites du plan
+  var wu=o.w/PL.scale,hu=o.h/PL.scale,x0=-wu/2,y0=-hu/2;
+  var sel=PL.mode==="obj"&&PL.objSel===oi,col=sel?"#f5b800":"#16324f",i,h="";
+  h+="<g transform='translate("+o.x+","+o.y+") rotate("+(o.rot||0)+")'>";
+  if(o.t==="tank"){ // ballon : cercle + axe
+    h+="<ellipse cx='0' cy='0' rx='"+wu/2+"' ry='"+hu/2+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<line x1='0' y1='"+(-hu/2)+"' x2='0' y2='"+hu/2+"' stroke='"+col+"' stroke-width='.8' stroke-dasharray='2 2'/>";
+  }else if(o.t==="stair"){ // escalier : rectangle + marches + flèche de sens
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    var ns=Math.max(2,Math.round(o.h/0.2));
+    for(i=1;i<ns;i++)h+="<line x1='"+x0+"' y1='"+(y0+hu*i/ns)+"' x2='"+(x0+wu)+"' y2='"+(y0+hu*i/ns)+"' stroke='"+col+"' stroke-width='.8'/>";
+    h+="<line x1='0' y1='"+(y0+hu*0.12)+"' x2='0' y2='"+(y0+hu*0.88)+"' stroke='"+col+"' stroke-width='1'/>";
+    h+="<path d='M-3.5 "+(y0+hu*0.78)+" L0 "+(y0+hu*0.9)+" L3.5 "+(y0+hu*0.78)+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+  }else if(o.t==="pacout"){ // PAC ext : rectangle + 2 ventilateurs
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<circle cx='"+(-wu/4)+"' cy='0' r='"+Math.min(wu,hu)/3.2+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+    h+="<circle cx='"+(wu/4)+"' cy='0' r='"+Math.min(wu,hu)/3.2+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+    h+="<line x1='"+(-wu/4-Math.min(wu,hu)/3.2)+"' y1='0' x2='"+(-wu/4+Math.min(wu,hu)/3.2)+"' y2='0' stroke='"+col+"' stroke-width='.7'/>";
+    h+="<line x1='"+(wu/4-Math.min(wu,hu)/3.2)+"' y1='0' x2='"+(wu/4+Math.min(wu,hu)/3.2)+"' y2='0' stroke='"+col+"' stroke-width='.7'/>";
+  }else if(o.t==="rad"){ // radiateur : corps + ailettes
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#fff' stroke='"+col+"' stroke-width='1.4'/>";
+    var nf=Math.max(2,Math.round(o.w/0.07));
+    for(i=1;i<nf;i++)h+="<line x1='"+(x0+wu*i/nf)+"' y1='"+y0+"' x2='"+(x0+wu*i/nf)+"' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='.7'/>";
+  }else if(o.t==="pacin"){ // PAC int murale : comme une chaudiere gaz murale
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)*0.22+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+    h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)*0.08+"' fill='"+col+"'/>";
+  }else if(o.t==="clim"){ // clim : cassette + volets
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.4'/>";
+    for(i=1;i<=3;i++)h+="<line x1='"+(x0+wu*0.08)+"' y1='"+(y0+hu*i/4)+"' x2='"+(x0+wu*0.92)+"' y2='"+(y0+hu*i/4)+"' stroke='"+col+"' stroke-width='.7'/>";
+  }else if(o.t==="ann"){ // point d'annotation : lettre dans un cercle de couleur
+    var m0=PL._om?PL._om.get(o):null,lt=(m0&&m0.letter)?m0.letter:"?";
+    h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)/2+"' fill='#f5b800' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<text x='0' y='"+(Math.min(wu,hu)*0.16)+"' text-anchor='middle' font-size='"+Math.min(wu,hu)*0.62+"' font-weight='700' fill='#16324f' pointer-events='none'>"+lt+"</text>";
+  }else if(o.t==="north"){ // fleche du Nord + lettre N (contre-pivotee pour rester lisible)
+    var rr=Math.min(wu,hu),ag=((o.rot||0)%360)*Math.PI/180;
+    h+="<circle cx='0' cy='0' r='"+rr*0.75+"' fill='#fff' stroke='"+col+"' stroke-width='1.4'/>";
+    h+="<path d='M0 "+(-rr*0.66)+" L"+(rr*0.2)+" "+(rr*0.12)+" L0 "+(rr*0.02)+" L"+(-rr*0.2)+" "+(rr*0.12)+" Z' fill='#16324f'/>";
+    h+="<line x1='0' y1='"+(rr*0.02)+"' x2='0' y2='"+(rr*0.6)+"' stroke='#16324f' stroke-width='1.4'/>";
+    h+="<g transform='rotate("+(-(o.rot||0))+" 0 "+(-rr*0.55)+")'><text x='0' y='"+(-rr*0.42)+"' text-anchor='middle' font-size='"+rr*0.34+"' font-weight='700' fill='#16324f' pointer-events='none'>N</text></g>";
+  }else{ // chaudière (defaut) : corps + bruleur
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)*0.22+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+    h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)*0.08+"' fill='"+col+"'/>";
+  }
+  var mt=PL._om?PL._om.get(o):null; // numero si doublons du meme type
+  if(mt&&mt.num){
+    h+="<circle cx='"+(wu/2)+"' cy='"+(-hu/2)+"' r='7' fill='#16324f' stroke='#fff' stroke-width='1'/>";
+    h+="<text x='"+(wu/2)+"' y='"+(-hu/2+2.8)+"' text-anchor='middle' font-size='8' font-weight='700' fill='#fff' pointer-events='none'>"+mt.num+"</text>";
+  }
+  h+="</g>";
+  return h;
+}
+function plObjShowEdit(){var o=PL.objs[PL.objSel];
+  if(!o){$("pl-objedit").style.display="none";return}
+  $("pl-objt").textContent=PL_OBJS[o.t]?PL_OBJS[o.t].n:o.t;
+  $("pl-obj-w").value=Math.round(o.w*100);$("pl-obj-h").value=Math.round(o.h*100);
+  $("pl-obj-rem").value=o.rem||"";
+  $("pl-obj-rot").value=Math.round(o.rot||0);
+  var isRad=o.t==="rad";
+  $("pl-obj-h-w").style.display=isRad?"none":"block";
+  $("pl-rad-t-w").style.display=isRad?"block":"none";
+  $("pl-rad-h-w").style.display=isRad?"block":"none";
+  if(isRad){$("pl-radtype").value=o.rt||"22";$("pl-radh").value=o.hh?Math.round(o.hh*100):""}
+  $("pl-objedit").style.display="grid"}
+function plObjApply(){var o=PL.objs[PL.objSel];if(!o)return;plPush();
+  var w=parseFloat($("pl-obj-w").value),h=parseFloat($("pl-obj-h").value);
+  if(!isNaN(w)&&w>5&&w<1000)o.w=w/100;
+  if(!isNaN(h)&&h>5&&h<1000)o.h=h/100;
+  o.rem=$("pl-obj-rem").value.trim();
+  var rot=parseFloat($("pl-obj-rot").value);
+  if(!isNaN(rot))o.rot=((rot%360)+360)%360;
+  if(o.t==="rad"){ // profondeur imposee par le type + hauteur (pour la puissance)
+    o.rt=$("pl-radtype").value||"22";
+    o.h=(RAD_TYPES[o.rt]||RAD_TYPES["22"]).d;
+    var hh2=parseFloat($("pl-radh").value);
+    o.hh=(!isNaN(hh2)&&hh2>5&&hh2<3000)?hh2/100:null;
+  }
+  plObjShowEdit();plRender()}
+function plObjRot(){var o=PL.objs[PL.objSel];if(!o)return;plPush();o.rot=((o.rot||0)+90)%360;plRender()}
+function plObjDel(){if(PL.objSel<0||!PL.objs[PL.objSel])return;plPush();PL.objs.splice(PL.objSel,1);PL.objSel=-1;$("pl-objedit").style.display="none";plRender()}
+function plObjTableHTML(objs){var r="";
+  var om=plObjMeta();
+  objs.forEach(function(o){var n=PL_OBJS[o.t]?PL_OBJS[o.t].n:o.t,m=om.get(o)||{};
+    if(o.t==="ann"&&m.letter)n="Annotation "+m.letter;
+    if(o.t==="rad")n="Radiateur T"+(o.rt||"22");
+    var pp=plRadPower(o);
+    r+="<tr><td>"+(m.num||"-")+"</td><td>"+plEsc(n)+"</td><td>"+Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm</td><td>"+(pp?fmt(pp.p50,0)+" W · "+fmt(pp.p20,0)+" W":"-")+"</td><td>"+plEsc(o.rem||"")+"</td></tr>"});
+  return "<table><tr><th>N°</th><th>Objet</th><th>Dimensions</th><th>Puissance 75/65 · 45/35</th><th>Remarque</th></tr>"+r+"</table>"}
+function plObjMeta(){ // Map objet -> {num (doublons), letter (annotations A, B, C…)}
+  var cnt={},idx={},om=new Map(),annC=0;
+  PL.objs.forEach(function(o){cnt[o.t]=(cnt[o.t]||0)+1});
+  PL.objs.forEach(function(o){
+    var m={};
+    if(cnt[o.t]>1){idx[o.t]=(idx[o.t]||0)+1;m.num=idx[o.t]}
+    if(o.t==="ann")m.letter=String.fromCharCode(65+annC++);
+    om.set(o,m);
+  });
+  return om}
+function plObjListRefresh(){var el=$("pl-objlist");if(!el)return;
+  if(!PL.objs.length){el.innerHTML="";return}
+  el.innerHTML="<div style='font-weight:600;margin-bottom:4px'>📦 Objets du plan</div>"+plObjTableHTML(PL.objs)}
+function plSyncAllTwins(){ // resynchronise toutes les jumelles (après déplacement de pièce ou cotation)
+  PL.rooms.forEach(function(Rm){Rm.ops=(Rm.ops||[]).filter(function(o){return !o.twid})});
+  PL.rooms.forEach(function(Rm,ri){(Rm.ops||[]).forEach(function(op){if(op.id)plSyncTwin(ri,op,false)})});
+}
+function plPtSegDist(p,a,b){var dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy;if(!l2)return plDist(p,a);var t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l2));return plDist(p,{x:a.x+t*dx,y:a.y+t*dy})}
+function plVertSnap(p,exR,exI){ // magnétisme sur tous les sommets du plan
+  var best=null,bd=plRad(14);
+  PL.rooms.forEach(function(Rm,ri){Rm.pts.forEach(function(q,idx){
+    if(ri===exR&&idx===exI)return;
+    var d=plDist(p,q);if(d<bd){bd=d;best={x:q.x,y:q.y,ri:ri,idx:idx}}})});
+  return best;
+}
+function plPush(){ // historique pour l'annulation
+  PL.history.push({rooms:JSON.parse(JSON.stringify(PL.rooms)),objs:JSON.parse(JSON.stringify(PL.objs)),active:PL.active,scale:PL.scale,pen:PL.pen});
+  if(PL.history.length>60)PL.history.shift();
+}
+function plInside(Rm,p){var i,j,c=false,n=Rm.pts.length;if(!Rm.closed||n<3)return true;
+for(i=0,j=n-1;i<n;j=i++){var a=Rm.pts[i],b=Rm.pts[j];
+if(((a.y>p.y)!==(b.y>p.y))&&(p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x))c=!c}
+return c}
+function plOpNums(){ // numero unique par ouverture (jumelle = meme numero que l'originale)
+  var m={},n=0;
+  PL.rooms.forEach(function(Rm,ri){(Rm.ops||[]).forEach(function(op,oi){if(!op)return;
+    var k=(op.twid!=null||op.id!=null)?("o"+(op.twid!=null?op.twid:op.id)):("u"+ri+"-"+oi);
+    if(!(k in m))m[k]=++n;op.n=m[k]})});
+  return m}
+function plOpTableHTML(R){var r="";
+  (R.ops||[]).forEach(function(op){if(!op)return;
+    var t=op.t==="door"?"Porte":(op.t==="win"?"Fenêtre":"Ouverture");
+    var cm=function(v){return v!=null?Math.round(v*100):""};
+    r+="<tr><td>"+(op.n||"")+"</td><td>"+t+"</td><td>"+Math.round(op.l*100)+"</td><td>"+cm(op.hy)+"</td><td>"+cm(op.al)+"</td><td>"+cm(op.au)+"</td><td>"+plEsc(op.rem||"")+"</td></tr>"});
+  return "<table><tr><th>N°</th><th>Type</th><th>Largeur (cm)</th><th>Hauteur (cm)</th><th>Allège (cm)</th><th>Au-dessus (cm)</th><th>Remarque</th></tr>"+r+"</table>"}
+function plRender(){
+  var s=$("pl-svg"),h="",vb=PL.vb,i,R=plR(),n=R.pts.length;
+  plOpNums();
+  s.setAttribute("viewBox",vb.x+" "+vb.y+" "+vb.w+" "+vb.h);
+  var step=vb.w<120?10:(vb.w<240?20:40); // grille adaptée au zoom
+  for(i=Math.floor(vb.x/step)*step;i<=vb.x+vb.w;i+=step)h+="<line x1='"+i+"' y1='"+vb.y+"' x2='"+i+"' y2='"+(vb.y+vb.h)+"' stroke='#e3ecf0'/>";
+  for(i=Math.floor(vb.y/step)*step;i<=vb.y+vb.h;i+=step)h+="<line x1='"+vb.x+"' y1='"+i+"' x2='"+(vb.x+vb.w)+"' y2='"+i+"' stroke='#e3ecf0'/>";
+  var anyPts=false;
+  var bandG=(PL.scale>0&&PL.wt>0)?Math.min(60,Math.max(1.5,PL.wt/PL.scale)):0;
+  PL.rooms.map(function(r2,idx2){return idx2}).sort(function(x,y){return((x===PL.active)-(y===PL.active))||(x-y)}).forEach(function(ri){var Rm=PL.rooms[ri]; // 1) murs : axe du mur, épaisseur centrée ; pièce active dessinée en dernier
+    var act=ri===PL.active||PL.printAll,m=Rm.pts.length,segs=[];
+    if(m)anyPts=true;
+    for(i=0;i<m-1;i++)segs.push([i,i+1]);
+    if(Rm.closed&&m>2)segs.push([m-1,0]);
+    if(bandG>0&&m>1){
+      var dpath="M"+Rm.pts[0].x+" "+Rm.pts[0].y;for(i=1;i<m;i++)dpath+="L"+Rm.pts[i].x+" "+Rm.pts[i].y;if(Rm.closed&&m>2)dpath+="Z";
+      h+="<path d='"+dpath+"' fill='"+(Rm.closed&&m>2?"#fff":"none")+"' stroke='"+(act?"#16324f":"#b6c4cc")+"' stroke-width='"+bandG+"' stroke-linejoin='miter' stroke-linecap='butt'/>";
+      if(act&&PL.sel>=0&&PL.mode!=="draw"&&PL.mode!=="door"&&segs[PL.sel]){var sgv=segs[PL.sel];h+="<line x1='"+Rm.pts[sgv[0]].x+"' y1='"+Rm.pts[sgv[0]].y+"' x2='"+Rm.pts[sgv[1]].x+"' y2='"+Rm.pts[sgv[1]].y+"' stroke='#f5b800' stroke-width='"+bandG+"' stroke-linecap='butt'/>";}
+    }else{
+      segs.forEach(function(g,idx){
+        var a=Rm.pts[g[0]],b=Rm.pts[g[1]];
+        var sel=act&&PL.sel===idx&&PL.mode!=="draw";
+        h+="<line x1='"+a.x+"' y1='"+a.y+"' x2='"+b.x+"' y2='"+b.y+"' stroke='"+(sel?"#f5b800":(act?"#16324f":"#b6c4cc"))+"' stroke-width='"+(sel?4.5:(act?2.5:1.6))+"' stroke-linecap='round' fill='none'/>";
+      });
+    }
+    var showAng=act||!Rm.closed; // angles : pièce active + pièce en cours de tracé
+    if(showAng&&m>=3)for(i=0;i<m;i++){
+      var prev,next;
+      if(Rm.closed){prev=Rm.pts[(i-1+m)%m];next=Rm.pts[(i+1)%m]}
+      else{if(i===0||i===m-1)continue;prev=Rm.pts[i-1];next=Rm.pts[i+1]}
+      var a1=Math.atan2(Rm.pts[i].y-prev.y,Rm.pts[i].x-prev.x),a2=Math.atan2(next.y-Rm.pts[i].y,next.x-Rm.pts[i].x);
+      var turn=(a2-a1)*180/Math.PI;turn=((turn%360)+360)%360;if(turn>180)turn-=360;
+      var deg=Math.round(180-turn),mid=a1+(a2-a1)/2;
+      h+="<text x='"+(Rm.pts[i].x+Math.cos(mid)*15)+"' y='"+(Rm.pts[i].y+Math.sin(mid)*15+3)+"' text-anchor='middle' font-size='8' font-weight='700' pointer-events='none' fill='"+(Math.abs(deg-90)<3?"#f5b800":(act?"#a8bac4":"#c8d6dd"))+"'>"+deg+"</text>";
+    }
+  });
+    PL.rooms.map(function(r2,idx2){return idx2}).sort(function(x,y){return(x===PL.active)-(y===PL.active)}).forEach(function(ri2){ // 3) ouvertures (actives en dernier)
+      var Rm2=PL.rooms[ri2],act2=ri2===PL.active||PL.printAll,segs2=plSegsOf(Rm2);
+      (Rm2.ops||[]).forEach(function(op,oi){
+        if(!op||op.w>=segs2.length)return;var g2=segs2[op.w],A=Rm2.pts[g2[0]],B=Rm2.pts[g2[1]];
+        var Lu=plDist(A,B);if(Lu<0.01)return;
+        var ux=(B.x-A.x)/Lu,uy=(B.y-A.y)/Lu;
+        var u0=Math.max(0,Math.min(Lu,op.a/PL.scale)),u1=Math.max(0,Math.min(Lu,(op.a+op.l)/PL.scale));
+        if(u1-u0<0.05)return;
+        var P0={x:A.x+ux*u0,y:A.y+uy*u0},P1={x:A.x+ux*u1,y:A.y+uy*u1};
+        h+="<line x1='"+P0.x+"' y1='"+P0.y+"' x2='"+P1.x+"' y2='"+P1.y+"' stroke='#fff' stroke-width='"+(bandG+1.2)+"' stroke-linecap='butt'/>";
+        if(!act2)return; // détails seulement pour la pièce active (ou toutes en impression)
+        var isSel=PL.mode==="door"&&PL.opSel===oi;
+        var jcol=isSel?"#f5b800":"#16324f";
+        var nx=-uy,ny=ux,hb=bandG/2+2.5;
+        h+="<line x1='"+(P0.x+nx*hb)+"' y1='"+(P0.y+ny*hb)+"' x2='"+(P0.x-nx*hb)+"' y2='"+(P0.y-ny*hb)+"' stroke='"+jcol+"' stroke-width='2'/>";
+        h+="<line x1='"+(P1.x+nx*hb)+"' y1='"+(P1.y+ny*hb)+"' x2='"+(P1.x-nx*hb)+"' y2='"+(P1.y-ny*hb)+"' stroke='"+jcol+"' stroke-width='2'/>";
+        if(op.t==="win"){ // fenêtre : double trait dans la bande du mur (distinct des portes)
+          var gw=Math.max(1.2,bandG*0.22);
+          h+="<line x1='"+(P0.x+nx*gw)+"' y1='"+(P0.y+ny*gw)+"' x2='"+(P1.x+nx*gw)+"' y2='"+(P1.y+ny*gw)+"' stroke='"+jcol+"' stroke-width='1.4'/>";
+          h+="<line x1='"+(P0.x-nx*gw)+"' y1='"+(P0.y-ny*gw)+"' x2='"+(P1.x-nx*gw)+"' y2='"+(P1.y-ny*gw)+"' stroke='"+jcol+"' stroke-width='1.4'/>";
+        }
+        if(op.t==="door"&&!(op.twid&&!PL.solo)){
+          var inn=(op.twid&&op.sw)?{x:nx*op.sw,y:ny*op.sw}:plInside(Rm2,{x:(P0.x+P1.x)/2+nx*3,y:(P0.y+P1.y)/2+ny*3})?{x:nx,y:ny}:{x:-nx,y:-ny};
+          var rl=u1-u0,E={x:P0.x+inn.x*rl,y:P0.y+inn.y*rl};
+          var sw=(ux*inn.y-uy*inn.x)>0?1:0;
+          h+="<path d='M"+P1.x+" "+P1.y+" A"+rl+" "+rl+" 0 0 "+sw+" "+E.x+" "+E.y+"' fill='none' stroke='"+jcol+"' stroke-width='1.2'/>";
+          h+="<line x1='"+P0.x+"' y1='"+P0.y+"' x2='"+E.x+"' y2='"+E.y+"' stroke='"+jcol+"' stroke-width='2'/>";
+        }
+        var bcx2=(P0.x+P1.x)/2,bcy2=(P0.y+P1.y)/2; // petit numero d'identification
+        h+="<circle cx='"+bcx2+"' cy='"+bcy2+"' r='6.5' fill='"+jcol+"' stroke='#fff' stroke-width='1.2'/>";
+        h+="<text x='"+bcx2+"' y='"+(bcy2+2.6)+"' text-anchor='middle' font-size='8' font-weight='700' fill='#fff' pointer-events='none'>"+(op.n||"?")+"</text>";
+      });
+    });
+  PL.rooms.forEach(function(Rm,ri){ // 4) cotations allégées + sommets
+    var act=ri===PL.active||PL.printAll,m=Rm.pts.length,segs=[];
+    for(i=0;i<m-1;i++)segs.push([i,i+1]);
+    if(Rm.closed&&m>2)segs.push([m-1,0]);
+    segs.forEach(function(g,idx){
+      var a=Rm.pts[g[0]],b=Rm.pts[g[1]];
+      if(PL.scale>0||act){
+        var LuL=plDist(a,b),lk=act&&Rm.locks[idx],bw=act?32:26;
+        var lab=PL.scale>0?(Math.round((LuL*PL.scale-(Rm.closed&&PL.wt>0?PL.wt:0))*100)+" cm"):"? cm";
+        var mx,my,ang=0;
+        if(PL.scale>0&&Rm.closed&&LuL>0.01){ // cotation style architecte : ligne a l'exterieur du mur
+          var vx2=(b.x-a.x)/LuL,vy2=(b.y-a.y)/LuL,nx2=-vy2,ny2=vx2,cxo2=(a.x+b.x)/2,cyo2=(a.y+b.y)/2,od2=bandG*0.5+12;
+          if(plInside(Rm,{x:cxo2+nx2*od2,y:cyo2+ny2*od2})){nx2=-nx2;ny2=-ny2}
+          var dcol=lk?"#b8860b":(act?"#5f7c8a":"#b6c4cc");
+          var A2x=a.x+nx2*od2,A2y=a.y+ny2*od2,B2x=b.x+nx2*od2,B2y=b.y+ny2*od2;
+          h+="<line x1='"+(a.x+nx2*(bandG*0.5+2))+"' y1='"+(a.y+ny2*(bandG*0.5+2))+"' x2='"+(a.x+nx2*(od2+5))+"' y2='"+(a.y+ny2*(od2+5))+"' stroke='"+dcol+"' stroke-width='.9'/>"; // attache A
+          h+="<line x1='"+(b.x+nx2*(bandG*0.5+2))+"' y1='"+(b.y+ny2*(bandG*0.5+2))+"' x2='"+(b.x+nx2*(od2+5))+"' y2='"+(b.y+ny2*(od2+5))+"' stroke='"+dcol+"' stroke-width='.9'/>"; // attache B
+          h+="<line x1='"+A2x+"' y1='"+A2y+"' x2='"+B2x+"' y2='"+B2y+"' stroke='"+dcol+"' stroke-width='1.1'/>"; // ligne de cote
+          var tx2=vx2-nx2,ty2=vy2-ny2,tn2=Math.hypot(tx2,ty2)||1;tx2/=tn2;ty2/=tn2; // ticks obliques 45°
+          h+="<line x1='"+(A2x-tx2*3.5)+"' y1='"+(A2y-ty2*3.5)+"' x2='"+(A2x+tx2*3.5)+"' y2='"+(A2y+ty2*3.5)+"' stroke='"+dcol+"' stroke-width='1.4'/>";
+          h+="<line x1='"+(B2x-tx2*3.5)+"' y1='"+(B2y-ty2*3.5)+"' x2='"+(B2x+tx2*3.5)+"' y2='"+(B2y+ty2*3.5)+"' stroke='"+dcol+"' stroke-width='1.4'/>";
+          mx=(A2x+B2x)/2;my=(A2y+B2y)/2;
+          ang=Math.atan2(B2y-A2y,B2x-A2x)*180/Math.PI;
+          if(ang>90||ang<-90)ang+=180; // texte toujours lisible
+        }else{
+          mx=(a.x+b.x)/2;my=(a.y+b.y)/2;
+          if(PL.scale>0&&LuL>0.01){ // tracé ouvert : eviter l'ouverture (cote sur le mur)
+            var cuts=[[0,LuL]];(Rm.ops||[]).forEach(function(op){if(!op||op.w!==idx)return;
+              var u0=Math.max(0,Math.min(LuL,op.a/PL.scale)),u1=Math.max(0,Math.min(LuL,(op.a+op.l)/PL.scale));
+              var nc=[];cuts.forEach(function(c){if(u1<=c[0]||u0>=c[1])nc.push(c);else{if(u0>c[0])nc.push([c[0],u0]);if(u1<c[1])nc.push([u1,c[1]])}});cuts=nc});
+            var bgap=null;cuts.forEach(function(c){if(!bgap||c[1]-c[0]>bgap[1]-bgap[0])bgap=c});
+            if(bgap&&bgap[1]-bgap[0]>=Math.max(28,bw+8)){mx=a.x+(b.x-a.x)*(bgap[0]+bgap[1])/(2*LuL);my=a.y+(b.y-a.y)*(bgap[0]+bgap[1])/(2*LuL)}
+          }
+        }
+        h+="<g transform='rotate("+ang+" "+mx+" "+my+")'>"+
+           "<rect x='"+(mx-bw/2)+"' y='"+(my-6)+"' width='"+bw+"' height='12' rx='3' fill='#fff' fill-opacity='.9'"+(lk?" stroke='#f5b800' stroke-width='1'":"")+"/>"+
+           "<text x='"+mx+"' y='"+(my+2)+"' text-anchor='middle' pointer-events='none' font-size='"+(act?9:8)+"' font-weight='"+(lk?600:400)+"' fill='"+(lk?"#b8860b":(act?"#5f7c8a":"#b6c4cc"))+"'>"+lab+"</text></g>";
+      }
+    });
+    if(!PL.printAll)Rm.pts.forEach(function(p,idx){h+="<circle cx='"+p.x+"' cy='"+p.y+"' r='"+(act?5.5:3)+"' fill='"+(act?(PL.drag===idx?"#f5b800":(bandG>0?"#fff":"#16324f")):(bandG>0?"#fff":"#9db4c0"))+"' stroke='"+(act?"#16324f":"#9db4c0")+"' stroke-width='"+(act?2:1)+"'/>"});
+    if(PL.showNames&&Rm.closed&&m>=3){ // nom au centre (impression)
+      var cx2=0,cy2=0,ar2=0,j2;
+      for(j2=0;j2<m;j2++){var q1=Rm.pts[j2],q2=Rm.pts[(j2+1)%m],cr=q1.x*q2.y-q2.x*q1.y;ar2+=cr;cx2+=(q1.x+q2.x)*cr;cy2+=(q1.y+q2.y)*cr}
+      if(Math.abs(ar2)>0.001){cx2/=3*ar2;cy2/=3*ar2}else{cx2=0;cy2=0;for(j2=0;j2<m;j2++){cx2+=Rm.pts[j2].x;cy2+=Rm.pts[j2].y}cx2/=m;cy2/=m}
+      h+="<text x='"+cx2+"' y='"+(cy2+4)+"' text-anchor='middle' font-size='"+Math.max(8,PL.vb.w/46)+"' font-weight='700' fill='#16324f' fill-opacity='.75' pointer-events='none'>"+plEsc(Rm.name)+"</text>";
+    }
+  });
+  if(PL.pen>=0&&R.pts[PL.pen]&&!R.closed)h+="<circle cx='"+R.pts[PL.pen].x+"' cy='"+R.pts[PL.pen].y+"' r='10' fill='none' stroke='#f5b800' stroke-width='2'/>";
+  if(PL.snapped&&PL.drag>=0&&R.pts[PL.drag])h+="<circle cx='"+R.pts[PL.drag].x+"' cy='"+R.pts[PL.drag].y+"' r='11' fill='none' stroke='#f5b800' stroke-width='2.5'/>";
+  if(PL.mode==="draw"&&PL.hover&&PL.pen>=0&&R.pts[PL.pen]&&!R.closed){
+    var lp=R.pts[PL.pen],col=PL.hover.s?"#f5b800":"#9db4c0";
+    h+="<line x1='"+lp.x+"' y1='"+lp.y+"' x2='"+PL.hover.x+"' y2='"+PL.hover.y+"' stroke='"+col+"' stroke-width='1.5' stroke-dasharray='5,4'/>";
+    h+="<circle cx='"+PL.hover.x+"' cy='"+PL.hover.y+"' r='4' fill='"+col+"'/>";
+  }
+  var obb=null;
+  if(PL.solo){obb=plBBox(PL.rooms.filter(function(r){return r.closed&&r.pts.length>2}))}
+  PL._om=plObjMeta();
+  PL.objs.forEach(function(o,oi){
+    var mg=(PL.scale>0?PL.margin/PL.scale:8);if(obb&&(o.x<obb.x0-mg||o.x>obb.x1+mg||o.y<obb.y0-mg||o.y>obb.y1+mg))return; // page pièce : objets de la zone + marge extérieure
+    h+=plObjSVG(o,oi);
+  });
+  if(!anyPts)h+="<text x='"+(vb.x+vb.w/2)+"' y='"+(vb.y+vb.h/2)+"' text-anchor='middle' fill='#8aa0ab' font-size='13'>Mode ✏️ : touchez ici pour poser le premier angle de la pièce</text>";
+  s.innerHTML=h;
+  if(!PL.printAll)plObjListRefresh();
+  // KPI + info de la pièce active
+  var per=plRoomPer(R),area=plRoomArea(R);
+  $("pl-area").textContent=area?fmt(area,2)+" m²":"-";
+  var vol=(area&&R.h)?area*R.h:0;
+  $("pl-per").textContent=vol?fmt(vol,2)+" m³":"-";
+  $("pl-hkpi").textContent=R.h?fmt(R.h,2)+" m":"-";
+  $("pl-h").value=R.h||"";
+  $("pl-info").textContent=n?R.name+" · "+PL.rooms.length+(PL.rooms.length>1?" pièces":" pièce")+" · "+(R.closed?"contour fermé":"contour ouvert")+" · HsP "+(R.h?fmt(R.h,2)+" m":"non saisie")+" · "+(PL.scale>0?"échelle définie ✓":"échelle non définie : mode 📏, touchez un mur, tapez sa longueur réelle."):"";
+  $("pl-close").style.display=(n>=3&&!R.closed)?"block":"none";
+}
+function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";$("pl-objbar").style.display=(m==="obj"?"grid":"none");["draw","move","room","len","cut","door","pan","obj"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();plRender()}
+["draw","move","room","len","cut","door","pan","obj"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.addEventListener("click",function(){plMode(k)})});
+function plToggleOrtho(){PL.ortho=!PL.ortho;plOrthoBtn();plRender()}
+function plOrthoBtn(){$("pl-m-ortho").classList.toggle("on",PL.ortho);$("pl-m-ortho").textContent=PL.ortho?"🧲 90° ON":"🧲 90° OFF"}
+$("pl-m-ortho").addEventListener("click",plToggleOrtho);
+// gestion des pièces
+function plRefreshRooms(){var sel=$("pl-roomsel");sel.innerHTML="";
+  PL.rooms.forEach(function(Rm,ri){var o=document.createElement("option");o.value=ri;
+    o.textContent=Rm.name+(Rm.closed?"":" (ouverte)");if(ri===PL.active)o.selected=true;sel.appendChild(o)})}
+function plSelRoom(){var v=parseInt($("pl-roomsel").value);if(!isNaN(v)){PL.active=v;PL.pen=-1;PL.sel=-1;PL.drag=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}}
+$("pl-roomsel").addEventListener("change",plSelRoom);
+function plAddRoom(){plPush();PL.rooms.push(plNewRoom());PL.active=PL.rooms.length-1;PL.pen=-1;PL.sel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRefreshRooms();plRender()}
+function plRenRoom(){var v=prompt("Nom de la pièce :",plR().name);if(v){plR().name=v;plRefreshRooms();plRender()}}
+function plDelRoom(){
+  if(PL.rooms.length<=1){plClear();plRefreshRooms();return}
+  if(!confirm("Supprimer la pièce « "+plR().name+" » ?"))return;
+  plPush();PL.rooms.splice(PL.active,1);PL.active=0;PL.pen=-1;PL.sel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRefreshRooms();plRender();
+}
+// zoom / déplacement
+function plZoomAt(cx,cy,f){var s=$("pl-svg"),r=s.getBoundingClientRect(),vb=PL.vb;
+  var wx=vb.x+(cx-r.left)/r.width*vb.w,wy=vb.y+(cy-r.top)/r.height*vb.h;
+  var nw=Math.max(40,Math.min(1600,vb.w/f)),nh=nw*0.75;
+  PL.vb={x:wx-(cx-r.left)/r.width*nw,y:wy-(cy-r.top)/r.height*nh,w:nw,h:nh};plRender()}
+function plZoom(f){var r=$("pl-svg").getBoundingClientRect();plZoomAt(r.left+r.width/2,r.top+r.height/2,f)}
+function plFit(){
+  var all=[];PL.rooms.forEach(function(Rm){Rm.pts.forEach(function(p){all.push(p)})});
+  if(!all.length){PL.vb={x:0,y:0,w:400,h:300};plRender();return}
+  var xs=all.map(function(p){return p.x}),ys=all.map(function(p){return p.y});
+  var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys);
+  var w=Math.max(x1-x0,10)*1.3,h=w*0.75;
+  if(h<(y1-y0)*1.3){h=(y1-y0)*1.3;w=h/0.75}
+  PL.vb={x:(x0+x1)/2-w/2,y:(y0+y1)/2-h/2,w:w,h:h};plRender();
+}
+$("pl-svg").addEventListener("wheel",function(e){e.preventDefault();plZoomAt(e.clientX,e.clientY,e.deltaY>0?0.85:1.18)},{passive:false});
+// interactions
+$("pl-svg").addEventListener("pointerdown",function(e){
+  plPtrs[e.pointerId]={x:e.clientX,y:e.clientY};
+  if(Object.keys(plPtrs).length>=2){ // pincement 2 doigts : zoom + déplacement
+    var ids=Object.keys(plPtrs),a=plPtrs[ids[0]],b=plPtrs[ids[1]];
+    var mid=plXY((a.x+b.x)/2,(a.y+b.y)/2);
+    PL.pinch={d0:plDist(a,b),wc:mid,vb:{x:PL.vb.x,y:PL.vb.y,w:PL.vb.w,h:PL.vb.h}};
+    PL.drag=-1;PL.panning=null;PL.hover=null;PL.snapped=false;
+    return;
+  }
+  e.preventDefault();var p=plXY(e.clientX,e.clientY),R=plR(),n=R.pts.length,i;
+  if(PL.mode==="pan"){ // déplacement de la vue
+    PL.panning={x0:e.clientX,y0:e.clientY,vb:{x:PL.vb.x,y:PL.vb.y,w:PL.vb.w,h:PL.vb.h}};return;
+  }
+  if(PL.mode==="draw"){
+    if(!R.closed&&n>=3&&plDist(p,R.pts[0])<plRad(24)){plPush();R.closed=true;PL.pen=-1;PL.hover=null;plHspShow();plRender();return}
+    var v=plVertSnap(p,-1,-1);
+    if(v){
+      if(v.ri===PL.active){PL.pen=v.idx;PL.hover=null;plRender();return} // sommet de la pièce active : départ du tracé
+      p={x:v.x,y:v.y}; // sommet d'une autre pièce : simple aimantation, sans changer de pièce active
+    }
+    else if(PL.ortho&&PL.pen>=0&&R.pts[PL.pen]){
+      p=plSnap(p,R.pts[PL.pen]);
+      if(n>=2){var p0=R.pts[0];
+        if(Math.abs(p.x-p0.x)<plRad(12))p.x=p0.x;
+        if(Math.abs(p.y-p0.y)<plRad(12))p.y=p0.y;}
+    }
+    plPush();
+    var pos=PL.pen+1,nb=R.pts.length;
+    R.pts.splice(pos,0,{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10});
+    R.locks.splice(Math.min(pos,R.locks.length),0,false);
+    if((R.ops||[]).length&&PL.scale>0){ // le mur traversé est scindé en deux : portes réindexées
+      var tIns=0;
+      if(pos>0&&pos<nb)tIns=plDist(R.pts[pos-1],R.pts[pos])*PL.scale;
+      R.ops=R.ops.map(function(op){
+        if(pos===0)return Object.assign({},op,{w:op.w+1});
+        if(pos>=nb)return op;
+        if(op.w<pos-1)return op;
+        if(op.w===pos-1){var mid=op.a+op.l/2;return mid<=tIns?op:Object.assign({},op,{w:op.w+1,a:Math.max(0,op.a-tIns)})}
+        return Object.assign({},op,{w:op.w+1});
+      }).filter(function(op){return true});
+    }
+    PL.pen=pos;PL.hover=null;plRender();return;
+  }
+  if(PL.mode==="obj"){ // 📦 : poser un objet ou en saisir un existant
+    if(!(PL.scale>0)){alert("Définissez d'abord l'échelle : mode 📏, touchez un mur, tapez sa longueur réelle.");return}
+    var oi2=plObjAt(p);
+    if(oi2>=0){PL.objSel=oi2;PL.objDrag={i:oi2};plObjShowEdit();plRender();return}
+    plPush();
+    var cc=PL_OBJS[PL.objType]||PL_OBJS.boiler;
+    if(PL.objType==="rad")cc={n:cc.n,w:cc.w,h:RAD_TYPES["22"].d};
+    PL.objs.push({t:PL.objType,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,w:cc.w,h:cc.h,rot:0});
+    PL.objSel=PL.objs.length-1;plObjShowEdit();plRender();return;
+  }
+  if(PL.mode==="room"){ // 🧩 : glisser la pièce entière où qu'on la tienne (magnétisme sur les coins des autres pièces)
+    if(R.closed&&n>2&&plInside(R,p)){plPush();PL.roomDrag={start:p,orig:JSON.parse(JSON.stringify(R.pts))};return}
+    PL.panning={x0:e.clientX,y0:e.clientY,vb:{x:PL.vb.x,y:PL.vb.y,w:PL.vb.w,h:PL.vb.h}};return;
+  }
+  if(PL.mode==="move"){
+    var best=-1,bd=plRad(17);for(i=0;i<n;i++){var d=plDist(p,R.pts[i]);if(d<bd){bd=d;best=i}}
+    if(best>=0){plPush();PL.drag=best;R.locks=[];plRender();return}
+    var segsM=plSegs(),wm=-1,wbm=plRad(15); // saisir un mur = déplacer toute la pièce
+    segsM.forEach(function(g,idx){var dd=plPtSegDist(p,R.pts[g[0]],R.pts[g[1]]);if(dd<wbm){wbm=dd;wm=idx}});
+    if(wm>=0){plPush();PL.roomDrag={start:p,orig:JSON.parse(JSON.stringify(R.pts))};return}
+    PL.panning={x0:e.clientX,y0:e.clientY,vb:{x:PL.vb.x,y:PL.vb.y,w:PL.vb.w,h:PL.vb.h}}; // fond : déplacement de la vue
+    return;
+  }
+  var segs=plSegs(),w=-1,wb=plRad(15);
+  segs.forEach(function(g,idx){var d=plPtSegDist(p,R.pts[g[0]],R.pts[g[1]]);if(d<wb){wb=d;w=idx}});
+  if(w<0)return;
+  if(PL.mode==="door"){
+    if(!(PL.scale>0)){alert("Définissez d'abord l'échelle : mode 📏, touchez un mur, tapez sa longueur réelle.");return}
+    var gD=segs[w],Ad=R.pts[gD[0]],Bd=R.pts[gD[1]],Ld=plDist(Ad,Bd),lmD=Ld*PL.scale;
+    if(Ld<0.01)return;
+    var tD=((p.x-Ad.x)*(Bd.x-Ad.x)+(p.y-Ad.y)*(Bd.y-Ad.y))/(Ld*Ld);tD=Math.max(0,Math.min(1,tD));
+    var am=tD*lmD;
+    R.ops=R.ops||[];
+    var oSel=-1;
+    R.ops.forEach(function(op,k){if(op.w===w&&am>=op.a-0.15&&am<=op.a+op.l+0.15)oSel=k});
+    if(oSel>=0){PL.opSel=oSel}
+    else{
+      var l0=0.9;if(l0>lmD-0.12){alert("Mur trop court pour une porte ("+Math.round(lmD*100)+" cm).");return}
+      plPush();
+      var nop={w:w,a:Math.max(0.05,Math.min(lmD-l0-0.05,am)),l:l0,t:"door",id:PL.opid++};
+      R.ops.push(nop);plSyncTwin(PL.active,nop,false);
+      PL.opSel=R.ops.length-1;
+    }
+    plShowOp();$("pl-opbox").style.display="grid";plRender();return;
+  }
+  if(PL.mode==="cut"){plDelWall(w);return}
+  PL.sel=w;var g=segs[w];$("pl-len").value=PL.scale>0?(PL.lenUnit==="cm"?((plDist(R.pts[g[0]],R.pts[g[1]])*PL.scale-(R.closed&&PL.wt>0?PL.wt:0))*100).toFixed(1):((plDist(R.pts[g[0]],R.pts[g[1]])*PL.scale-(R.closed&&PL.wt>0?PL.wt:0))).toFixed(2)):"";$("pl-lenu").textContent=PL.lenUnit||"cm";$("pl-lenbox").style.display="grid";$("pl-unlock").style.display=R.locks[w]?"block":"none";$("pl-len").focus();plRender();
+});
+$("pl-svg").addEventListener("pointermove",function(e){
+  if(plPtrs[e.pointerId])plPtrs[e.pointerId]={x:e.clientX,y:e.clientY};
+  if(PL.pinch&&Object.keys(plPtrs).length>=2){ // zoom pincé
+    var ids=Object.keys(plPtrs),a=plPtrs[ids[0]],b=plPtrs[ids[1]],r=$("pl-svg").getBoundingClientRect();
+    var dm=plDist(a,b);if(dm<1)return;
+    var f=Math.max(0.25,Math.min(4,PL.pinch.d0/dm));
+    var nw=Math.max(40,Math.min(1600,PL.pinch.vb.w/f)),nh=nw*0.75;
+    var cxm=(a.x+b.x)/2,cym=(a.y+b.y)/2;
+    PL.vb={x:PL.pinch.wc.x-(cxm-r.left)/r.width*nw,y:PL.pinch.wc.y-(cym-r.top)/r.height*nh,w:nw,h:nh};
+    plRender();return;
+  }
+  if(PL.panning){var r2=$("pl-svg").getBoundingClientRect();
+    PL.vb={x:PL.panning.vb.x-(e.clientX-PL.panning.x0)/r2.width*PL.panning.vb.w,
+           y:PL.panning.vb.y-(e.clientY-PL.panning.y0)/r2.height*PL.panning.vb.h,
+           w:PL.panning.vb.w,h:PL.panning.vb.h};plRender();return}
+  e.preventDefault();var p=plXY(e.clientX,e.clientY),R=plR(),n=R.pts.length;
+  if(PL.objDrag&&PL.objs[PL.objDrag.i]){PL.objs[PL.objDrag.i].x=Math.round(p.x*10)/10;PL.objs[PL.objDrag.i].y=Math.round(p.y*10)/10;plRender();return}
+  if(PL.roomDrag){ // pièce entière suivie du doigt, aimantée sur les sommets des autres pièces
+    var delta={x:p.x-PL.roomDrag.start.x,y:p.y-PL.roomDrag.start.y};
+    var fix=null,bestD=plRad(16);
+    PL.roomDrag.orig.forEach(function(q,idx){
+      PL.rooms.forEach(function(Rm,ri){if(ri===PL.active)return;
+        Rm.pts.forEach(function(w){
+          var need={x:w.x-q.x,y:w.y-q.y};
+          var dd=Math.hypot(need.x-delta.x,need.y-delta.y);
+          if(dd<bestD){bestD=dd;fix=need}
+        })});
+    });
+    if(fix)delta=fix;
+    R.pts=PL.roomDrag.orig.map(function(q){return{x:Math.round((q.x+delta.x)*10)/10,y:Math.round((q.y+delta.y)*10)/10}});
+    plRender();return;
+  }
+  if(PL.drag>=0){
+    var snappedNow=false;
+    var v=plVertSnap(p,PL.active,PL.drag);
+    if(v){p={x:v.x,y:v.y};snappedNow=true}
+    else if(PL.ortho&&n>1){ // cran 90° : x sur un voisin, y sur l'autre
+      var hasPrev=R.closed||PL.drag>0,hasNext=R.closed||PL.drag<n-1;
+      var prev=hasPrev?R.pts[(PL.drag-1+n)%n]:null;
+      var next=hasNext?R.pts[(PL.drag+1)%n]:null;
+      var ax=null,ay=null;
+      [prev,next].forEach(function(nb){if(!nb)return;
+        if(ax===null&&Math.abs(p.x-nb.x)<plRad(12))ax=nb.x;
+        if(ay===null&&Math.abs(p.y-nb.y)<plRad(12))ay=nb.y;});
+      if(ax!==null&&ay!==null){p={x:ax,y:ay};snappedNow=true}
+      else if(ax!==null){p.x=ax;snappedNow=true}
+      else if(ay!==null){p.y=ay;snappedNow=true}
+      else if(prev){var q=plSnap(p,prev);p={x:q.x,y:q.y};snappedNow=q.s}
+    }
+    PL.snapped=snappedNow;
+    R.pts[PL.drag]={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10};plRender();return;
+  }
+  if(PL.mode==="draw"&&PL.pen>=0){
+    var v2=plVertSnap(p,-1,-1),sn=false;
+    if(v2){p={x:v2.x,y:v2.y};sn=true}
+    else if(PL.ortho){var q2=plSnap(p,R.pts[PL.pen]);p={x:q2.x,y:q2.y};sn=q2.s}
+    PL.hover={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,s:sn};
+    plRender();
+  }
+});
+["pointerup","pointercancel"].forEach(function(ev){
+  $("pl-svg").addEventListener(ev,function(e){delete plPtrs[e.pointerId]});
+});
+window.addEventListener("pointerup",function(){
+  if(Object.keys(plPtrs).length<2)PL.pinch=null;
+  PL.panning=null;
+  if(PL.objDrag){PL.objDrag=null;plRender()}
+  if(PL.roomDrag){PL.roomDrag=null;plSyncAllTwins();plRender()}
+  if(PL.drag>=0){PL.drag=-1;PL.snapped=false;plRender()}
+});
+$("pl-svg").addEventListener("pointerleave",function(){if(PL.hover){PL.hover=null;plRender()}});
+function plSharedIdx(){ // sommet de la pièce active collé à un sommet d'une autre pièce
+  var R=plR(),res=null,bd=0.5;
+  PL.rooms.forEach(function(Rm,ri){if(ri===PL.active)return;
+    R.pts.forEach(function(q,idx){Rm.pts.forEach(function(w){var d=plDist(q,w);if(d<bd){bd=d;res={idx:idx,x:w.x,y:w.y}}})})});
+  return res;
+}
+function plRestoreShared(sh){ // re-colle la pièce active sur le coin partagé après modification
+  if(!sh)return;var R=plR(),q=R.pts[sh.idx];if(!q)return;
+  var dx=sh.x-q.x,dy=sh.y-q.y;
+  if(Math.abs(dx)<0.01&&Math.abs(dy)<0.01)return;
+  R.pts=R.pts.map(function(pp){return{x:pp.x+dx,y:pp.y+dy}});
+}
+function plSetH(){var R=plR(),v=parseFloat($("pl-h").value);R.h=(!isNaN(v)&&v>0&&v<10)?v:null;plHspHide();plRender()}
+function plHspShow(){var R=plR();if(R.h)return;$("pl-hsp-n").textContent=R.name;$("pl-hsp-in").value="";$("pl-hsp").style.display="block"}
+function plHspHide(){$("pl-hsp").style.display="none"}
+function plHspOk(){var R=plR(),v=parseFloat($("pl-hsp-in").value);if(!isNaN(v)&&v>0&&v<10)R.h=v;plHspHide();plRender()}
+function plSetWt(){var v=parseFloat($("pl-wt").value);PL.wt=(isNaN(v)||v<5||v>60)?0.2:v/100;$("pl-wt").value=Math.round(PL.wt*100);plRender()}
+function plSetMargin(){var v=parseFloat($("pl-margin").value);PL.margin=(isNaN(v)||v<0)?0.5:v/100;$("pl-margin").value=Math.round(PL.margin*100);plRender()}
+function plOpName(t){return t==="door"?"🚪 Porte":(t==="win"?"🪟 Fenêtre":"⧉ Ouverture")}
+function plShowOp(){var R=plR();if(PL.opSel<0||!(R.ops||[])[PL.opSel]){$("pl-opbox").style.display="none";return}
+var op=R.ops[PL.opSel];
+$("pl-opt").textContent=plOpName(op.t);
+$("pl-opw").value=PL.lenUnit==="cm"?(op.l*100).toFixed(1):op.l.toFixed(2);
+$("pl-opa").value=PL.lenUnit==="cm"?(op.a*100).toFixed(1):op.a.toFixed(2);
+var isWin=op.t==="win";
+["pl-op-hy-w","pl-op-al-w","pl-op-au-w"].forEach(function(id){$(id).style.display=isWin?"block":"none"});
+$("pl-op-hy").value=op.hy!=null?Math.round(op.hy*100):"";
+$("pl-op-al").value=op.al!=null?Math.round(op.al*100):"";
+$("pl-op-au").value=op.au!=null?Math.round(op.au*100):"";
+$("pl-op-rem").value=op.rem||""}
+function plOpApply(){var R=plR(),op=(R.ops||[])[PL.opSel];if(!op)return;
+var L=plParseLen($("pl-opw").value),A=plParseLen($("pl-opa").value);
+if(!(L>0)||!(A>=0)){alert("Valeurs invalides (m ou cm).");return}
+var g=plSegs()[op.w];if(!g){plOpDel();return}
+var lm=plDist(R.pts[g[0]],R.pts[g[1]])*PL.scale;
+plPush();
+op.l=Math.min(L,Math.max(0.1,lm-0.07));
+op.a=Math.max(0,Math.min(A,lm-op.l-0.02));
+var hv=function(id){var v=parseFloat($(id).value);return(!isNaN(v)&&v>0)?v/100:null}; // saisie en cm
+op.hy=hv("pl-op-hy");op.al=hv("pl-op-al");op.au=hv("pl-op-au");
+op.rem=$("pl-op-rem").value.trim();
+plSyncTwin(PL.active,op,false);plShowOp();plRender()}
+function plOpType(){var R=plR(),op=(R.ops||[])[PL.opSel];if(!op)return;op.t=op.t==="door"?"win":(op.t==="win"?"open":"door");plSyncTwin(PL.active,op,false);$("pl-opt").textContent=plOpName(op.t);plShowOp();plRender()}
+function plOpDel(){var R=plR();if(PL.opSel<0||!(R.ops||[])[PL.opSel])return;plPush();plSyncTwin(PL.active,R.ops[PL.opSel],true);R.ops.splice(PL.opSel,1);PL.opSel=-1;$("pl-opbox").style.display="none";plRender()}
+function plParseLen(v){var s=(v||"").toString().trim().toLowerCase().replace(",","."),cm=/cm/.test(s),m=/m/.test(s.replace(/cm/g,"")),x;x=parseFloat(s.replace(/(cm|m)/g,""));if(isNaN(x)||x<=0)return 0;if(cm)return x/100;if(m)return x;return PL.lenUnit==="cm"?x/100:x}
+function plLenUnit(){PL.lenUnit=PL.lenUnit==="cm"?"m":"cm";$("pl-lenu").textContent=PL.lenUnit;plShowLen()}
+function plShowLen(){var R=plR();if(PL.sel<0||!(PL.scale>0))return;var g=plSegs()[PL.sel],d=plDist(R.pts[g[0]],R.pts[g[1]])-(R.closed&&PL.wt>0?PL.wt/PL.scale:0);$("pl-len").value=PL.lenUnit==="cm"?(d*PL.scale*100).toFixed(1):(d*PL.scale).toFixed(2)}
+function plApplyLen(){
+  var R=plR();
+  if(PL.sel<0)return;
+  var L=plParseLen($("pl-len").value);
+  if(!(L>0)){alert("Entrez une longueur valide (m ou cm).");return}
+  var segs=plSegs(),g=segs[PL.sel],i=PL.sel,a=R.pts[g[0]],b=R.pts[g[1]],d=plDist(a,b);
+  if(d<0.01){alert("Mur trop court.");return}
+  if(PL.scale<=0){plPush();var wte0=(R.closed&&PL.wt>0)?PL.wt:0;PL.scale=(L+wte0)/d;R.locks=[];R.locks[i]=true;PL.sel=-1;$("pl-lenbox").style.display="none";plFit();return} // 1re mesure = calibration (cote saisie = interieur, comme pour les autres murs)
+  var wte=(R.closed&&PL.wt>0)?PL.wt:0; // modele axe du mur : longueur d'axe = interieur + epaisseur
+  if(!R.closed){ // tracé ouvert : translation en bloc, rien d'autre ne bouge
+    plPush();
+    var sh=plSharedIdx();
+    var u=(L+wte)/PL.scale;
+    var nb={x:a.x+(b.x-a.x)/d*u,y:a.y+(b.y-a.y)/d*u};
+    var dx=nb.x-b.x,dy=nb.y-b.y,k;
+    for(k=g[1];k<R.pts.length;k++)R.pts[k]={x:R.pts[k].x+dx,y:R.pts[k].y+dy};
+    plRestoreShared(sh);
+  }else{ // contour fermé : directions (angles) préservées, écart réparti sur les murs non verrouillés
+    var sh2=plSharedIdx();
+    var m=segs.length,dirs=[],Ls=[],j;
+    for(j=0;j<m;j++){var ga=R.pts[segs[j][0]],gb=R.pts[segs[j][1]],lj=plDist(ga,gb);
+      dirs.push({x:(gb.x-ga.x)/lj,y:(gb.y-ga.y)/lj});Ls.push(lj);}
+    var Lu=(L+wte)/PL.scale,tgt=Ls.slice();tgt[i]=Lu;
+    var free=[];for(j=0;j<m;j++)if(j!==i&&!R.locks[j])free.push(j);
+    var need={x:-(Lu-Ls[i])*dirs[i].x,y:-(Lu-Ls[i])*dirs[i].y};
+    for(var pass=0;pass<8&&free.length;pass++){
+      var A00=0,A01=0,A11=0;
+      free.forEach(function(jj){var w=1/Math.max(Ls[jj],0.01);
+        A00+=w*w*dirs[jj].x*dirs[jj].x;A01+=w*w*dirs[jj].x*dirs[jj].y;A11+=w*w*dirs[jj].y*dirs[jj].y;});
+      var det=A00*A11-A01*A01;
+      if(Math.abs(det)<1e-12)break;
+      var ux=(A11*need.x-A01*need.y)/det,uy=(-A01*need.x+A00*need.y)/det,neg=false;
+      free.forEach(function(jj){var w=1/Math.max(Ls[jj],0.01);
+        var dj=w*w*(ux*dirs[jj].x+uy*dirs[jj].y);
+        if(Ls[jj]+dj<0.05){tgt[jj]=0.05;neg=true}else tgt[jj]=Ls[jj]+dj;});
+      if(!neg)break;
+      var keep=[];
+      free.forEach(function(jj){if(tgt[jj]<=0.0501){need.x-=(tgt[jj]-Ls[jj])*dirs[jj].x;need.y-=(tgt[jj]-Ls[jj])*dirs[jj].y}else keep.push(jj)});
+      free=keep;
+    }
+    var res={x:0,y:0};
+    for(j=0;j<m;j++){res.x+=tgt[j]*dirs[j].x;res.y+=tgt[j]*dirs[j].y;}
+    if(Math.hypot(res.x,res.y)>0.05){alert("⚠️ Cette longueur ne permet pas de fermer la pièce avec les autres longueurs déjà saisies (écart de "+fmt(Math.hypot(res.x,res.y)*PL.scale,2)+" m).\nVérifiez la mesure, ou corrigez d'abord les murs non encore saisis.");return}
+    plPush();
+    var np=[{x:R.pts[0].x,y:R.pts[0].y}];
+    for(j=0;j<m-1;j++){var pp=np[j];
+      np.push({x:Math.round((pp.x+tgt[j]*dirs[j].x)*10)/10,y:Math.round((pp.y+tgt[j]*dirs[j].y)*10)/10});}
+    R.pts=np;R.locks[i]=true;
+    plRestoreShared(sh2);
+  }
+  PL.sel=-1;$("pl-lenbox").style.display="none";plFit(); // recadrer : les textes restent proportionnels au plan recoté
+}
+function plUndo(){ // annule la dernière action
+  var h=PL.history.pop();
+  if(h){PL.rooms=h.rooms;if(h.objs)PL.objs=h.objs;PL.active=h.active;PL.scale=h.scale;PL.pen=h.pen}
+  else{var R=plR();if(R.closed)R.closed=false;else R.pts.pop()}
+  PL.opSel=-1;$("pl-opbox").style.display="none";
+  PL.sel=-1;PL.drag=-1;PL.snapped=false;$("pl-lenbox").style.display="none";plRefreshRooms();plRender();
+}
+function plUnlock(){var R=plR();if(PL.sel>=0&&R.locks[PL.sel]){plPush();R.locks[PL.sel]=false;plRender()}}
+function plDelWall(idx){ // supprime le mur de la pièce active
+  var R=plR(),segs=plSegs(),g=segs[idx],n=R.pts.length;
+  if(R.closed){
+    plPush();
+    var g1=g[1],rot=R.pts.slice(g1).concat(R.pts.slice(0,g1));
+    var nl=[],j;
+    for(j=0;j<n-1;j++)nl.push(R.locks[(g1+j)%n]||false);
+    R.ops=(R.ops||[]).map(function(op){var k=(op.w-g1+n)%n;return k===n-1?null:Object.assign({},op,{w:k})}).filter(Boolean);
+    R.pts=rot;R.locks=nl;R.closed=false;PL.pen=n-1;
+  }else{
+    if(idx===0){plPush();R.pts.shift();R.locks.shift();R.ops=(R.ops||[]).map(function(op){return op.w===0?null:Object.assign({},op,{w:op.w-1})}).filter(Boolean);PL.pen=-1}
+    else if(idx===R.pts.length-2){plPush();R.pts.pop();R.locks.pop();R.ops=(R.ops||[]).filter(function(op){return op.w!==idx});PL.pen=R.pts.length-1}
+    else{alert("Sur un tracé ouvert, seuls les murs des extrémités peuvent être supprimés.\nFermez d'abord le contour, ou supprimez les murs d'extrémité un par un.");return}
+  }
+  PL.sel=-1;$("pl-lenbox").style.display="none";plRender();
+}
+function plClose(){var R=plR();if(R.pts.length>=3){plPush();R.closed=true;PL.pen=-1;PL.hover=null;plHspShow();plRender()}}
+function plClear(){plPush();var R=plR();R.pts=[];R.closed=false;R.locks=[];R.ops=[];PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.hover=null;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}
+function plData(){return{name:$("pl-nom").value,rooms:PL.rooms,objs:PL.objs,scale:PL.scale,active:PL.active,wt:PL.wt,margin:PL.margin}}
+function applyPlanData(d){
+  $("pl-nom").value=d.name||"";
+  if(d.rooms){PL.rooms=d.rooms}
+  else PL.rooms=[{name:"Pièce 1",pts:d.pts||[],closed:!!d.closed,locks:d.locks||[]}]; // anciens plans mono-pièce
+  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null}});PL.objSel=-1;
+  PL.wt=d.wt||0.2;$("pl-wt").value=Math.round(PL.wt*100);PL.margin=(typeof d.margin==="number")?d.margin:0.5;$("pl-margin").value=Math.round(PL.margin*100);
+  PL.active=Math.min(d.active||0,PL.rooms.length-1);
+  PL.rooms.forEach(function(Rm){Rm.pts=Rm.pts||[];Rm.closed=!!Rm.closed;Rm.locks=Rm.locks||[];Rm.ops=Rm.ops||[];Rm.h=(typeof Rm.h==="number")?Rm.h:null;if(!Rm.name)Rm.name="Pièce"});
+  PL.sel=-1;PL.drag=-1;PL.pen=-1;PL.opSel=-1;PL.history=[];
+  $("pl-lenbox").style.display="none";plRefreshRooms();plFit();
+}
+function savePlan(){
+  var empty=true;PL.rooms.forEach(function(Rm){if(Rm.pts.length)empty=false});
+  if(empty){alert("Le plan est vide : dessinez d'abord un contour.");return}
+  try{var all=JSON.parse(localStorage.getItem("pl-list")||"{}");all[$("pl-nom").value||"plan"]=plData();localStorage.setItem("pl-list",JSON.stringify(all));loadPlList()}catch(e){alert("Sauvegarde impossible : "+e.message)}
+}
+function loadPlList(){
+  var all={};try{all=JSON.parse(localStorage.getItem("pl-list")||"{}")}catch(e){all={}}
+  var host=$("pl-list");host.innerHTML="";
+  var names=Object.keys(all);
+  if(!names.length){host.innerHTML="<p class='hint'>Aucun plan sauvegardé.</p>";return}
+  var h3=document.createElement("h3");h3.textContent="Plans sauvés";host.appendChild(h3);
+  names.forEach(function(n){
+    var div=document.createElement("div");div.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0";
+    var span=document.createElement("span");span.style.cssText="flex:1;font-size:.82rem";span.textContent=n+(all[n].scale>0?"":" (échelle non définie)");
+    var b1=document.createElement("button");b1.className="minor";b1.style.margin="0";b1.textContent="Ouvrir";
+    b1.addEventListener("click",function(){applyPlanData(all[n])});
+    var b2=document.createElement("button");b2.className="minor";b2.style.margin="0";b2.textContent="X";
+    b2.addEventListener("click",function(){if(!confirm("Supprimer le plan "+n+" ?"))return;var a2=JSON.parse(localStorage.getItem("pl-list")||"{}");delete a2[n];localStorage.setItem("pl-list",JSON.stringify(a2));loadPlList()});
+    div.appendChild(span);div.appendChild(b1);div.appendChild(b2);host.appendChild(div);
+  });
+}
+function plEsc(t){return String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function plInset(R,d){ // contour intérieur : axe du mur décalé de d vers l'intérieur
+  var n=R.pts.length;if(n<3||!(d>0))return R.pts;
+  var s=0,i;for(i=0;i<n;i++){var p1=R.pts[i],p2=R.pts[(i+1)%n];s+=p1.x*p2.y-p2.x*p1.y}
+  var sgn=s>0?1:-1,U=[],N=[],P=[];
+  for(i=0;i<n;i++){var a=R.pts[i],b=R.pts[(i+1)%n],l=plDist(a,b);if(l<1e-6)return R.pts;
+    var u={x:(b.x-a.x)/l,y:(b.y-a.y)/l};U.push(u);N.push({x:-sgn*u.y,y:sgn*u.x});P.push(a)}
+  var o=[];
+  for(i=0;i<n;i++){var j=(i-1+n)%n;
+    var ax=P[j].x+N[j].x*d,ay=P[j].y+N[j].y*d,bx=P[i].x+N[i].x*d,by=P[i].y+N[i].y*d;
+    var cr=U[j].x*U[i].y-U[j].y*U[i].x;
+    if(Math.abs(cr)<1e-9){o.push({x:bx,y:by});continue}
+    var t=((bx-ax)*U[i].y-(by-ay)*U[i].x)/cr;
+    o.push({x:ax+U[j].x*t,y:ay+U[j].y*t});
+  }
+  return o;
+}
+function plRoomArea(R){var n=R.pts.length;if(!R.closed||n<3)return 0;
+  var pts=(PL.wt>0&&PL.scale>0)?plInset(R,PL.wt/2/PL.scale):R.pts,m=pts.length,a=0,i;
+  for(i=0;i<m;i++){var p1=pts[i],p2=pts[(i+1)%m];a+=p1.x*p2.y-p2.x*p1.y}
+  return Math.abs(a/2)*PL.scale*PL.scale}
+function plRoomPer(R){var pts=(R.closed&&PL.wt>0&&PL.scale>0)?plInset(R,PL.wt/2/PL.scale):R.pts,p=0,i,m=pts.length;
+  for(i=0;i<m-1;i++)p+=plDist(pts[i],pts[i+1]);if(R.closed&&m>2)p+=plDist(pts[m-1],pts[0]);return p*PL.scale}
+function plScaleBar(vb,N){ // rapport 1:N en bas à gauche (pas de règle graphique)
+  if(!(PL.scale>0)||!N)return "";
+  var fs=Math.max(8,Math.round(vb.w/40));
+  return "<text x='"+(vb.x+14)+"' y='"+(vb.y+vb.h-14)+"' font-size='"+fs+"' font-weight='600' fill='#16324f'>Échelle 1:"+N+"</text>";
+}
+function plSnapShot(rooms,active,names,fitVB,N){ // SVG autonome d'un sous-ensemble de pièces
+  var sv=PL.rooms,sa=PL.active,svb=PL.vb,ssel=PL.sel,sop=PL.opSel,sm=PL.mode,ssolo=PL.solo;
+  PL.rooms=JSON.parse(JSON.stringify(rooms));PL.active=active;PL.sel=-1;PL.opSel=-1;PL.mode="move";PL.showNames=names?1:0;PL.printAll=1;PL.solo=(rooms.filter(function(r){return r.closed&&r.pts.length>2}).length<=1)?1:0;
+  if(fitVB)PL.vb={x:fitVB.x,y:fitVB.y,w:fitVB.w,h:fitVB.h};else plFit();
+  plRender();
+  var vb=PL.vb,inner=$("pl-svg").innerHTML+plScaleBar(vb,N);
+  PL.showNames=0;PL.printAll=0;PL.solo=ssolo;
+  PL.rooms=sv;PL.active=sa;PL.vb=svb;PL.sel=ssel;PL.opSel=sop;PL.mode=sm;plRender();
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+vb.x+" "+vb.y+" "+vb.w+" "+vb.h+'" style="width:100%;background:#fff">'+inner+'</svg>';
+}
+function plBBox(rooms){var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;rooms.forEach(function(R){(R.pts||[]).forEach(function(p){if(p.x<x0)x0=p.x;if(p.x>x1)x1=p.x;if(p.y<y0)y0=p.y;if(p.y>y1)y1=p.y})});if(x1<x0)return null;return{x0:x0,y0:y0,x1:x1,y1:y1}}
+function plStdVB(bb){ // viewBox calée sur une échelle standard 1:N contenant bb (A4 portrait, ~19 cm utiles)
+  if(!(PL.scale>0)||!bb)return null;
+  var wN=Math.max((bb.x1-bb.x0)*1.22,6),hN=Math.max((bb.y1-bb.y0)*1.3,6),best=null;
+  [10,15,20,25,30,40,50,60,75,100,125,150,200,250,300,500].forEach(function(N){var w=0.19*N/PL.scale;
+    if(w>=wN&&hN<=1.2*w){if(!best||w<best.w)best={w:w,N:N}}});
+  if(!best)best={w:Math.max(wN,0.19*500/PL.scale),N:500};
+  var h=Math.max(hN,0.55*best.w);
+  return{vb:{x:(bb.x0+bb.x1)/2-best.w/2,y:(bb.y0+bb.y1)/2-h/2,w:best.w,h:h},N:best.N};
+}
+function plCommonStd(rooms){ // même échelle 1:N pour toutes les pages par pièce
+  var N=0;rooms.forEach(function(R){var r=plStdVB(plBBox([R]));if(r&&r.N>N)N=r.N});
+  return N?{w:0.19*N/PL.scale,N:N}:null;
+}
+function plPrint(){
+  var nom=($("pl-nom").value||"Plan").trim();
+  var closed=[];PL.rooms.forEach(function(R){if(R.closed&&R.pts.length>=3)closed.push(R)});
+  var rows="";
+  closed.forEach(function(R){var a=plRoomArea(R);
+    rows+="<tr><td>"+plEsc(R.name)+"</td><td>"+fmt(a,2)+" m²</td><td>"+(R.h?fmt(R.h,2)+" m":"-")+"</td><td>"+(a&&R.h?fmt(a*R.h,2)+" m³":"-")+"</td></tr>";
+  });
+  var html='<div class="pg"><div class="phead">'+LOGO_INLINE+'<h1>'+plEsc(nom)+'</h1></div>';
+  if(rows)html+='<table><tr><th>Pièce</th><th>Surface</th><th>HsP</th><th>Volume</th></tr>'+rows+'</table>';
+  var gen=plStdVB(plBBox(closed.length?closed:PL.rooms));
+  html+='<div class="psvg">'+(gen?plSnapShot(closed.length?closed:PL.rooms,PL.active,true,gen.vb,gen.N):plSnapShot(PL.rooms,PL.active,true,null))+'</div></div>';
+  var com=plCommonStd(closed);
+  closed.forEach(function(R){var a=plRoomArea(R),snap;
+    if(com){var bb=plBBox([R]),h=Math.max((bb.y1-bb.y0)*1.3,0.55*com.w);
+      snap=plSnapShot([R],0,false,{x:(bb.x0+bb.x1)/2-com.w/2,y:(bb.y0+bb.y1)/2-h/2,w:com.w,h:h},com.N)}
+    else snap=plSnapShot([R],0,false,null);
+    var mg2=(PL.scale>0?PL.margin/PL.scale:8),bbR=plBBox([R]),objsR=PL.objs.filter(function(o){return !(bbR&&(o.x<bbR.x0-mg2||o.x>bbR.x1+mg2||o.y<bbR.y0-mg2||o.y>bbR.y1+mg2))});
+    html+='<div class="pg"><div class="phead">'+LOGO_INLINE+'<h2>'+plEsc(R.name)+'</h2></div>'
+      +'<p class="pinfo">Surface : <b>'+fmt(a,2)+' m²</b> · HsP : <b>'+(R.h?fmt(R.h,2)+" m":"non saisie")+'</b> · Volume : <b>'+((a&&R.h)?fmt(a*R.h,2)+" m³":"-")+'</b> · Périmètre murs : <b>'+fmt(plRoomPer(R),2)+' m</b></p>'
+      +'<div class="psvg">'+snap+'</div>'+(objsR.length?'<div style="margin-top:8px">'+plObjTableHTML(objsR)+'</div>':'')
+      +((R.ops||[]).length?'<div style="margin-top:8px">'+plOpTableHTML(R)+'</div>':'')+'</div>';
+  });
+  var d=document.createElement("div");d.id="pl-print";d.innerHTML=html;document.body.appendChild(d);
+  document.body.classList.add("pc-plan");window.print();
+  setTimeout(function(){document.body.classList.remove("pc-plan");if(d.parentNode)d.parentNode.removeChild(d)},800);
+}
+PL.rooms.push(plNewRoom());
+plMode("draw");plRefreshRooms();loadPlList();
+// --- PDF de la fiche boiler (générateur minimal, sans dépendance) ---
+function pdfEsc(s){return s.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)")}
+function pdfLatin1(s){var o="";for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);o+=String.fromCharCode(c>255?63:c)}return o}
+function pdfWrap(s,n){
+  var out=[],line="";
+  s.split(/\s+/).forEach(function(w){
+    if((line+" "+w).trim().length>n){if(line)out.push(line);line=w}else line=(line?line+" ":"")+w;
+  });
+  if(line)out.push(line);return out.length?out:[""];
+}
+function pdfPoly(pts){var s=pts[0][0]+" "+pts[0][1]+" m ";for(var i=1;i<pts.length;i++)s+=pts[i][0]+" "+pts[i][1]+" l ";return s+"h f\n"}
+function pdfCirc(cx,cy,r){var k=0.5523*r;
+  return cx+r+" "+cy+" m "+(cx+r)+" "+(cy+k)+" "+(cx+k)+" "+(cy+r)+" "+cx+" "+(cy+r)+" c "+
+  (cx-k)+" "+(cy+r)+" "+(cx-r)+" "+(cy+k)+" "+(cx-r)+" "+cy+" c "+
+  (cx-r)+" "+(cy-k)+" "+(cx-k)+" "+(cy-r)+" "+cx+" "+(cy-r)+" c "+
+  (cx+k)+" "+(cy-r)+" "+(cx+r)+" "+(cy-k)+" "+(cx+r)+" "+cy+" c h f\n"}
+function pdfLogoStream(){
+  var s="";
+  s+="q 0.0976 0 0 -0.0976 0 512 cm\n";
+  s+="0.978 0.902 0.690 rg\n"+pdfPoly([[0,400],[55,348],[100,372],[158,300],[215,352],[272,312],[332,362],[392,326],[448,360],[512,338],[512,512],[0,512]]);
+  s+="0.961 0.722 0 rg\n"+pdfPoly([[0,470],[40,396],[76,420],[112,330],[146,362],[188,272],[230,344],[272,304],[314,356],[358,318],[404,386],[456,354],[512,408],[512,512],[0,512]]);
+  s+="1 1 1 rg\n"+pdfPoly([[188,272],[206,306],[192,310],[208,332],[180,306],[192,300],[178,296]]);
+  s+=pdfPoly([[112,330],[126,356],[114,359],[127,374],[104,354],[115,349],[105,346]]);
+  s+="0.086 0.196 0.310 rg\n"+pdfCirc(392,118,22);
+  s+="Q\n";
+  s+="0.086 0.196 0.310 rg\nBT /F4 45.9 Tf 12.2 4.1 Td (6) Tj ET\n";
+  return s;
+}
+function buildTablesPDF(G,meta){
+  meta=meta||{};
+  var W=595,x0=40,cw=515;
+  var streams=[""],pi=0,y=760;
+  function np(){streams.push("");pi++;y=792;}
+  function T(x,yy,size,bold,col,txt){
+    streams[pi]+=(col||"0 0 0")+" rg\nBT /F"+(bold?"4":"3")+" "+size+" Tf "+x+" "+yy+" Td ("+pdfEsc(pdfLatin1(txt))+") Tj ET\n";
+  }
+  G.forEach(function(g){
+    var rowsH=0;
+    g.rows.forEach(function(r){rowsH+=Math.max(1,pdfWrap(String(r[1]),42).length)*12;});
+    var need=22+rowsH+10;
+    if(y-need<48)np();
+    // bandeau de section (navy, texte blanc)
+    streams[pi]+="0.086 0.196 0.310 rg "+x0+" "+(y-14)+" "+cw+" 16 re f\n";
+    T(x0+6,y-9,10,true,"1 1 1",g.t);
+    y-=22;
+    g.rows.forEach(function(r){
+      var vs=pdfWrap(String(r[1]),42);
+      T(x0+6,y,9,false,"0.086 0.196 0.310",r[0]);
+      vs.forEach(function(v,i){T(340,y-i*12,9,false,"0 0 0",v)});
+      y-=Math.max(1,vs.length)*12;
+      streams[pi]+="0.85 0.85 0.85 RG 0.5 w "+x0+" "+(y+3)+" m "+(x0+cw)+" "+(y+3)+" l S\n";
+      y-=1;
+    });
+    y-=9;
+  });
+  // en-tête page 1 : logo + titre + client
+  var hdr="q 40 784 cm\n"+pdfLogoStream()+"Q\n";
+  hdr+="0.086 0.196 0.310 rg\nBT /F4 15 Tf 105 808 Td ("+pdfEsc(pdfLatin1(meta.title||""))+") Tj ET\n";
+  hdr+="0.25 0.25 0.25 rg\nBT /F3 9 Tf 105 794 Td ("+pdfEsc(pdfLatin1(meta.sub||""))+") Tj ET\n";
+  hdr+="0.961 0.722 0 rg\n40 780 515 3 re f\n";
+  streams[0]=hdr+streams[0];
+  // assemblage objets
+  var objs=[],next=5,pageIds=[];
+  streams.forEach(function(){pageIds.push(next);next+=2;});
+  var kidStr=pageIds.map(function(id){return id+" 0 R"}).join(" ");
+  objs[1]="<< /Type /Catalog /Pages 2 0 R >>";
+  objs[2]="<< /Type /Pages /Kids ["+kidStr+"] /Count "+pageIds.length+" >>";
+  objs[3]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+  objs[4]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+  streams.forEach(function(cs,k){
+    var pid=pageIds[k],cid=pid+1;
+    objs[pid]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+W+" 842] /Resources << /Font << /F3 3 0 R /F4 4 0 R >> >> /Contents "+cid+" 0 R >>";
+    objs[cid]="<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream";
+  });
+  var out="%PDF-1.4\n",offsets=[];
+  for(var id=1;id<objs.length;id++){
+    if(!objs[id])continue;
+    offsets[id]=out.length;
+    out+=id+" 0 obj\n"+objs[id]+"\nendobj\n";
+  }
+  var max=objs.length-1,total=max+1,xref=out.length;
+  out+="xref\n0 "+total+"\n0000000000 65535 f \n";
+  for(var id2=1;id2<=max;id2++){out+=("0000000000"+(offsets[id2]||0)).slice(-10)+" 00000 n \n";}
+  out+="trailer\n<< /Size "+total+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";
+  return out;
+}
+function boGroups(){
+  var G=[];
+  function val(id){
+    var el=$(id);if(!el)return "";
+    if(el.type==="checkbox")return el.checked?"✓":"";
+    return el.tagName==="SELECT"?el.options[el.selectedIndex].text:el.value;
+  }
+  function sec(t,rows){
+    var r=rows.filter(function(q){return q[1]});
+    if(r.length)G.push({t:t,rows:r});
+  }
+  sec("1 · Contexte",[["Objet",val("bo-concerne")],["Motif du remplacement",val("bo-motif")],["Nb utilisateurs",val("bo-users")],["Volume indicatif",($("bo-volhint")||{}).textContent||""],["Capacité existante (L)",val("bo-capexist")],["Modèle existant",val("bo-modele")],["Situation",val("bo-situation")],["Accès / escalier",val("bo-acces")],["Hauteur sous plafond",val("bo-hsp")+(val("bo-hsp-cm")?" ("+val("bo-hsp-cm")+" cm)":"")],["Remarques",val("bo-rem")]]);
+  sec("2 · Démontage & manutention",[["Vidange par",val("bo-vidange")],["Risque surpoids (calcaire)",val("bo-calcaire")],["Situation",val("bo-situation")],["Accès",val("bo-acces")],["Matériel",val("bo-mattos")],["Temps estimé",val("bo-tps")],["Sols / protection",val("bo-sols")]]);
+  var sec3=[["Type",val("bo-type")],["Volume (L)",val("bo-volume")],["Format",val("bo-forme")],["Emplacement",val("bo-empl")+(val("bo-empl")==="Autre (préciser)"?" : "+val("bo-empl-a"):"")],["Alimentation",val("bo-alim")],["Application",val("bo-applic")],["Socle / trépied",val("bo-socle")]];
+  sec("2 · Nouveau boiler",sec3);
+  if(val("bo-type")==="Thermodynamique")sec("3b · Spécifique thermodynamique",[["Volume pièce (m³)",val("bo-piece")],["T° ambiante hiver",val("bo-tamb")],["Évacuation condensats",val("bo-cond")],["Nuisance sonore",val("bo-bruit")]]);
+  sec("3 · Plomberie & électricité",[["Tuyauterie ECS/EF (m)",val("bo-pipe-mt")],["Diamètre",val("bo-pipe-d")],["Matériau",val("bo-pipe-mat")],["Évacuation (m)",val("bo-evac-mt")],["Diamètre évacuation",val("bo-evac-d")],["Matériau évac.",val("bo-evac-mat")],["Réducteur de pression",val("bo-reduc")],["Vase d'expansion",val("bo-vase")],["Isolation armaflex",val("bo-arma")],["Groupe de sécurité",val("bo-gsec")],["Coffret fusible",val("bo-coffret")],["Distance raccordement électrique (m)",val("bo-cable")],["Remarques",val("bo-rem-pl")]]);
+  return G;
+}
+function boLines(){
+  var L=["### Fiche boiler"];
+  boGroups().forEach(function(g){
+    L.push("### "+g.t);
+    g.rows.forEach(function(r){L.push(r[0]+" : "+r[1])});
+  });
+  return L;
+}
+var LOGO_INLINE='<span style="display:inline-block;background:#fff;border-radius:8px;padding:3px;line-height:0;vertical-align:-12px;margin-right:8px"><svg viewBox="0 0 512 512" style="width:34px;height:34px"><circle cx="392" cy="118" r="22" fill="#16324F"/><path d="M0 400 L55 348 L100 372 L158 300 L215 352 L272 312 L332 362 L392 326 L448 360 L512 338 L512 512 L0 512 Z" fill="#F7DB8E" opacity="0.7"/><path d="M0 470 L40 396 L76 420 L112 330 L146 362 L188 272 L230 344 L272 304 L314 356 L358 318 L404 386 L456 354 L512 408 L512 512 L0 512 Z" fill="#F5B800"/><path d="M188 272 L206 306 L192 310 L208 332 L180 306 L192 300 L178 296 Z" fill="#FFFFFF" opacity="0.95"/><path d="M112 330 L126 356 L114 359 L127 374 L104 354 L115 349 L105 346 Z" fill="#FFFFFF" opacity="0.9"/><text x="256" y="470" text-anchor="middle" font-family="Segoe UI,Helvetica Neue,Arial,sans-serif" font-size="470" font-weight="800" fill="#16324F" fill-opacity="0.85">6</text></svg></span>';
+function thRep(secId,title){
+  var sec=$(secId),rows=[];
+  sec.querySelectorAll(".row>div,.row3>div").forEach(function(d){
+    var lab=d.querySelector("label"),ctl=d.querySelector("input,select");
+    if(!lab||!ctl)return;
+    if(ctl.style.display==="none")return;
+    var v=ctl.tagName==="SELECT"?ctl.options[ctl.selectedIndex].text:ctl.value;
+    if(v)rows.push([lab.textContent,v]);
+  });
+  sec.querySelectorAll(".kpi>div").forEach(function(k){
+    var l=k.querySelector(".lab"),v=k.querySelector(".val");
+    if(l&&v&&v.textContent&&v.textContent.indexOf("-")!==0)rows.push([l.textContent,v.textContent]);
+  });
+  sec.querySelectorAll("[id$='-detail']").forEach(function(h){if(h.textContent)rows.push(["Détail",h.textContent])});
+  return rows.length?{t:title,rows:rows}:null;
+}
+function thGroups(){
+  var G=[];
+  var a=thRep("s-projet","Projet & géométrie");if(a)G.push(a);
+  var b=thRep("s-k","A · Bâtiment & travaux");if(b)G.push(b);
+  var p=[];document.querySelectorAll("#b-table tbody tr").forEach(function(tr){
+    p.push([tr.querySelector(".t").value,tr.querySelector(".a").value,tr.querySelector(".c").value,tr.querySelector(".al").value,tr.querySelector(".u").value]);
+  });
+  if(p.length)G.push({t:"Parois détaillées (type · m² · composition · α · U)",rows:p,wide:true});
+  var c=thRep("s-conso","B · Consommation");if(c)G.push(c);
+  var d=thRep("s-crois","Croisement des méthodes");
+  if(!d)d={t:"Croisement des méthodes",rows:[]};
+  document.querySelectorAll("#x-list > div").forEach(function(ch){
+    var bb=ch.querySelector("b");if(!bb)return;
+    d.rows.push([bb.textContent,ch.textContent.replace(bb.textContent,"").trim()]);
+  });
+  if(d.rows.length)G.push(d);
+  return G;
+}
+function thReport(){
+  var G=thGroups();
+  var h="<div class='print-only' style='display:none'>"+LOGO_INLINE+"<strong style='font-size:1.15rem'>6Monts · Rapport besoin thermique</strong>"+
+    "<div style='font-size:.85rem;opacity:.75;margin-top:2px'>Client : "+($("p-nom").value||"-")+"   |   Adresse : "+($("p-adr").value||"-")+"   |   Date : "+($("p-date").value||"-")+"</div>"+
+    "<div style='height:3px;background:#f5b800;margin:8px 0 14px;border-radius:2px'></div></div><div class='repwrap'>";
+  G.forEach(function(g){
+    h+="<table class='rep"+(g.wide?" wide":"")+"'><tr><th colspan='"+(g.wide?5:2)+"'>"+g.t+"</th></tr>";
+    g.rows.forEach(function(r){h+="<tr>"+r.map(function(x){return "<td>"+x+"</td>"}).join("")+"</tr>"});
+    h+="</table>";
+  });
+  $("th-report").innerHTML=h+"</div>";
+}
+function boReport(){
+  var h="";
+  boGroups().forEach(function(g){
+    h+="<table class='rep'><tr><th colspan='2'>"+g.t+"</th></tr>";
+    g.rows.forEach(function(r){h+="<tr><td>"+r[0]+"</td><td>"+r[1]+"</td></tr>"});
+    h+="</table>";
+  });
+  $("bo-report").innerHTML="<div class='repwrap'>"+h+"</div>";
+}
+function sharePDF(pdf,fname,title,text){
+  var bytes=new Uint8Array(pdf.length);
+  for(var i=0;i<pdf.length;i++)bytes[i]=pdf.charCodeAt(i)&0xFF;
+  var blob=new Blob([bytes],{type:"application/pdf"});
+  var file;
+  try{file=new File([blob],fname,{type:"application/pdf"})}catch(e){file=blob}
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:title,text:text}).catch(function(){});
+    return;
+  }
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;
+  document.body.appendChild(a);a.click();a.remove();
+  alert("PDF téléchargé : "+fname+". Joignez-le à votre email.");
+}
+function emailFiche(){
+  var meta={title:"6Monts · Fiche boiler",sub:"Client : "+($("bo-client").value||"-")+"   |   Lieu : "+($("bo-lieu").value||"-")+"   |   Date : "+($("bo-date").value||"-")};
+  var pdf=buildTablesPDF(boGroups(),meta);
+  var fname="fiche-boiler-"+(($("bo-client").value||"client").trim().replace(/\s+/g,"-"))+"-"+($("bo-date").value||"")+".pdf";
+  sharePDF(pdf,fname,"Fiche boiler","Fiche de relevé boiler 6Monts");
+}
+function emailRapTh(){
+  var G=thGroups();
+  G.forEach(function(g){if(g.wide){g.t="Parois détaillées";g.rows=g.rows.map(function(r){return [r[0],r.slice(1).join(" · ")]})}});
+  var meta={title:"6Monts · Rapport besoin thermique",sub:"Client : "+($("p-nom").value||"-")+"   |   Adresse : "+($("p-adr").value||"-")+"   |   Date : "+($("p-date").value||"-")};
+  var pdf=buildTablesPDF(G,meta);
+  var fname="rapport-thermique-"+(($("p-nom").value||"chantier").trim().replace(/\s+/g,"-"))+"-"+($("p-date").value||"")+".pdf";
+  sharePDF(pdf,fname,"Rapport besoin thermique","Rapport de dimensionnement 6Monts");
+}
+function exportData(key,fname){
+  var data=localStorage.getItem(key)||"{}";
+  var blob=new Blob([data],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;
+  document.body.appendChild(a);a.click();a.remove();
+}
+function importData(key,inp,after){
+  var f=inp.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var imported=JSON.parse(r.result);
+      var all=JSON.parse(localStorage.getItem(key)||"{}");
+      Object.keys(imported).forEach(function(k){all[k]=imported[k]});
+      localStorage.setItem(key,JSON.stringify(all));
+      after();
+    }catch(e){alert("Fichier invalide : "+e.message)}
+    inp.value="";
+  };
+  r.readAsText(f);
+}
+
+$("b-table").querySelector("tbody").innerHTML="";calc();boCalc();loadBoList();
+</script>
+</body>
+</html>
