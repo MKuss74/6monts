@@ -71,6 +71,9 @@ td input,td select{padding:6px;font-size:.85rem}
 .kpi .lab{font-size:.7rem;text-transform:uppercase;color:#567}
 .kpi .val{font-size:1.3rem;font-weight:700;color:var(--accent)}
 @media(min-width:900px){.kpi{grid-template-columns:repeat(3,1fr)}.kpi>div:only-child{grid-column:1/-1}}
+@media(min-width:700px){ /* plan : cadre du dessin ajusté à la hauteur d'écran (ratio 4:3 conservé, centré) */
+#pl-svg{width:auto;height:min(72vh,calc(100vh - 320px));max-width:100%;display:block;margin:0 auto}
+}
 @media(min-width:900px){ /* plan : outils en colonne verticale à droite du dessin (plus de défilement) */
 #pl-tools{position:absolute;top:50%;right:8px;transform:translateY(-50%);z-index:5;background:rgba(255,255,255,.88);padding:6px;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
 #pl-tools .row3{display:flex;flex-direction:column;gap:6px;margin:0}
@@ -689,7 +692,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v31.2 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v31.3 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1712,7 +1715,7 @@ $("pl-svg").addEventListener("pointermove",function(e){
     var ids=Object.keys(plPtrs),a=plPtrs[ids[0]],b=plPtrs[ids[1]],r=$("pl-svg").getBoundingClientRect();
     var dm=plDist(a,b);if(dm<1)return;
     var f=Math.max(0.25,Math.min(4,PL.pinch.d0/dm));
-    var nw=Math.max(40,Math.min(1600,PL.pinch.vb.w/f)),nh=nw*0.75;
+    var nw=Math.max(40,Math.min(1600,PL.pinch.vb.w*f)),nh=nw*0.75; // écarter les doigts = zoomer (f<1 → vue plus étroite)
     var cxm=(a.x+b.x)/2,cym=(a.y+b.y)/2;
     PL.vb={x:PL.pinch.wc.x-(cxm-r.left)/r.width*nw,y:PL.pinch.wc.y-(cym-r.top)/r.height*nh,w:nw,h:nh};
     plRender();return;
