@@ -664,11 +664,12 @@ var COMPO={
  "Mur sur espace non chauffé": [["Non isolé",1.6],["Isolé ±4 cm",0.7],["Isolé 8 cm +",0.35]],
  "Pont thermique (W/K direct)": [["Ponts soignés (nouvelle construction)",0],["Ponts moyens (rénovation)",40],["Ponts marqués (ancien non traité)",80]],
  "Zone non chauffée - plafond (vers zone)": [["Plafond plâtre non isolé",1.0],["Plafond isolé ±6 cm",0.5],["Plafond isolé 10 cm +",0.3]],
+ "Zone non chauffée - plancher du grenier (combles perdus)": [["Plancher non isolé (lattes/plâtre)",1.5],["Plancher isolé ±6 cm",0.5],["Plancher isolé 10 cm +",0.3]],
  "Zone non chauffée - toiture (au-dessus de la zone)": [["Non isolée",2.5],["Isolée ±6 cm",0.55],["Isolée ±10 cm",0.35],["Isolée 16-20 cm",0.22],["Isolée 25 cm +",0.14]],
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v30.1 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v30.2 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -697,12 +698,13 @@ function geo(){
   var hCount=n;
   if(mode==="pente_nc")hCount=n-1;
   if(rad==="rdc")hCount=Math.min(hCount,1);
+  if(mode==="perdus")hCount=n; // combles perdus : tous les niveaux habitables sous le grenier sont chauffés
   hCount=Math.max(1,hCount);
   var uCount=n-hCount;
   var Vheat=Le*We*hCount*h;
   var wallPerLvl=wallGross/n, winPerLvl=win/n;
   var uWalls=uCount>0?(wallPerLvl-winPerLvl)*uCount+pign*uCount:0;
-  var uRoof=uCount>0?roof:0;               // si le dernier niveau n'est pas chauffé, sa toiture lui appartient
+  var uRoof=(uCount>0||mode==="perdus")?roof:0;  // zone non chauffée : dernier niveau OU combles perdus (rampants + pignons)
   var A_slab=Le*We;                        // plancher entre partie chauffée et zone non chauffée
   return {L:L,W:W,Le:Le,We:We,n:n,h:h,V:V,Vheat:Vheat,At:At,Sh:L*W*hCount,hCount:hCount,uCount:uCount,wallGross:wallGross,
           uWalls:uWalls,uRoof:uRoof,A_slab:A_slab,win:win,winRatio:wallGross>0?win/wallGross:0,roof:mode};
@@ -716,7 +718,7 @@ function updateGeo(){
   $("g-win").style.display=$("g-winSel").value==="manuel"?"block":"none";
   var t="Surface de vitrage retenue : "+fmt(g.win,1)+" m² ("+fmt(g.winRatio*100,0)+" % des murs) · At = murs + toiture + sol";
   t+=($("g-dims")&&$("g-dims").value==="int")?" · Dimensions extérieures calculées : "+fmt(g.Le,2)+" × "+fmt(g.We,2)+" m":" · Dimensions extérieures saisies directement";
-  if(g.roof==="perdus")t+=" · Combles perdus (hors volume) : toiture = rampants + pignons, tous les niveaux habitables sous les combles sont chauffés.";
+  if(g.roof==="perdus")t+=" · Combles perdus : le plancher du grenier reprend l'isolation « toiture » du profil, la toiture au-dessus (rampants + pignons) reste non isolée → le grenier tombe à T° d'équilibre ≈ extérieure. Simulez l'isolation de la toiture dans l'onglet A pour réchauffer le grenier.";
   if(g.uCount>0)t+=" · ⚠️ "+g.uCount+" niveau(x) dans le volume SANS radiateur : T° d'équilibre (EN 12831), ventilation sur le volume chauffé ("+fmt(g.Vheat,0)+" m³). Pour la zone : encodez son plafond (vers la zone chauffée), la toiture AU-DESSUS (plat ou rampants) et ses murs.";
   $("o-geo").textContent=t;
 }
@@ -792,18 +794,16 @@ function addRow(){
 }
 function preFill(){
   var g=geo(),tb=$("b-table").querySelector("tbody");tb.innerHTML="";
+  var znc=g.uCount>0||g.roof==="perdus";
   var winHeat=g.win*(g.hCount/g.n), wallHeat=(g.wallGross-g.win)*(g.hCount/g.n);
   var rows=[
     ["Mur",wallHeat,"Extérieur"],
-    ["Toiture",g.uCount>0?0:((g.roof==="pente"||g.roof==="perdus")?2*(g.Le+g.We)*g.h*0.7:g.Le*g.We),"Extérieur"],
+    ["Toiture",znc?0:((g.roof==="pente"||g.roof==="perdus")?2*(g.Le+g.We)*g.h*0.7:g.Le*g.We),"Extérieur"],
     ["Sol / vide sanitaire",g.Le*g.We,"Sol"],
     ["Fenêtre",winHeat,"Extérieur"]
   ];
-  if(g.uCount>0){
-    rows[1][0]="Mur"; // la toiture de la zone non chauffée est traitée dans la ligne équivalent ci-dessous
-  }
   rows.forEach(function(r){
-    if(g.uCount>0&&r[0]==="Toiture")return;
+    if(znc&&r[0]==="Toiture")return;
     var tr=addRow();
     tr.querySelector(".t").value=r[0];
     tr.querySelector(".t").dispatchEvent(new Event("change"));
@@ -814,19 +814,31 @@ function preFill(){
       if(key!==undefined)setComp(tr,CURPROFIL[key]);
     }
   });
-  if(g.uCount>0){
-    // zone non chauffée : plafond + toiture au-dessus (plat ou rampants) + murs, éditables, série calculée en direct
-    var zrows=[
-      ["Zone non chauffée - plafond (vers zone)",g.A_slab,"pl"],
-      ["Zone non chauffée - toiture (au-dessus de la zone)",g.uRoof,"zt"],
-      ["Zone non chauffée - murs (pignons/étage)",g.uWalls,"zm"]
-    ];
+  if(znc){
+    var zrows;
+    if(g.roof==="perdus"){
+      // combles perdus : l'isolation « toiture » du profil se retrouve sur le PLANCHER du grenier ;
+      // la toiture au-dessus (rampants + pignons) reste non isolée → T° d'équilibre ≈ extérieure.
+      // Pour simuler « et si j'isole la toiture ? » : changez sa composition dans ce tableau.
+      var TOIT2PLAF=[0,1,2,2,2]; // composition toit du profil → plancher du grenier
+      zrows=[
+        ["Zone non chauffée - plancher du grenier (combles perdus)",g.A_slab,CURPROFIL?TOIT2PLAF[CURPROFIL.toit]:null],
+        ["Zone non chauffée - toiture (au-dessus de la zone)",g.uRoof,0]
+      ];
+    }else{
+      // zone non chauffée (niveau dans le volume) : plafond + toiture au-dessus + murs, éditables, série calculée en direct
+      zrows=[
+        ["Zone non chauffée - plafond (vers zone)",g.A_slab,CURPROFIL?CURPROFIL.pl:null],
+        ["Zone non chauffée - toiture (au-dessus de la zone)",g.uRoof,CURPROFIL?CURPROFIL.zt:null],
+        ["Zone non chauffée - murs (pignons/étage)",g.uWalls,CURPROFIL?CURPROFIL.zm:null]
+      ];
+    }
     zrows.forEach(function(z){
       var tr=addRow();
       tr.querySelector(".t").value=z[0];
       tr.querySelector(".t").dispatchEvent(new Event("change"));
       tr.querySelector(".a").value=Math.round(z[1]*10)/10;
-      if(CURPROFIL)setComp(tr,CURPROFIL[z[2]]);
+      if(z[2]!==null&&z[2]!==undefined)setComp(tr,z[2]);
     });
   }
   calc();
@@ -839,7 +851,7 @@ function calcB(){
     var u=parseFloat(tr.querySelector(".u").value)||0;
     var al=ALPHAS[tr.querySelector(".al").value];
     if(t==="Pont thermique (W/K direct)"||t==="Zone non chauffée (W/K équivalent)"){Ht+=u;return}
-    if(t==="Zone non chauffée - plafond (vers zone)"){Hup+=a*u;return}
+    if(t==="Zone non chauffée - plafond (vers zone)"||t==="Zone non chauffée - plancher du grenier (combles perdus)"){Hup+=a*u;return}
     if(t==="Zone non chauffée - toiture (au-dessus de la zone)"||t==="Zone non chauffée - toiture (rampants)"||t==="Zone non chauffée - murs (pignons/étage)"){Henv+=a*u;return}
     Ht+=a*u*al;
   });
