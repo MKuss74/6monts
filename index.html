@@ -57,6 +57,7 @@ body.pc-boiler #s-home{display:none!important}}
 @media print{body.pc-boiler #s-boiler .card{display:none!important}body.pc-boiler #bo-report{display:block!important}}
 .chk label{display:flex;align-items:center;gap:5px;font-weight:600;color:var(--accent)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(min-width:900px){.row{grid-template-columns:repeat(3,1fr)}.row>div:only-child{grid-column:1/-1}}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .hint{font-size:.75rem;color:#667;margin-top:3px;line-height:1.3}
 table{width:100%;border-collapse:collapse;font-size:.85rem}
@@ -68,6 +69,7 @@ td input,td select{padding:6px;font-size:.85rem}
 .kpi div{background:#f0f7f8;border-radius:10px;padding:10px;text-align:center}
 .kpi .lab{font-size:.7rem;text-transform:uppercase;color:#567}
 .kpi .val{font-size:1.3rem;font-weight:700;color:var(--accent)}
+@media(min-width:900px){.kpi{grid-template-columns:repeat(3,1fr)}.kpi>div:only-child{grid-column:1/-1}}
 .tag{display:inline-block;font-size:.7rem;padding:2px 8px;border-radius:10px;font-weight:700}
 .tag.ok{background:#e3f2e5;color:var(--ok)}
 .tag.warn{background:#fff3e0;color:var(--warn)}
@@ -523,7 +525,7 @@ del{opacity:.55}
 <section id="s-plans">
   <div class="card">
     <h2>📐 Plan de pièce</h2>
-    <p class="hint">Plusieurs pièces par plan : ➕ Pièce, puis dessinez-la (touchez un sommet d'une pièce existante pour y rattacher la nouvelle, aimanté). Pincez à 2 doigts pour zoomer, ou boutons ＋/－/⤢ ; bouton ✥ (à côté du zoom) : glissez pour déplacer le plan. ✏️ Tracer : un sommet touché (cerclé doré) devient le départ. 📏 Cote : la 1re mesure met le plan à l'échelle ; cotations verrouillées sur badge doré, libres en gris fin ; 🔓 Libérer déverrouille. ✂️ Mur : supprime le mur touché. ↺ Annuler défait la dernière action.</p>
+    <p class="hint">Plusieurs pièces par plan : ➕ Pièce, puis dessinez-la (touchez un sommet d'une pièce existante pour y rattacher la nouvelle, aimanté). Pincez à 2 doigts pour zoomer, ou boutons ＋/－/⤢ ; bouton ✥ (à côté du zoom) : glissez pour déplacer le plan ; sur PC, clic maintenu sur la molette (bouton du milieu) déplace aussi la vue. ✏️ Tracer : un sommet touché (cerclé doré) devient le départ. 📏 Cote : la 1re mesure met le plan à l'échelle ; cotations verrouillées sur badge doré, libres en gris fin ; 🔓 Libérer déverrouille. ✂️ Mur : supprime le mur touché. ↺ Annuler défait la dernière action.</p>
     <div class="row">
       <div><label>Nom du plan</label><input type="text" id="pl-nom" placeholder="ex. Cave, Garage, Séjour..."></div>
       <div><div class="kpi"><div><div class="lab">Surface (pièce active)</div><div class="val" id="pl-area">-</div></div><div><div class="lab">Volume</div><div class="val" id="pl-per">-</div></div><div><div class="lab">Hauteur sous plafond</div><div class="val" id="pl-hkpi">-</div></div></div></div>
@@ -670,7 +672,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v30.3 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v30.7 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1542,8 +1544,10 @@ function plFit(){
   PL.vb={x:(x0+x1)/2-w/2,y:(y0+y1)/2-h/2,w:w,h:h};plRender();
 }
 $("pl-svg").addEventListener("wheel",function(e){e.preventDefault();plZoomAt(e.clientX,e.clientY,e.deltaY>0?0.85:1.18)},{passive:false});
+$("pl-svg").addEventListener("mousedown",function(e){if(e.button===1)e.preventDefault();}); // bloquer l'autoscroll du navigateur sur clic molette
 // interactions
 $("pl-svg").addEventListener("pointerdown",function(e){
+  if(e.pointerType==="mouse"&&e.button===1){PL.panning={x0:e.clientX,y0:e.clientY,vb:{x:PL.vb.x,y:PL.vb.y,w:PL.vb.w,h:PL.vb.h}};return;} // clic molette (bouton du milieu) : déplacer la vue
   plPtrs[e.pointerId]={x:e.clientX,y:e.clientY};
   if(Object.keys(plPtrs).length>=2){ // pincement 2 doigts : zoom + déplacement
     var ids=Object.keys(plPtrs),a=plPtrs[ids[0]],b=plPtrs[ids[1]];
