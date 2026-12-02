@@ -71,6 +71,7 @@ td input,td select{padding:6px;font-size:.85rem}
 .kpi .lab{font-size:.7rem;text-transform:uppercase;color:#567}
 .kpi .val{font-size:1.3rem;font-weight:700;color:var(--accent)}
 @media(min-width:900px){.kpi{grid-template-columns:repeat(3,1fr)}.kpi>div:only-child{grid-column:1/-1}}
+@media(max-width:899px){#pl-tools .row3{grid-template-columns:repeat(5,1fr)!important}} /* smartphone : barre d'outils sur 2 lignes, plus de débordement */
 @media(min-width:700px){ /* plan : cadre du dessin ajusté à la hauteur d'écran (ratio 4:3 conservé, centré) */
 #pl-svg{width:auto;height:min(72vh,calc(100vh - 320px));max-width:100%;display:block;margin:0 auto}
 }
@@ -537,16 +538,26 @@ del{opacity:.55}
 <section id="s-plans">
   <div class="card">
     <h2>📐 Plan de pièce</h2>
-    <p class="hint">Plusieurs pièces par plan : ➕ Pièce, puis dessinez-la (touchez un sommet d'une pièce existante pour y rattacher la nouvelle, aimanté). Pincez à 2 doigts pour zoomer, ou boutons ＋/－/⤢ ; bouton ✥ (à côté du zoom) : glissez pour déplacer le plan ; sur PC/Mac, un clic maintenu sur la molette fait la même chose. ✏️ Tracer : un sommet touché (cerclé doré) devient le départ. 📏 Cote : la 1re mesure met le plan à l'échelle ; cotations verrouillées sur badge doré, libres en gris fin ; 🔓 Libérer déverrouille. ✂️ Mur : supprime le mur touché. ➖ Trait : annotation libre (pas un mur) — 1er tap = départ, 2e = arrivée, enchaînable ; type du trait (plein ou pointillé) sous les boutons ; longueur modifiable via 👉 puis « Longueur réelle » (échelle requise) ; effaçable via ✂️. ↺ Annuler défait la dernière action.</p>
+    <p class="hint">Plusieurs étages par plan : ➕ Étage, renommable (ex. RdC, Étage, Toiture) ; chaque étage a ses pièces (➕ Pièce, touchez un sommet existant pour y rattacher la nouvelle, aimanté). « Transparence » : dessinez en pointillé l'étage au-dessus ou en dessous par-dessus votre étage, le magnétisme s'y applique aussi. Pincez à 2 doigts pour zoomer, ou boutons ＋/－/⤢ ; bouton ✥ (à côté du zoom) : glissez pour déplacer le plan ; sur PC/Mac, un clic maintenu sur la molette fait la même chose. ✏️ Tracer : un sommet touché (cerclé doré) devient le départ. 📏 Cote : la 1re mesure met le plan à l'échelle ; cotations verrouillées sur badge doré, libres en gris fin ; 🔓 Libérer déverrouille. ✂️ Mur : supprime le mur touché. ➖ Trait : annotation libre (pas un mur) — 1er tap = départ, 2e = arrivée, enchaînable ; type du trait (plein ou pointillé) sous les boutons ; longueur modifiable via 👉 puis « Longueur réelle » (échelle requise) ; effaçable via ✂️. ↺ Annuler défait la dernière action.</p>
     <div class="row">
       <div><label>Nom du plan</label><input type="text" id="pl-nom" placeholder="ex. Cave, Garage, Séjour..."></div>
       <div><div class="kpi"><div><div class="lab">Surface (pièce active)</div><div class="val" id="pl-area">-</div></div><div><div class="lab">Volume</div><div class="val" id="pl-per">-</div></div><div><div class="lab">Hauteur sous plafond</div><div class="val" id="pl-hkpi">-</div></div></div></div>
     </div>
     <div class="row noprint" style="margin-top:10px;grid-template-columns:2fr 1fr 1fr 1fr">
-      <div><label>Pièce active</label><select id="pl-roomsel"></select></div>
+      <div><label>Étage</label><select id="pl-floorsel"></select></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plAddFloor()">+ Étage</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plRenFloor()">✎ Nom</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plDelFloor()">🗑️</button></div>
+    </div>
+    <div class="row noprint" style="margin-top:8px;grid-template-columns:2fr 1fr 1fr 1fr">
+      <div><label>Pièce</label><select id="pl-roomsel"></select></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plAddRoom()">+ Pièce</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plRenRoom()">✎ Nom</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plDelRoom()">🗑️</button></div>
+    </div>
+    <div class="row noprint" style="margin-top:8px;grid-template-columns:2fr 1fr 1fr 1fr">
+      <div><label>Transparence (étage voisin)</label><select id="pl-ghost"><option value="0">Aucune</option><option value="1">Étage au-dessus</option><option value="-1">Étage en dessous</option></select></div>
+      <div style="grid-column:span 3"><label>&nbsp;</label><div class="hint" style="margin:4px 0 0">L'étage affiché en transparence est dessiné en pointillé fin ; le magnétisme s'y applique aussi.</div></div>
     </div>
     <div style="position:relative">
       <svg id="pl-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -692,7 +703,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v31.3 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v32 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1094,9 +1105,10 @@ function delBoiler(n){
   var all=JSON.parse(localStorage.getItem("bo-list")||"{}");delete all[n];localStorage.setItem("bo-list",JSON.stringify(all));loadBoList();
 }
 // --- Module Plans (dessin de pièce à l'échelle) ---
-var PL={rooms:[],active:0,scale:0,mode:"draw",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1};
+var PL={rooms:[],active:0,scale:0,mode:"draw",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null};
 var plPtrs={};
-function plNewRoom(name){return{name:name||("Pièce "+(PL.rooms.length+1)),pts:[],closed:false,locks:[],ops:[],h:null}}
+function plNewRoom(name){var fl=(PL.floor||0);var n=1;PL.rooms.forEach(function(r){if((r.fl||0)===fl)n++});return{name:name||("Pièce "+n),pts:[],closed:false,locks:[],ops:[],h:null,fl:fl}}
+function plRoomsOf(fl){return PL.rooms.filter(function(r){return (r.fl||0)===fl})}
 function plR(){return PL.rooms[PL.active]}
 function plXY(x,y){var s=$("pl-svg"),r=s.getBoundingClientRect(),vb=PL.vb;return{x:vb.x+(x-r.left)/r.width*vb.w,y:vb.y+(y-r.top)/r.height*vb.h}}
 function plDist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
@@ -1114,7 +1126,7 @@ function plSharedWall(ri,wi){ // mur wi de la pièce ri partagé (même partiell
   var A=PL.rooms[ri];if(!A||!A.closed)return null;var sa=plSegsOf(A)[wi];if(!sa)return null;
   var A0=A.pts[sa[0]],A1=A.pts[sa[1]],la=plDist(A0,A1);if(la<0.01)return null;
   var ux=(A1.x-A0.x)/la,uy=(A1.y-A0.y)/la;
-  for(var j=0;j<PL.rooms.length;j++){if(j===ri)continue;var B=PL.rooms[j];if(!B||!B.closed)continue;
+  for(var j=0;j<PL.rooms.length;j++){if(j===ri)continue;var B=PL.rooms[j];if(!B||!B.closed)continue;if((B.fl||0)!==(A.fl||0))continue; // jumeaux : même étage uniquement
     var sb=plSegsOf(B);for(var k=0;k<sb.length;k++){
       var B0=B.pts[sb[k][0]],B1=B.pts[sb[k][1]],lb=plDist(B0,B1);if(lb<0.01)continue;
       var vx=(B1.x-B0.x)/lb,vy=(B1.y-B0.y)/lb,dot=ux*vx+uy*vy;
@@ -1182,6 +1194,7 @@ function plSetObjCat(c){PL.objCat=c;plObjBarHi()}
 function plObjAt(p){ // objet sous le doigt (rectangle pivete)
   var i,o,dx,dy,co,si,pad=plRad(10);
   for(i=PL.objs.length-1;i>=0;i--){o=PL.objs[i];
+    if((o.fl||0)!==(PL.floor||0))continue; // objets de l'étage courant uniquement
     dx=p.x-o.x;dy=p.y-o.y;co=Math.cos(-(o.rot||0)*Math.PI/180);si=Math.sin(-(o.rot||0)*Math.PI/180);
     var lx=dx*co-dy*si,ly=dx*si+dy*co;
     if(Math.abs(lx)<=o.w/2/PL.scale+pad&&Math.abs(ly)<=o.h/2/PL.scale+pad)return i}
@@ -1350,22 +1363,24 @@ function plObjMeta(){ // Map objet -> {num (doublons), letter (annotations A, B,
   });
   return om}
 function plObjListRefresh(){var el=$("pl-objlist");if(!el)return;
-  if(!PL.objs.length){el.innerHTML="";return}
-  el.innerHTML="<div style='font-weight:600;margin-bottom:4px'>📦 Objets du plan</div>"+plObjTableHTML(PL.objs)}
+  var objsF=PL.objs.filter(function(o){return (o.fl||0)===(PL.floor||0)});
+  if(!objsF.length){el.innerHTML="";return}
+  el.innerHTML="<div style='font-weight:600;margin-bottom:4px'>📦 Objets de "+plEsc((PL.floors[PL.floor||0]||{}).name||"l'étage")+"</div>"+plObjTableHTML(objsF)}
 function plSyncAllTwins(){ // resynchronise toutes les jumelles (après déplacement de pièce ou cotation)
   PL.rooms.forEach(function(Rm){Rm.ops=(Rm.ops||[]).filter(function(o){return !o.twid})});
   PL.rooms.forEach(function(Rm,ri){(Rm.ops||[]).forEach(function(op){if(op.id)plSyncTwin(ri,op,false)})});
 }
 function plPtSegDist(p,a,b){var dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy;if(!l2)return plDist(p,a);var t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l2));return plDist(p,{x:a.x+t*dx,y:a.y+t*dy})}
-function plVertSnap(p,exR,exI){ // magnétisme sur tous les sommets du plan
+function plVertSnap(p,exR,exI){ // magnétisme sur les sommets de l'étage courant + étage en transparence
   var best=null,bd=plRad(14);
-  PL.rooms.forEach(function(Rm,ri){Rm.pts.forEach(function(q,idx){
+  PL.rooms.forEach(function(Rm,ri){var fl=(Rm.fl||0);if(fl!==(PL.floor||0)&&fl!==PL.ghost)return;
+    Rm.pts.forEach(function(q,idx){
     if(ri===exR&&idx===exI)return;
     var d=plDist(p,q);if(d<bd){bd=d;best={x:q.x,y:q.y,ri:ri,idx:idx}}})});
   return best;
 }
 function plPush(){ // historique pour l'annulation
-  PL.history.push({rooms:JSON.parse(JSON.stringify(PL.rooms)),objs:JSON.parse(JSON.stringify(PL.objs)),lines:JSON.parse(JSON.stringify(PL.lines||[])),active:PL.active,scale:PL.scale,pen:PL.pen});
+  PL.history.push({rooms:JSON.parse(JSON.stringify(PL.rooms)),objs:JSON.parse(JSON.stringify(PL.objs)),lines:JSON.parse(JSON.stringify(PL.lines||[])),floors:JSON.parse(JSON.stringify(PL.floors||[{name:"Étage 0"}])),active:PL.active,scale:PL.scale,pen:PL.pen,floor:PL.floor||0});
   if(PL.history.length>60)PL.history.shift();
 }
 function plInside(Rm,p){var i,j,c=false,n=Rm.pts.length;if(!Rm.closed||n<3)return true;
@@ -1392,6 +1407,13 @@ function plRender(){
   for(i=Math.floor(vb.x/step)*step;i<=vb.x+vb.w;i+=step)h+="<line x1='"+i+"' y1='"+vb.y+"' x2='"+i+"' y2='"+(vb.y+vb.h)+"' stroke='#e3ecf0'/>";
   for(i=Math.floor(vb.y/step)*step;i<=vb.y+vb.h;i+=step)h+="<line x1='"+vb.x+"' y1='"+i+"' x2='"+(vb.x+vb.w)+"' y2='"+i+"' stroke='#e3ecf0'/>";
   var anyPts=false;
+  if(PL.ghost!=null&&PL.floors[PL.ghost]){ // étage voisin en transparence : murs en pointillé fin, sans cotes
+    PL.rooms.forEach(function(Rm){if((Rm.fl||0)!==PL.ghost||Rm.pts.length<2)return;
+      var dg="M"+Rm.pts[0].x+" "+Rm.pts[0].y;for(var k=1;k<Rm.pts.length;k++)dg+="L"+Rm.pts[k].x+" "+Rm.pts[k].y;if(Rm.closed&&Rm.pts.length>2)dg+="Z";
+      h+="<path d='"+dg+"' fill='none' stroke='#9fb4c0' stroke-width='1.3' stroke-dasharray='5 4' opacity='.7'/>";
+    });
+    h+="<text x='"+(vb.x+8)+"' y='"+(vb.y+16)+"' font-size='9' fill='#7f97a3' font-style='italic'>"+plEsc(PL.floors[PL.ghost].name)+" (transparence)</text>";
+  }
   var bandG=(PL.scale>0&&PL.wt>0)?Math.min(60,Math.max(1.5,PL.wt/PL.scale)):0;
   PL.rooms.map(function(r2,idx2){return idx2}).sort(function(x,y){return((x===PL.active)-(y===PL.active))||(x-y)}).forEach(function(ri){var Rm=PL.rooms[ri]; // 1) murs : axe du mur, épaisseur centrée ; pièce active dessinée en dernier
     var act=ri===PL.active||PL.printAll,m=Rm.pts.length,segs=[];
@@ -1523,6 +1545,7 @@ function plRender(){
   if(PL.solo){obb=plBBox(PL.rooms.filter(function(r){return r.closed&&r.pts.length>2}))}
   PL._om=plObjMeta();
   PL.objs.forEach(function(o,oi){
+    if((o.fl||0)!==(PL.floor||0))return; // objets de l'étage courant uniquement
     var mg=(PL.scale>0?PL.margin/PL.scale:8);if(obb&&(o.x<obb.x0-mg||o.x>obb.x1+mg||o.y<obb.y0-mg||o.y>obb.y1+mg))return; // page pièce : objets de la zone + marge extérieure
     h+=plObjSVG(o,oi);
   });
@@ -1544,18 +1567,51 @@ function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;if
 function plToggleOrtho(){PL.ortho=!PL.ortho;plOrthoBtn();plRender()}
 function plOrthoBtn(){$("pl-m-ortho").classList.toggle("on",PL.ortho);$("pl-m-ortho").textContent=PL.ortho?"🧲 90° ON":"🧲 90° OFF"}
 $("pl-m-ortho").addEventListener("click",plToggleOrtho);
-// gestion des pièces
+// gestion des étages et des pièces
+function plRefreshFloors(){var el=$("pl-floorsel");el.innerHTML="";
+  (PL.floors||[{name:"Étage 0"}]).forEach(function(F,fi){var o=document.createElement("option");o.value=fi;
+    o.textContent=F.name+(plRoomsOf(fi).length?"":" (vide)");if(fi===(PL.floor||0))o.selected=true;el.appendChild(o)})}
 function plRefreshRooms(){var sel=$("pl-roomsel");sel.innerHTML="";
-  PL.rooms.forEach(function(Rm,ri){var o=document.createElement("option");o.value=ri;
+  var fl=(PL.floor||0),rs=plRoomsOf(fl);
+  if(!rs.length){var R0=plNewRoom();PL.rooms.push(R0);rs=[R0]} // invariant : chaque étage a au moins une pièce
+  if(PL.active<0||!PL.rooms[PL.active]||(PL.rooms[PL.active].fl||0)!==fl){PL.active=PL.rooms.indexOf(rs[0])}
+  rs.forEach(function(Rm){var ri=PL.rooms.indexOf(Rm);var o=document.createElement("option");o.value=ri;
     o.textContent=Rm.name+(Rm.closed?"":" (ouverte)");if(ri===PL.active)o.selected=true;sel.appendChild(o)})}
+function plSelFloor(){var v=parseInt($("pl-floorsel").value);if(isNaN(v))return;
+  PL.floor=v;PL.pen=-1;PL.penL=null;PL.hoverL=null;PL.sel=-1;PL.drag=-1;PL.opSel=-1;PL.lineSel=-1;PL.objSel=-1;
+  $("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";
+  plSetGhost(true);plRefreshRooms();plRefreshFloors();plFit()}
+function plAddFloor(){plPush();PL.floors.push({name:"Étage "+PL.floors.length});PL.floor=PL.floors.length-1;
+  var R=plNewRoom();PL.rooms.push(R);PL.active=PL.rooms.length-1;PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.lineSel=-1;
+  $("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plSetGhost(true);plRefreshFloors();plRefreshRooms();plFit()}
+function plRenFloor(){var v=PL.floor||0;if(!PL.floors[v])return;var n=prompt("Nom de l'étage :",PL.floors[v].name);
+  if(n){PL.floors[v].name=n;plRefreshFloors();plRender()}}
+function plDelFloor(){
+  if(PL.floors.length<=1){alert("Impossible de supprimer le dernier étage.");return}
+  var fl=PL.floor||0,nb=plRoomsOf(fl).length;
+  if(nb){alert("Cet étage contient encore "+nb+" pièce(s). Supprimez-les d'abord.");return}
+  if(!confirm("Supprimer « "+PL.floors[fl].name+" » ?"))return;
+  plPush();PL.floors.splice(fl,1);
+  PL.rooms.forEach(function(r){if((r.fl||0)>fl)r.fl=(r.fl||0)-1}); // réindexation des pièces
+  PL.objs.forEach(function(o){if((o.fl||0)>fl)o.fl=(o.fl||0)-1});
+  PL.floor=Math.max(0,fl-1);PL.ghost=null;$("pl-ghost").value="0";
+  plRefreshFloors();plRefreshRooms();plFit()}
+function plSetGhost(silent){var v=parseInt($("pl-ghost").value)||0;var t=(PL.floor||0)+v;
+  PL.ghost=(v&&t>=0&&t<PL.floors.length)?t:null;
+  if(!silent){$("pl-ghost").value=PL.ghost!=null?String(v):"0"}plRender()}
 function plSelRoom(){var v=parseInt($("pl-roomsel").value);if(!isNaN(v)){PL.active=v;PL.pen=-1;PL.sel=-1;PL.drag=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}}
 $("pl-roomsel").addEventListener("change",plSelRoom);
+$("pl-floorsel").addEventListener("change",plSelFloor);
+$("pl-ghost").addEventListener("change",function(){plSetGhost(false)});
 function plAddRoom(){plPush();PL.rooms.push(plNewRoom());PL.active=PL.rooms.length-1;PL.pen=-1;PL.sel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRefreshRooms();plRender()}
 function plRenRoom(){var v=prompt("Nom de la pièce :",plR().name);if(v){plR().name=v;plRefreshRooms();plRender()}}
 function plDelRoom(){
   if(PL.rooms.length<=1){plClear();plRefreshRooms();return}
   if(!confirm("Supprimer la pièce « "+plR().name+" » ?"))return;
-  plPush();PL.rooms.splice(PL.active,1);PL.active=0;PL.pen=-1;PL.sel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRefreshRooms();plRender();
+  plPush();PL.rooms.splice(PL.active,1);
+  var rs=plRoomsOf(PL.floor||0);
+  if(rs.length){PL.active=PL.rooms.indexOf(rs[0])}else{var R=plNewRoom();PL.rooms.push(R);PL.active=PL.rooms.length-1}
+  PL.pen=-1;PL.sel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRefreshRooms();plRender();
 }
 // zoom / déplacement
 function plZoomAt(cx,cy,f){var s=$("pl-svg"),r=s.getBoundingClientRect(),vb=PL.vb;
@@ -1564,7 +1620,8 @@ function plZoomAt(cx,cy,f){var s=$("pl-svg"),r=s.getBoundingClientRect(),vb=PL.v
   PL.vb={x:wx-(cx-r.left)/r.width*nw,y:wy-(cy-r.top)/r.height*nh,w:nw,h:nh};plRender()}
 function plZoom(f){var r=$("pl-svg").getBoundingClientRect();plZoomAt(r.left+r.width/2,r.top+r.height/2,f)}
 function plFit(){
-  var all=[];PL.rooms.forEach(function(Rm){Rm.pts.forEach(function(p){all.push(p)})});
+  var fl=(PL.floor||0),all=[];
+  PL.rooms.forEach(function(Rm){var f=(Rm.fl||0);if(f!==fl&&f!==PL.ghost)return;Rm.pts.forEach(function(p){all.push(p)})});
   if(!all.length){PL.vb={x:0,y:0,w:400,h:300};plRender();return}
   var xs=all.map(function(p){return p.x}),ys=all.map(function(p){return p.y});
   var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys);
@@ -1660,7 +1717,7 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     plPush();
     var cc=PL_OBJS[PL.objType]||PL_OBJS.boiler;
     if(PL.objType==="rad")cc={n:cc.n,w:cc.w,h:RAD_TYPES["22"].d};
-    var nw2={t:PL.objType,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,w:cc.w,h:cc.h,rot:0};
+    var nw2={t:PL.objType,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,w:cc.w,h:cc.h,rot:0,fl:(PL.floor||0)};
     if(PL.objType==="pv"){nw2.ori="p";nw2.nx=1;nw2.ny=1;nw2.tilt=35;nw2.w=1.15;nw2.h=1.78*Math.cos(35*Math.PI/180)}
     if(PL.objType==="velux"){nw2.tilt=35;nw2.hs=0.98;nw2.w=0.78;nw2.h=0.98*Math.cos(35*Math.PI/180)}
     if(PL.objType==="chim"){nw2.tilt=35;nw2.hs=0.6;nw2.w=0.6;nw2.h=0.6*Math.cos(35*Math.PI/180)}
@@ -1730,7 +1787,7 @@ $("pl-svg").addEventListener("pointermove",function(e){
     var delta={x:p.x-PL.roomDrag.start.x,y:p.y-PL.roomDrag.start.y};
     var fix=null,bestD=plRad(16);
     PL.roomDrag.orig.forEach(function(q,idx){
-      PL.rooms.forEach(function(Rm,ri){if(ri===PL.active)return;
+      PL.rooms.forEach(function(Rm,ri){if(ri===PL.active)return;var flq=(Rm.fl||0);if(flq!==(PL.floor||0)&&flq!==PL.ghost)return; // aimant : étage courant + transparence
         Rm.pts.forEach(function(w){
           var need={x:w.x-q.x,y:w.y-q.y};
           var dd=Math.hypot(need.x-delta.x,need.y-delta.y);
@@ -1918,7 +1975,7 @@ function plApplyLen(){
 }
 function plUndo(){ // annule la dernière action
   var h=PL.history.pop();
-  if(h){PL.rooms=h.rooms;if(h.objs)PL.objs=h.objs;if(h.lines)PL.lines=h.lines;PL.active=h.active;PL.scale=h.scale;PL.pen=h.pen}
+  if(h){PL.rooms=h.rooms;if(h.objs)PL.objs=h.objs;if(h.lines)PL.lines=h.lines;if(h.floors)PL.floors=h.floors;PL.active=h.active;PL.scale=h.scale;PL.pen=h.pen;if(typeof h.floor==="number"){PL.floor=Math.min(h.floor,PL.floors.length-1)}}
   else{var R=plR();if(R.closed)R.closed=false;else R.pts.pop()}
   PL.opSel=-1;$("pl-opbox").style.display="none";
   PL.sel=-1;PL.drag=-1;PL.snapped=false;PL.lineSel=-1;PL.penL=null;PL.hoverL=null;$("pl-lenbox").style.display="none";plRefreshRooms();plRender();
@@ -1942,12 +1999,13 @@ function plDelWall(idx){ // supprime le mur de la pièce active
 }
 function plClose(){var R=plR();if(R.pts.length>=3){plPush();R.closed=true;PL.pen=-1;PL.hover=null;plHspShow();plRender()}}
 function plClear(){plPush();var R=plR();R.pts=[];R.closed=false;R.locks=[];R.ops=[];PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.hover=null;PL.lines=[];PL.lineSel=-1;PL.penL=null;PL.hoverL=null;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}
-function plData(){return{name:$("pl-nom").value,rooms:PL.rooms,objs:PL.objs,lines:PL.lines,scale:PL.scale,active:PL.active,wt:PL.wt,margin:PL.margin}}
+function plData(){return{name:$("pl-nom").value,rooms:PL.rooms,objs:PL.objs,lines:PL.lines,scale:PL.scale,active:PL.active,wt:PL.wt,margin:PL.margin,floors:PL.floors,floor:PL.floor}}
 function applyPlanData(d){
   $("pl-nom").value=d.name||"";
   if(d.rooms){PL.rooms=d.rooms}
   else PL.rooms=[{name:"Pièce 1",pts:d.pts||[],closed:!!d.closed,locks:d.locks||[]}]; // anciens plans mono-pièce
-  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null}});PL.objSel=-1;
+  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0}});PL.objSel=-1;
+  PL.floors=(d.floors&&d.floors.length)?d.floors:[{name:"Étage 0"}];PL.floor=Math.max(0,Math.min(typeof d.floor==="number"?d.floor:0,PL.floors.length-1));PL.ghost=null;$("pl-ghost").value="0";$("pl-floorsel")&&plRefreshFloors();
   PL.lines=(d.lines||[]).filter(function(l){return l&&l.a&&l.b&&isFinite(l.a.x)&&isFinite(l.b.x)}).map(function(l){return{a:{x:l.a.x,y:l.a.y},b:{x:l.b.x,y:l.b.y},dash:l.dash?1:0}});PL.lineSel=-1;PL.penL=null;PL.hoverL=null;
   PL.wt=d.wt||0.2;$("pl-wt").value=Math.round(PL.wt*100);PL.margin=(typeof d.margin==="number")?d.margin:0.5;$("pl-margin").value=Math.round(PL.margin*100);
   PL.active=Math.min(d.active||0,PL.rooms.length-1);
@@ -2030,21 +2088,29 @@ function plCommonStd(rooms){ // même échelle 1:N pour toutes les pages par pi�
 }
 function plPrint(){
   var nom=($("pl-nom").value||"Plan").trim();
-  var closed=[];PL.rooms.forEach(function(R){if(R.closed&&R.pts.length>=3)closed.push(R)});
-  var rows="";
-  closed.forEach(function(R){var a=plRoomArea(R);
-    rows+="<tr><td>"+plEsc(R.name)+"</td><td>"+fmt(a,2)+" m²</td><td>"+(R.h?fmt(R.h,2)+" m":"-")+"</td><td>"+(a&&R.h?fmt(a*R.h,2)+" m³":"-")+"</td></tr>";
+  var closedAll=[];PL.rooms.forEach(function(R){if(R.closed&&R.pts.length>=3)closedAll.push(R)});
+  var html="";
+  PL.floors.forEach(function(F,fi){ // une page de vue d'ensemble par étage
+    var closed=closedAll.filter(function(R){return (R.fl||0)===fi});
+    var objsF=PL.objs.filter(function(o){return (o.fl||0)===fi});
+    if(!closed.length&&!objsF.length)return;
+    var rows="";
+    closed.forEach(function(R){var a=plRoomArea(R);
+      rows+="<tr><td>"+plEsc(R.name)+"</td><td>"+fmt(a,2)+" m²</td><td>"+(R.h?fmt(R.h,2)+" m":"-")+"</td><td>"+(a&&R.h?fmt(a*R.h,2)+" m³":"-")+"</td></tr>";
+    });
+    html+='<div class="pg"><div class="phead">'+LOGO_INLINE+'<h1>'+plEsc(nom)+'</h1></div><p class="pinfo"><b>'+plEsc(F.name)+'</b></p>';
+    if(rows)html+='<table><tr><th>Pièce</th><th>Surface</th><th>HsP</th><th>Volume</th></tr>'+rows+'</table>';
+    var roomsF=PL.rooms.filter(function(R){return (R.fl||0)===fi});
+    var gen=plStdVB(plBBox(closed.length?closed:roomsF));
+    html+='<div class="psvg">'+(gen?plSnapShot(closed.length?closed:roomsF,fi,true,gen.vb,gen.N):plSnapShot(roomsF,fi,true,null))+'</div></div>';
   });
-  var html='<div class="pg"><div class="phead">'+LOGO_INLINE+'<h1>'+plEsc(nom)+'</h1></div>';
-  if(rows)html+='<table><tr><th>Pièce</th><th>Surface</th><th>HsP</th><th>Volume</th></tr>'+rows+'</table>';
-  var gen=plStdVB(plBBox(closed.length?closed:PL.rooms));
-  html+='<div class="psvg">'+(gen?plSnapShot(closed.length?closed:PL.rooms,PL.active,true,gen.vb,gen.N):plSnapShot(PL.rooms,PL.active,true,null))+'</div></div>';
-  var com=plCommonStd(closed);
-  closed.forEach(function(R){var a=plRoomArea(R),snap;
+  if(!html)html='<div class="pg"><div class="phead">'+LOGO_INLINE+'<h1>'+plEsc(nom)+'</h1></div></div>';
+  var com=plCommonStd(closedAll);
+  closedAll.forEach(function(R){var a=plRoomArea(R),snap;
     if(com){var bb=plBBox([R]),h=Math.max((bb.y1-bb.y0)*1.3,0.55*com.w);
       snap=plSnapShot([R],0,false,{x:(bb.x0+bb.x1)/2-com.w/2,y:(bb.y0+bb.y1)/2-h/2,w:com.w,h:h},com.N)}
     else snap=plSnapShot([R],0,false,null);
-    var mg2=(PL.scale>0?PL.margin/PL.scale:8),bbR=plBBox([R]),objsR=PL.objs.filter(function(o){return !(bbR&&(o.x<bbR.x0-mg2||o.x>bbR.x1+mg2||o.y<bbR.y0-mg2||o.y>bbR.y1+mg2))});
+    var mg2=(PL.scale>0?PL.margin/PL.scale:8),bbR=plBBox([R]),objsR=PL.objs.filter(function(o){return (o.fl||0)===(R.fl||0)&&!(bbR&&(o.x<bbR.x0-mg2||o.x>bbR.x1+mg2||o.y<bbR.y0-mg2||o.y>bbR.y1+mg2))});
     html+='<div class="pg"><div class="phead">'+LOGO_INLINE+'<h2>'+plEsc(R.name)+'</h2></div>'
       +'<p class="pinfo">Surface : <b>'+fmt(a,2)+' m²</b> · HsP : <b>'+(R.h?fmt(R.h,2)+" m":"non saisie")+'</b> · Volume : <b>'+((a&&R.h)?fmt(a*R.h,2)+" m³":"-")+'</b> · Périmètre murs : <b>'+fmt(plRoomPer(R),2)+' m</b></p>'
       +'<div class="psvg">'+snap+'</div>'+(objsR.length?'<div style="margin-top:8px">'+plObjTableHTML(objsR)+'</div>':'')
@@ -2055,7 +2121,7 @@ function plPrint(){
   setTimeout(function(){document.body.classList.remove("pc-plan");if(d.parentNode)d.parentNode.removeChild(d)},800);
 }
 PL.rooms.push(plNewRoom());
-plMode("draw");plRefreshRooms();loadPlList();plLineBtnHi();
+plMode("draw");plRefreshFloors();plRefreshRooms();loadPlList();plLineBtnHi();
 // --- PDF de la fiche boiler (générateur minimal, sans dépendance) ---
 function pdfEsc(s){return s.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)")}
 function pdfLatin1(s){var o="";for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);o+=String.fromCharCode(c>255?63:c)}return o}
