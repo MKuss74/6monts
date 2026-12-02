@@ -21,7 +21,8 @@ header .sub{font-size:.75rem;opacity:.85}
 nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:#fff;border-bottom:1px solid #d8e0e2}
 nav button{flex:0 0 auto;border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:20px;padding:8px 14px;font-size:.85rem;font-weight:600;cursor:pointer}
 nav button.active{background:var(--accent);color:#fff}
-section{display:none;padding:14px 12px;max-width:760px;margin:0 auto}
+section{display:none;padding:14px 12px;max-width:1040px;margin:0 auto}
+#s-pl{max-width:min(97vw,1750px)}
 section.active{display:block}
 .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .card h2{margin:0 0 10px;font-size:1rem;color:var(--accent)}
@@ -669,7 +670,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v30.2 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v30.3 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
