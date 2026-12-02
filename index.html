@@ -567,6 +567,9 @@ del{opacity:.55}
       <div><button class="pl-mode" id="pl-ob-water" style="width:100%" onclick="plSetObj('water')">💧 Compteur eau</button></div>
       <div><button class="pl-mode" id="pl-ob-inv" style="width:100%" onclick="plSetObj('inv')">🔆 Onduleur PV</button></div>
       <div><button class="pl-mode" id="pl-ob-batt" style="width:100%" onclick="plSetObj('batt')">🔋 Batterie PV</button></div>
+      <div><button class="pl-mode" id="pl-ob-pv" style="width:100%" onclick="plSetObj('pv')">🔆 Champ PV</button></div>
+      <div><button class="pl-mode" id="pl-ob-velux" style="width:100%" onclick="plSetObj('velux')">🪟 Vélux</button></div>
+      <div><button class="pl-mode" id="pl-ob-chim" style="width:100%" onclick="plSetObj('chim')">🧱 Cheminée</button></div>
     </div>
     </div>
     <div class="row3 noprint" style="margin-top:10px;grid-template-columns:1fr 1fr 1fr">
@@ -605,6 +608,10 @@ del{opacity:.55}
       <div id="pl-obj-h-w"><label>Largeur (cm)</label><input type="text" id="pl-obj-h" inputmode="decimal"></div>
       <div id="pl-rad-t-w" style="display:none"><label>Type radiateur</label><select id="pl-radtype"><option value="11">T11 (6 cm)</option><option value="20">T20 (10 cm)</option><option value="21">T21 (7 cm)</option><option value="22" selected>T22 (10 cm)</option><option value="30">T30 (15 cm)</option><option value="33">T33 (15 cm)</option></select></div>
       <div id="pl-rad-h-w" style="display:none"><label>Hauteur (cm)</label><input type="text" id="pl-radh" inputmode="decimal"></div>
+      <div id="pl-pv-w" style="display:none"><label>Format PV</label><select id="pl-pv-ori"><option value="p">Portrait (115 × 178)</option><option value="l">Paysage (178 × 115)</option></select></div>
+      <div id="pl-pv-nx-w" style="display:none"><label>Nb en largeur (X)</label><input type="number" id="pl-pv-nx" min="1" max="50" inputmode="numeric"></div>
+      <div id="pl-pv-ny-w" style="display:none"><label>Nb de rangées (Y)</label><input type="number" id="pl-pv-ny" min="1" max="50" inputmode="numeric"></div>
+      <div id="pl-tilt-w" style="display:none"><label>Inclinaison toiture (°)</label><input type="text" id="pl-obj-tilt" inputmode="decimal"></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plObjRot()">↻ Pivoter 90°</button></div>
       <div><label>État</label><div style="display:flex;align-items:center;gap:6px;padding-top:4px"><input type="checkbox" id="pl-obj-nw" style="width:auto;margin:0"><span style="font-size:.85rem">À installer</span></div></div>
       <div><label>Orientation (degrés)</label><input type="text" id="pl-obj-rot" inputmode="decimal"></div>
@@ -653,7 +660,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",1.7],["Non isolé (brique pleine/cavage)",1.9],["Bloc creux non isolé",1.4],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v28.1 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v29 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1104,9 +1111,12 @@ var PL_OBJS={ // dimensions standards en metres (modifiables par objet)
   drain:{n:"Point de décharge",w:0.2,h:0.2},
   water:{n:"Compteur d'eau",w:0.2,h:0.2},
   inv:{n:"Onduleur photovoltaïque",w:0.5,h:0.25},
-  batt:{n:"Batterie photovoltaïque",w:0.6,h:0.22}
+  batt:{n:"Batterie photovoltaïque",w:0.6,h:0.22},
+  pv:{n:"Champ photovoltaïque",w:1.15,h:1.46},
+  velux:{n:"Vélux",w:0.78,h:0.8},
+  chim:{n:"Cheminée",w:0.6,h:0.6}
 };
-var OBJ_CAT={boiler:"chaud",tank:"chaud",rad:"chaud",pacout:"chaud",pacin:"chaud",clim:"chaud",elec:"elec",drain:"elec",water:"elec",inv:"elec",batt:"elec",stair:"div",ann:"div",north:"div"};
+var OBJ_CAT={boiler:"chaud",tank:"chaud",rad:"chaud",pacout:"chaud",pacin:"chaud",clim:"chaud",elec:"elec",drain:"elec",water:"elec",inv:"elec",batt:"elec",pv:"toit",velux:"toit",chim:"toit",stair:"div",ann:"div",north:"div"};
 function plSetObj(t){PL.objType=t;PL.objSel=-1;$("pl-objedit").style.display="none";plObjBarHi();plRender()}
 function plObjBarHi(){PL.objCat=PL.objCat||"chaud";
   Object.keys(PL_OBJS).forEach(function(k){var b=$("pl-ob-"+k);if(b){b.parentNode.style.display=(OBJ_CAT[k]===PL.objCat)?"block":"none";b.classList.toggle("on",k===PL.objType&&PL.mode==="obj")}});
@@ -1183,6 +1193,21 @@ function plObjSVG(o,oi){ // dessin centré sur (0,0), en unites du plan
     h+="<line x1='"+(x0+wu*0.18)+"' y1='0' x2='"+(x0+wu*0.44)+"' y2='0' stroke='"+col+"' stroke-width='1.4'/>";
     h+="<line x1='"+(x0+wu*0.31)+"' y1='"+(-hu*0.14)+"' x2='"+(x0+wu*0.31)+"' y2='"+(hu*0.14)+"' stroke='"+col+"' stroke-width='1.4'/>";
     h+="<line x1='"+(x0+wu*0.56)+"' y1='0' x2='"+(x0+wu*0.82)+"' y2='0' stroke='"+col+"' stroke-width='1.4'/>";
+  }else if(o.t==="pv"){ // champ PV : grille de panneaux + diagonales (limitees)
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    var cw2=wu/o.nx,ch2=hu/o.ny,ix2,iy2;
+    for(ix2=1;ix2<o.nx;ix2++)h+="<line x1='"+(x0+cw2*ix2)+"' y1='"+y0+"' x2='"+(x0+cw2*ix2)+"' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='.9'/>";
+    for(iy2=1;iy2<o.ny;iy2++)h+="<line x1='"+x0+"' y1='"+(y0+ch2*iy2)+"' x2='"+(x0+wu)+"' y2='"+(y0+ch2*iy2)+"' stroke='"+col+"' stroke-width='.9'/>";
+    if(o.nx*o.ny<=40)for(iy2=0;iy2<o.ny;iy2++)for(ix2=0;ix2<o.nx;ix2++)h+="<line x1='"+(x0+cw2*ix2)+"' y1='"+(y0+ch2*iy2)+"' x2='"+(x0+cw2*(ix2+1))+"' y2='"+(y0+ch2*(iy2+1))+"' stroke='"+col+"' stroke-width='.7'/>";
+  }else if(o.t==="velux"){ // velux : rectangle + cadre interieur
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<rect x='"+(x0+wu*0.14)+"' y='"+(y0+hu*0.14)+"' width='"+(wu*0.72)+"' height='"+(hu*0.72)+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+    h+="<line x1='"+(x0+wu*0.14)+"' y1='"+(y0+hu*0.14)+"' x2='"+(x0+wu*0.86)+"' y2='"+(y0+hu*0.86)+"' stroke='"+col+"' stroke-width='.7'/>";
+    h+="<line x1='"+(x0+wu*0.86)+"' y1='"+(y0+hu*0.14)+"' x2='"+(x0+wu*0.14)+"' y2='"+(y0+hu*0.86)+"' stroke='"+col+"' stroke-width='.7'/>";
+  }else if(o.t==="chim"){ // cheminée : rectangle + croix
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<line x1='"+x0+"' y1='"+y0+"' x2='"+(x0+wu)+"' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='1'/>";
+    h+="<line x1='"+(x0+wu)+"' y1='"+y0+"' x2='"+x0+"' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='1'/>";
   }else{ // chaudière (defaut) : corps + bruleur
     h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
     h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)*0.22+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
@@ -1203,10 +1228,16 @@ function plObjShowEdit(){var o=PL.objs[PL.objSel];
   $("pl-obj-rem").value=o.rem||"";
   $("pl-obj-rot").value=Math.round(o.rot||0);
   $("pl-obj-nw").checked=!!o.nw;
-  var isRad=o.t==="rad";
-  $("pl-obj-h-w").style.display=isRad?"none":"block";
+  var isRad=o.t==="rad",isPv=o.t==="pv",isTilt=(o.t==="pv"||o.t==="velux"||o.t==="chim");
+  $("pl-obj-h-w").style.display=(isRad||isPv)?"none":"block";
+  if(isPv)$("pl-obj-w").parentNode.style.display="none";else $("pl-obj-w").parentNode.style.display="block";
   $("pl-rad-t-w").style.display=isRad?"block":"none";
   $("pl-rad-h-w").style.display=isRad?"block":"none";
+  $("pl-tilt-w").style.display=isTilt?"block":"none";
+  $("pl-obj-tilt").value=(o.tilt!=null)?o.tilt:(o.t==="chim"?"0":"35");
+  ["pl-pv-w","pl-pv-nx-w","pl-pv-ny-w"].forEach(function(id){$(id).style.display=isPv?"block":"none"});
+  if(isPv){$("pl-pv-ori").value=o.ori||"p";$("pl-pv-nx").value=o.nx||1;$("pl-pv-ny").value=o.ny||1}
+  if(o.t==="velux"||o.t==="chim")$("pl-obj-h").value=Math.round((o.hs||o.h)*100);
   if(isRad){$("pl-radtype").value=o.rt||"22";$("pl-radh").value=o.hh?Math.round(o.hh*100):""}
   $("pl-objedit").style.display="grid"}
 function plObjApply(){var o=PL.objs[PL.objSel];if(!o)return;plPush();
@@ -1223,6 +1254,20 @@ function plObjApply(){var o=PL.objs[PL.objSel];if(!o)return;plPush();
     var hh2=parseFloat($("pl-radh").value);
     o.hh=(!isNaN(hh2)&&hh2>5&&hh2<3000)?hh2/100:null;
   }
+  if(o.t==="pv"){ // champ PV : panneau 115x178, o.h = rangées x (h pente) x cos(inclinaison)
+    o.ori=$("pl-pv-ori").value==="l"?"l":"p";
+    o.nx=Math.max(1,Math.min(50,parseInt($("pl-pv-nx").value)||1));
+    o.ny=Math.max(1,Math.min(50,parseInt($("pl-pv-ny").value)||1));
+    var tl=parseFloat($("pl-obj-tilt").value);o.tilt=(!isNaN(tl)&&tl>=0&&tl<89)?tl:35;
+    var pw2=(o.ori==="p")?1.15:1.78,ph2=(o.ori==="p")?1.78:1.15;
+    o.w=o.nx*pw2;o.h=o.ny*ph2*Math.cos(o.tilt*Math.PI/180);
+  }
+  if(o.t==="velux"||o.t==="chim"){ // largeur saisie = dimension dans la pente -> aplatie par cos(inclinaison)
+    var tl2=parseFloat($("pl-obj-tilt").value);o.tilt=(!isNaN(tl2)&&tl2>=0&&tl2<90)?tl2:0;
+    if(!isNaN(h)&&h>5&&h<1000)o.hs=h/100;
+    if(!o.hs)o.hs=o.h;
+    o.h=o.hs*Math.cos(o.tilt*Math.PI/180);
+  }
   plObjShowEdit();plRender()}
 function plObjRot(){var o=PL.objs[PL.objSel];if(!o)return;plPush();o.rot=((o.rot||0)+90)%360;plRender()}
 function plObjDel(){if(PL.objSel<0||!PL.objs[PL.objSel])return;plPush();PL.objs.splice(PL.objSel,1);PL.objSel=-1;$("pl-objedit").style.display="none";plRender()}
@@ -1232,7 +1277,7 @@ function plObjTableHTML(objs){var r="";
     if(o.t==="ann"&&m.letter)n="Annotation "+m.letter;
     if(o.t==="rad")n="Radiateur T"+(o.rt||"22");
     var pp=plRadPower(o);
-    var dim=(o.t==="rad")?(Math.round(o.w*100)+(o.hh?(" h "+Math.round(o.hh*100)):"")+" cm"):(Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm"); // radiateur : longueur h hauteur
+    var dim=(o.t==="rad")?(Math.round(o.w*100)+(o.hh?(" h "+Math.round(o.hh*100)):"")+" cm"):((o.t==="pv")?(o.nx+"×"+o.ny+" panneaux"+(o.tilt?" · "+o.tilt+"°":"")+" · à plat "+Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm"):((o.t==="velux"||o.t==="chim")?(Math.round(o.w*100)+" × "+Math.round((o.hs||o.h)*100)+" cm"+(o.tilt?" · "+o.tilt+"°":"")):(Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm")));
     r+="<tr><td>"+(m.num||"-")+"</td><td>"+plEsc(n)+"</td><td>"+dim+"</td><td>"+(pp?fmt(pp.p50,0)+" W · "+fmt(pp.p20,0)+" W":"-")+"</td><td>"+(o.nw?"<span style='color:#1e9e50;font-weight:600'>À installer</span>":"En place")+"</td><td>"+plEsc(o.rem||"")+"</td></tr>"});
   return "<table><tr><th>N°</th><th>Objet</th><th>Dimensions</th><th>Puissance 75/65 · 45/35</th><th>État</th><th>Remarque</th></tr>"+r+"</table>"}
 function plObjMeta(){ // Map objet -> {num (doublons), letter (annotations A, B, C…)}
@@ -1528,7 +1573,11 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     plPush();
     var cc=PL_OBJS[PL.objType]||PL_OBJS.boiler;
     if(PL.objType==="rad")cc={n:cc.n,w:cc.w,h:RAD_TYPES["22"].d};
-    PL.objs.push({t:PL.objType,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,w:cc.w,h:cc.h,rot:0});
+    var nw2={t:PL.objType,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,w:cc.w,h:cc.h,rot:0};
+    if(PL.objType==="pv"){nw2.ori="p";nw2.nx=1;nw2.ny=1;nw2.tilt=35;nw2.w=1.15;nw2.h=1.78*Math.cos(35*Math.PI/180)}
+    if(PL.objType==="velux"){nw2.tilt=35;nw2.hs=0.98;nw2.w=0.78;nw2.h=0.98*Math.cos(35*Math.PI/180)}
+    if(PL.objType==="chim"){nw2.tilt=0;nw2.hs=0.6;nw2.w=0.6;nw2.h=0.6}
+    PL.objs.push(nw2);
     PL.objSel=PL.objs.length-1;plObjShowEdit();plRender();return;
   }
   if(PL.mode==="room"){ // 🧩 : glisser la pièce entière où qu'on la tienne (magnétisme sur les coins des autres pièces)
