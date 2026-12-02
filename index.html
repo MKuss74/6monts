@@ -660,7 +660,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",1.7],["Non isolé (brique pleine/cavage)",1.9],["Bloc creux non isolé",1.4],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v29.1 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v29.2 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1236,7 +1236,7 @@ function plObjShowEdit(){var o=PL.objs[PL.objSel];
   $("pl-rad-t-w").style.display=isRad?"block":"none";
   $("pl-rad-h-w").style.display=isRad?"block":"none";
   $("pl-tilt-w").style.display=isTilt?"block":"none";
-  $("pl-obj-tilt").value=(o.tilt!=null)?o.tilt:(o.t==="chim"?"0":"35");
+  $("pl-obj-tilt").value=(o.tilt!=null)?o.tilt:"35";
   ["pl-pv-w","pl-pv-nx-w","pl-pv-ny-w"].forEach(function(id){$(id).style.display=isPv?"block":"none"});
   if(isPv){$("pl-pv-ori").value=o.ori||"p";$("pl-pv-nx").value=o.nx||1;$("pl-pv-ny").value=o.ny||1}
   if(o.t==="velux"||o.t==="chim")$("pl-obj-h").value=Math.round((o.hs||o.h)*100);
@@ -1578,7 +1578,7 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     var nw2={t:PL.objType,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,w:cc.w,h:cc.h,rot:0};
     if(PL.objType==="pv"){nw2.ori="p";nw2.nx=1;nw2.ny=1;nw2.tilt=35;nw2.w=1.15;nw2.h=1.78*Math.cos(35*Math.PI/180)}
     if(PL.objType==="velux"){nw2.tilt=35;nw2.hs=0.98;nw2.w=0.78;nw2.h=0.98*Math.cos(35*Math.PI/180)}
-    if(PL.objType==="chim"){nw2.tilt=0;nw2.hs=0.6;nw2.w=0.6;nw2.h=0.6}
+    if(PL.objType==="chim"){nw2.tilt=35;nw2.hs=0.6;nw2.w=0.6;nw2.h=0.6*Math.cos(35*Math.PI/180)}
     PL.objs.push(nw2);
     PL.objSel=PL.objs.length-1;plObjShowEdit();plRender();return;
   }
