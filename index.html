@@ -778,7 +778,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v58 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v59 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1630,7 +1630,7 @@ function pl3DLoad(cb){ // charge three.js une seule fois (internet requis au 1er
   document.head.appendChild(s);
 }
 function pl3DData(){ // géométrie PURE (testable sans Three.js) : étage courant, unités = MÈTRES. Murs = boîtes découpées par les ouvertures (même logique que le futur export IFC)
-  var out={boxes:[],slabs:[],objs:[],stairs:[],ok:false};
+  var out={boxes:[],slabs:[],objs:[],stairs:[],glass:[],ok:false}; // glass = vitrages (une entrée par fenêtre, pas doublée sur mur mitoyen)
   if(!(PL.scale>0))return out;
   PL.rooms.forEach(function(R){R._3dholes=null}); // réinitialisé à chaque construction
   // escaliers réels + trous de trémie (l'empreinte de l'escalier découpe la dalle de la pièce qui le contient)
@@ -1657,9 +1657,9 @@ function pl3DData(){ // géométrie PURE (testable sans Three.js) : étage coura
       var L=Math.hypot(bx-ax,by-ay);if(L<0.01)return;
       var th=plWt(R,w)||0.2;
       var ang=Math.atan2(by-ay,bx-ax);
-      var ops=(R.ops||[]).filter(function(o){return o&&o.w===w}).map(function(o){return {a:o.a,l:o.l,al:o.al,hy:o.hy}});
+      var ops=(R.ops||[]).filter(function(o){return o&&o.w===w}).map(function(o){return {a:o.a,l:o.l,al:o.al,hy:o.hy,t:o.t}});
       var sh=plSharedWall(ri,w); // mur mitoyen : fusionner les ouvertures de la pièce voisine (sa version du mur ne doit pas masquer les découpes)
-      if(sh){var Rj=PL.rooms[sh.rj];if(Rj)(Rj.ops||[]).forEach(function(o){if(o&&o.w===sh.wj)ops.push({a:(sh.eps>0)?(o.a-sh.shift):(sh.shift-o.a-o.l),l:o.l,al:o.al,hy:o.hy})})}
+      if(sh){var Rj=PL.rooms[sh.rj];if(Rj)(Rj.ops||[]).forEach(function(o){if(o&&o.w===sh.wj)ops.push({a:(sh.eps>0)?(o.a-sh.shift):(sh.shift-o.a-o.l),l:o.l,al:o.al,hy:o.hy,t:o.t})})}
       ops.sort(function(a,b){return a.a-b.a});
       var c=0; // curseur le long de l'axe du mur
       ops.forEach(function(o){
@@ -1667,6 +1667,7 @@ function pl3DData(){ // géométrie PURE (testable sans Three.js) : étage coura
         if(u1-u0<0.02)return;
         if(u0>c+0.005)out.boxes.push({ax:ax,ay:ay,ang:ang,u0:c,u1:u0,z0:0,z1:h,th:th});
         var al=Math.max(0,(o.al||0)),hy=(o.hy&&o.hy>0)?o.hy:2.0;
+        if(o.t==="win"&&(!sh||sh.rj>ri))out.glass.push({ax:ax,ay:ay,ang:ang,a:u0,l:u1-u0,al:al,hy:hy}); // vitrage visible (1 seule face sur mur mitoyen)
         if(al>0.01)out.boxes.push({ax:ax,ay:ay,ang:ang,u0:u0,u1:u1,z0:0,z1:al,th:th}); // allège
         if(al+hy<h-0.01)out.boxes.push({ax:ax,ay:ay,ang:ang,u0:u0,u1:u1,z0:al+hy,z1:h,th:th}); // linteau
         c=Math.max(c,u1);
@@ -1721,6 +1722,11 @@ function pl3DRender(){
     });
     var g=new T.ShapeGeometry(sh);
     var m=new T.Mesh(g,slabM);m.rotation.x=Math.PI/2;m.position.y=0.001;sc.add(m); // rotation +π/2 : plan (x,y) → monde (x,·,y) sans miroir (l'ancien −π/2 reflétait la dalle : « le dessous était dessus »)
+  });
+  dat.glass.forEach(function(gl){ // vitrages : panneau bleuté translucide dans l'ouverture de chaque fenêtre
+    var m=new T.Mesh(new T.BoxGeometry(gl.l,gl.hy,0.02),new T.MeshLambertMaterial({color:0x9fc5e8,transparent:true,opacity:0.45}));
+    m.position.set(gl.ax+Math.cos(gl.ang)*(gl.a+gl.l/2),gl.al+gl.hy/2,gl.ay+Math.sin(gl.ang)*(gl.a+gl.l/2));
+    m.rotation.y=-gl.ang;sc.add(m);
   });
   var stairM=new T.MeshLambertMaterial({color:0xb09a7a}),stairE=new T.LineBasicMaterial({color:0x6b5a42});
   dat.stairs.forEach(function(st){ // escalier : marches pleines le long de la profondeur ; « up » = part de cet étage (0 → H), « down » = arrive de dessous (−H → 0)
@@ -3068,7 +3074,7 @@ function plIFCText(dat){ // construit le fichier STEP/IFC4 complet, testable san
     L("IFCRELAGGREGATES('"+G("aggs"+f)+"',$,$,$,"+bldg+",("+storeys[f]+"))");
     if(floEls[f].length)L("IFCRELCONTAINEDINSPATIALSTRUCTURE('"+G("cts"+f)+"',$,$,$,("+floEls[f].join(",")+"),"+storeys[f]+")");
   }
-  var txt="ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\nFILE_NAME('plan.ifc','"+new Date().toISOString()+"','"+S("6Monts "+APP_VER)[1]+"','','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n"+lines.join("\n")+"\nENDSEC;\nEND-ISO-10303-21;\n";
+  var txt="ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\nFILE_NAME('plan.ifc','"+new Date().toISOString()+"',("+S("6Monts "+APP_VER)+"),('6Monts'),('6Monts'),"+S(APP_VER)+",'');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n"+lines.join("\n")+"\nENDSEC;\nEND-ISO-10303-21;\n";
   return {txt:txt,nWin:nWin,nDoor:nDoor,nOpen:nOpen};
 }
 function plPrint(){
