@@ -762,7 +762,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v50 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v51 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1590,6 +1590,16 @@ function plWallHas(wr,wg,p0){ // le point p0 est-il posé sur ce mur ? (Magicpla
   if(t<-0.02||t>1.02)return false;
   return plDist(p0,{x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)})<0.25;
 }
+function plVertWall0(v,p0){ // le sommet voisin v et p0 sont-ils sur un MÊME mur de la pièce v.ri ? (fermeture mitoyenne coin à coin)
+  var Rm=PL.rooms[v.ri];if(!Rm||!Rm.pts)return false;
+  return plSegsOf(Rm).some(function(g){
+    var a=Rm.pts[g[0]],b=Rm.pts[g[1]],L=plDist(a,b);if(L<0.01)return false;
+    if(plDist({x:v.x,y:v.y},a)>0.05&&plDist({x:v.x,y:v.y},b)>0.05)return false; // v est une extrémité de ce mur
+    var t=((p0.x-a.x)*(b.x-a.x)+(p0.y-a.y)*(b.y-a.y))/(L*L);
+    if(t<-0.02||t>1.02)return false;
+    return plDist(p0,{x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)})<0.25;
+  });
+}
 document.addEventListener("keydown",function(e){ // Entrée dans un champ de saisie du module Plans = bouton ✓ Appliquer correspondant
   if(e.key!=="Enter")return;
   var tg=(e.target&&e.target.tagName)||"";
@@ -1971,6 +1981,9 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     var v=plVertSnap(p,-1,-1);
     if(v){
       if(v.ri===PL.active){PL.pen=v.idx;PL.hover=null;plRender();return} // sommet de la pièce active : départ du tracé
+      if(!R.closed&&n>=3&&plVertWall0(v,R.pts[0])){ // tâche Magicplan : le sommet touché et le 1er point sont sur le même mur voisin (coins de la pièce existante) → il devient le dernier sommet ET ferme la pièce
+        plPush();R.pts.push({x:v.x,y:v.y});(R.locks=R.locks||[]).push(false);R.closed=true;PL.pen=-1;PL.hover=null;plHspShow();plRender();return
+      }
       p={x:v.x,y:v.y}; // sommet d'une autre pièce : simple aimantation, sans changer de pièce active
     }
     else{
