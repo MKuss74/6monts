@@ -703,7 +703,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v32.1 · 02/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v33 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1200,9 +1200,9 @@ function plObjAt(p){ // objet sous le doigt (rectangle pivete)
     if(Math.abs(lx)<=o.w/2/PL.scale+pad&&Math.abs(ly)<=o.h/2/PL.scale+pad)return i}
   return -1;
 }
-function plObjSVG(o,oi){ // dessin centré sur (0,0), en unites du plan
+function plObjSVG(o,oi,gcol){ // dessin centré sur (0,0), en unites du plan (gcol : couleur imposée, pour l'étage voisin en transparence)
   var wu=o.w/PL.scale,hu=o.h/PL.scale,x0=-wu/2,y0=-hu/2;
-  var sel=(PL.mode==="obj"||PL.mode==="sel")&&PL.objSel===oi,col=sel?"#f5b800":(o.nw?"#1e9e50":"#16324f"),i,h="";
+  var sel=(PL.mode==="obj"||PL.mode==="sel")&&PL.objSel===oi,col=sel?"#f5b800":(gcol||(o.nw?"#1e9e50":"#16324f")),i,h="";
   h+="<g transform='translate("+o.x+","+o.y+") rotate("+(o.rot||0)+")'>";
   if(o.t==="tank"){ // ballon : cercle + axe
     h+="<ellipse cx='0' cy='0' rx='"+wu/2+"' ry='"+hu/2+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
@@ -1410,13 +1410,34 @@ function plRender(){
   for(i=Math.floor(vb.x/step)*step;i<=vb.x+vb.w;i+=step)h+="<line x1='"+i+"' y1='"+vb.y+"' x2='"+i+"' y2='"+(vb.y+vb.h)+"' stroke='#e3ecf0'/>";
   for(i=Math.floor(vb.y/step)*step;i<=vb.y+vb.h;i+=step)h+="<line x1='"+vb.x+"' y1='"+i+"' x2='"+(vb.x+vb.w)+"' y2='"+i+"' stroke='#e3ecf0'/>";
   var anyPts=false;
-  if(PL.ghost!=null&&PL.floors[PL.ghost]){ // étage voisin en transparence : murs en pointillé fin, sans cotes
+  var gbGh=(PL.scale>0&&PL.wt>0)?Math.min(60,Math.max(1.5,PL.wt/PL.scale)):0;
+  if(PL.ghost!=null&&PL.floors[PL.ghost]){ // étage voisin en transparence : dessin COMPLET (murs, ouvertures, objets, noms) en gris, sans cotes
+    h+="<g opacity='.6'>";
     PL.rooms.forEach(function(Rm){if((Rm.fl||0)!==PL.ghost||Rm.pts.length<2)return;
-      var dg="M"+Rm.pts[0].x+" "+Rm.pts[0].y;for(var k=1;k<Rm.pts.length;k++)dg+="L"+Rm.pts[k].x+" "+Rm.pts[k].y;if(Rm.closed&&Rm.pts.length>2)dg+="Z";
-      h+="<path d='"+dg+"' fill='none' stroke='#9fb4c0' stroke-width='1.3' stroke-dasharray='5 4' opacity='.7'/>";
+      var m=Rm.pts.length,dg="M"+Rm.pts[0].x+" "+Rm.pts[0].y;for(var k=1;k<Rm.pts.length;k++)dg+="L"+Rm.pts[k].x+" "+Rm.pts[k].y;if(Rm.closed&&Rm.pts.length>2)dg+="Z";
+      h+="<path d='"+dg+"' fill='"+(Rm.closed&&Rm.pts.length>2?"#f3f6f8":"none")+"' stroke='#9fb0ba' stroke-width='"+(gbGh>0?gbGh:1.6)+"' stroke-linejoin='miter' stroke-linecap='butt'/>";
+    });
+    PL.rooms.forEach(function(Rm2){if((Rm2.fl||0)!==PL.ghost)return; // ouvertures de l'étage voisin : simple trait gris
+      var segs2=plSegsOf(Rm2);
+      (Rm2.ops||[]).forEach(function(op){if(!op||op.w>=segs2.length)return;var g2=segs2[op.w],A=Rm2.pts[g2[0]],B=Rm2.pts[g2[1]];
+        var Lu=plDist(A,B);if(Lu<0.01)return;var ux=(B.x-A.x)/Lu,uy=(B.y-A.y)/Lu;
+        var u0=Math.max(0,Math.min(Lu,op.a/PL.scale)),u1=Math.max(0,Math.min(Lu,(op.a+op.l)/PL.scale));if(u1-u0<0.05)return;
+        var P0={x:A.x+ux*u0,y:A.y+uy*u0},P1={x:A.x+ux*u1,y:A.y+uy*u1};
+        h+="<line x1='"+P0.x+"' y1='"+P0.y+"' x2='"+P1.x+"' y2='"+P1.y+"' stroke='#eef2f4' stroke-width='"+(gbGh+1.2)+"' stroke-linecap='butt'/>";
+        h+="<line x1='"+P0.x+"' y1='"+P0.y+"' x2='"+P1.x+"' y2='"+P1.y+"' stroke='#9fb0ba' stroke-width='1.4' stroke-linecap='butt'/>";
+      });
+    });
+    (PL.objs||[]).forEach(function(o,oi){if(!o||(o.fl||0)!==PL.ghost)return;h+=plObjSVG(o,-1,"#8a9aa4")}); // objets de l'étage voisin
+    PL.rooms.forEach(function(Rm){if((Rm.fl||0)!==PL.ghost||!Rm.closed||Rm.pts.length<3)return; // nom de pièce discret
+      var m=Rm.pts.length,cx2=0,cy2=0,ar2=0,j2;
+      for(j2=0;j2<m;j2++){var q1=Rm.pts[j2],q2=Rm.pts[(j2+1)%m],cr=q1.x*q2.y-q2.x*q1.y;ar2+=cr;cx2+=(q1.x+q2.x)*cr;cy2+=(q1.y+q2.y)*cr}
+      if(Math.abs(ar2)>0.001){cx2/=3*ar2;cy2/=3*ar2}else{cx2=0;cy2=0;for(j2=0;j2<m;j2++){cx2+=Rm.pts[j2].x;cy2+=Rm.pts[j2].y}cx2/=m;cy2/=m}
+      h+="<text x='"+cx2+"' y='"+(cy2+3)+"' text-anchor='middle' font-size='8' fill='#8a9aa4' font-style='italic' pointer-events='none'>"+plEsc(Rm.name)+"</text>";
     });
     h+="<text x='"+(vb.x+8)+"' y='"+(vb.y+16)+"' font-size='9' fill='#7f97a3' font-style='italic'>"+plEsc(PL.floors[PL.ghost].name)+" (transparence)</text>";
+    h+="</g>";
   }
+  h+="<g opacity='"+(PL.ghost!=null?".85":"1")+"'>"; // étage courant légèrement transparent quand l'étage voisin est affiché (dessous visible)
   var bandG=(PL.scale>0&&PL.wt>0)?Math.min(60,Math.max(1.5,PL.wt/PL.scale)):0;
   PL.rooms.map(function(r2,idx2){return idx2}).sort(function(x,y){return((x===PL.active)-(y===PL.active))||(x-y)}).forEach(function(ri){var Rm=PL.rooms[ri]; // 1) murs : axe du mur, épaisseur centrée ; pièce active dessinée en dernier
     if((Rm.fl||0)!==(PL.floor||0))return; // seules les pièces de l'étage courant sont dessinées (les autres via transparence)
@@ -1556,6 +1577,7 @@ function plRender(){
     h+=plObjSVG(o,oi);
   });
   if(!anyPts)h+="<text x='"+(vb.x+vb.w/2)+"' y='"+(vb.y+vb.h/2)+"' text-anchor='middle' fill='#8aa0ab' font-size='13'>Mode ✏️ : touchez ici pour poser le premier angle de la pièce</text>";
+  h+="</g>";
   s.innerHTML=h;
   if(!PL.printAll)plObjListRefresh();
   // KPI + info de la pièce active
