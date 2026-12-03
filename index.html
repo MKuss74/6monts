@@ -704,3 +704,2195 @@ del{opacity:.55}
     <label class="noprint" style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:.9rem;cursor:pointer"><input type="checkbox" id="pl-print-cotes" style="width:auto;margin:0"> Imprimer les cotes de position (éléments placés via 📍)</label>
     <div class="row noprint" style="margin-top:12px">
       <div><button class="minor" style="width:100%" onclick="prjSave()">💾 Sauver le projet</button></div>
+      <div><button class="minor" style="width:100%" onclick="loadPlList()">📂 Charger un plan</button></div>
+    </div>
+    <div class="row noprint" style="margin-top:8px">
+      <div><button class="minor" style="width:100%" onclick="exportData('pl-list','6monts-plans.json')">⬆️ Exporter tout (JSON)</button></div>
+      <div><button class="minor" style="width:100%" onclick="$('imp-pl').click()">⬇️ Importer (JSON)</button><input type="file" id="imp-pl" accept=".json,application/json" style="display:none" onchange="importData('pl-list',this,loadPlList)"></div>
+    </div>
+    <div class="row noprint" style="margin-top:8px">
+      <div><button class="minor" style="width:100%" onclick="transferOut('pl')">📤 Transférer vers un autre appareil</button></div>
+      <div><button class="minor" style="width:100%" onclick="transferIn('pl')">📥 Recevoir d'un autre appareil</button></div>
+    </div>
+    <div id="pl-list"></div>
+  </div>
+</section>
+
+<section id="s-clim">
+  <div class="card">
+    <h2>❄️ Module CLIM (bases)</h2>
+    <p class="hint">Dimensionnement rapide de climatisation : pièces issues du plan, ratio W/m³ modifiable, puissance par pièce et total.</p>
+    <div class="row noprint" style="margin-top:8px">
+      <div><button class="primary" style="width:100%" onclick="climFromPlan()">📥 Récupérer les pièces du plan</button></div>
+      <div><button class="minor" style="width:100%" onclick="climClear()">🗑️ Vider la liste</button></div>
+      <div><button class="minor" style="width:100%" onclick="prjSave()">💾 Sauver le projet</button></div>
+    </div>
+    <div style="overflow-x:auto;margin-top:10px">
+      <table id="clim-table" style="min-width:640px"></table>
+    </div>
+    <div class="row" id="clim-kpi" style="margin-top:10px"></div>
+    <p class="hint">Ratio par défaut 50 W/m³ (à ajuster selon l'isolation et l'exposition). Le volume est modifiable si la hauteur sous plafond manque dans le plan.</p>
+  </div>
+</section>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var PCI={gaz:9.8,mazout:10,pellets:4.7,propane:6.9,elec:1};
+var COMPO={
+ "Mur": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé ±8 cm",0.45],["Isolé 12-14 cm",0.30],["Isolé 16-20 cm",0.24]],
+ "Toiture": [["Non isolée",2.5],["Isolée ±6 cm",0.55],["Isolée ±10 cm",0.35],["Isolée 16-20 cm",0.22],["Isolée 25 cm +",0.14]],
+ "Sol / vide sanitaire": [["Non isolé",0.9],["Isolé ±4 cm",0.5],["Isolé ±8 cm",0.3],["Isolé 12 cm +",0.2]],
+ "Fenêtre": [["Simple vitrage",4.8],["Double vitrage ancien",2.8],["Double vitrage HR / verre faible émissivité",1.5],["Triple vitrage",0.8]],
+ "Porte": [["Non isolée",2.2],["Isolée moyenne",1.2],["Isolée performante",0.8]],
+ "Mur sur espace non chauffé": [["Non isolé",1.6],["Isolé ±4 cm",0.7],["Isolé 8 cm +",0.35]],
+ "Pont thermique (W/K direct)": [["Ponts soignés (nouvelle construction)",0],["Ponts moyens (rénovation)",40],["Ponts marqués (ancien non traité)",80]],
+ "Zone non chauffée - plafond (vers zone)": [["Plafond plâtre non isolé",1.0],["Plafond isolé ±6 cm",0.5],["Plafond isolé 10 cm +",0.3]],
+ "Zone non chauffée - plancher du grenier (combles perdus)": [["Plancher non isolé (lattes/plâtre)",1.5],["Plancher isolé ±6 cm",0.5],["Plancher isolé 10 cm +",0.3]],
+ "Zone non chauffée - toiture (au-dessus de la zone)": [["Non isolée",2.5],["Isolée ±6 cm",0.55],["Isolée ±10 cm",0.35],["Isolée 16-20 cm",0.22],["Isolée 25 cm +",0.14]],
+ "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
+};
+var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
+var APP_VER="v42 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
+var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
+var curSub="s-projet";
+
+function geo(){
+  var L=parseFloat($("g-L").value)||0,W=parseFloat($("g-W").value)||0,n=parseInt($("g-n").value)||1,h=parseFloat($("g-h").value)||2.5;
+  // dimensions extérieures (PEB/EN 12831) à partir des dimensions saisies
+  var Le=L,We=W;
+  if($("g-dims")&&$("g-dims").value==="int"){var e=parseFloat($("g-mur").value)||0.25;Le=L+2*e;We=W+2*e;}
+  var SLAB=0.28; // ép. plancher intermédiaire : en dimensions ext. (EN 12831), la hauteur de façade de chaque niveau inclut le plancher
+  var wallGross=2*(Le+We)*(n*h+(n-1)*SLAB);
+  var sel=$("g-winSel")?$("g-winSel").value:"0.17";
+  var win;
+  if(sel==="manuel")win=parseFloat($("g-win").value)||0;
+  else{var rv=parseFloat(sel);if(isNaN(rv))rv=0.17;win=wallGross*rv;} // option disparue (projet ancien) → 17 %
+  var mode=$("g-roof").value, rad=$("g-rad")?$("g-rad").value:"all";
+  var wallA=wallGross-win;
+  var ang=Math.min(70,Math.max(15,parseFloat($("g-pente")?$("g-pente").value:"40")||40))*Math.PI/180;
+  var roof,pign=0;
+  if(mode==="plat"){roof=Le*We;}
+  else{roof=Le*We/Math.cos(ang);pign=We*We*Math.tan(ang)/2;}
+  if(mode==="pente"||mode==="perdus")roof+=pign; // combles chauffés ou perdus : rampants + pignons
+  var At=wallA+roof+Le*We;
+  var V=Le*We*n*h;
+  // niveaux avec émetteur de chauffage (les autres restent dans le volume protégé, T° d'équilibre)
+  var hCount=n;
+  if(mode==="pente_nc")hCount=n-1;
+  if(rad==="rdc")hCount=Math.min(hCount,1);
+  if(mode==="perdus")hCount=n; // combles perdus : tous les niveaux habitables sous le grenier sont chauffés
+  hCount=Math.max(1,hCount);
+  var uCount=n-hCount;
+  var Vheat=Le*We*hCount*h;
+  var wallPerLvl=wallGross/n, winPerLvl=win/n;
+  var uWalls=uCount>0?(wallPerLvl-winPerLvl)*uCount+pign*uCount:0;
+  var uRoof=(uCount>0||mode==="perdus")?roof:0;  // zone non chauffée : dernier niveau OU combles perdus (rampants + pignons)
+  var A_slab=Le*We;                        // plancher entre partie chauffée et zone non chauffée
+  return {L:L,W:W,Le:Le,We:We,n:n,h:h,V:V,Vheat:Vheat,At:At,Sh:L*W*hCount,hCount:hCount,uCount:uCount,wallGross:wallGross,
+          uWalls:uWalls,uRoof:uRoof,A_slab:A_slab,win:win,winRatio:wallGross>0?win/wallGross:0,roof:mode};
+}
+function updateGeo(){
+  var g=geo(),C=Ccompacite(g.V,g.At);
+  $("o-V").textContent=fmt(g.V,0)+" m³";
+  $("o-At").textContent=fmt(g.At,0)+" m²";
+  $("o-Sh").textContent=fmt(g.Sh,0)+" m²";
+  $("o-C").textContent=fmt(C,2);
+  $("g-win").style.display=$("g-winSel").value==="manuel"?"block":"none";
+  var t="Surface de vitrage retenue : "+fmt(g.win,1)+" m² ("+fmt(g.winRatio*100,0)+" % des murs) · At = murs + toiture + sol";
+  t+=($("g-dims")&&$("g-dims").value==="int")?" · Dimensions extérieures calculées : "+fmt(g.Le,2)+" × "+fmt(g.We,2)+" m":" · Dimensions extérieures saisies directement";
+  if(g.roof==="perdus")t+=" · Combles perdus : le plancher du grenier reprend l'isolation « toiture » du profil, la toiture au-dessus (rampants + pignons) reste non isolée → le grenier tombe à T° d'équilibre ≈ extérieure. Simulez l'isolation de la toiture dans l'onglet A pour réchauffer le grenier.";
+  if(g.uCount>0)t+=" · ⚠️ "+g.uCount+" niveau(x) dans le volume SANS radiateur : T° d'équilibre (EN 12831), ventilation sur le volume chauffé ("+fmt(g.Vheat,0)+" m³). Pour la zone : encodez son plafond (vers la zone chauffée), la toiture AU-DESSUS (plat ou rampants) et ses murs.";
+  $("o-geo").textContent=t;
+}
+function Ccompacite(V,At){return At>0?V/At:0}
+function umRef(C){return C<1?1:(C>4?2:(C+2)/3)}
+function dT(){return (parseFloat($("c-tint").value)||21)-parseFloat($("c-zone").value)}
+function vent(){
+  var sel=$("c-ventSel").value;
+  var n;
+  if(sel==="manuel")n=parseFloat($("c-vent").value)||0.8;
+  else if(sel==="n50"){ // EN 12831 : infiltrations design = n50/20 (essai sous 50 Pa)
+    var v=parseFloat($("c-vent").value);
+    if(isNaN(v)||v<1){v=6;$("c-vent").value="6";}
+    n=v/20;
+  }
+  else n=parseFloat(sel);
+  $("c-vent").style.display=(sel==="manuel"||sel==="n50")?"block":"none";
+  return 0.34*n*geo().Vheat;
+}
+function fmt(x,d){return x.toLocaleString("fr-BE",{minimumFractionDigits:d===undefined?1:d,maximumFractionDigits:d===undefined?1:d})}
+
+// --- Profils de départ : compositions types + étanchéité associées
+var PROFILS={
+ "160":{mur:0,toit:0,fen:0,sol:0,pl:0,zt:0,zm:0,vent:"1.2"},
+ "120":{mur:0,toit:1,fen:0,sol:0,pl:0,zt:1,zm:0,vent:"0.9"},
+ "95":{mur:0,toit:2,fen:2,sol:0,pl:0,zt:2,zm:0,vent:"0.9"},
+ "70":{mur:3,toit:3,fen:1,sol:1,pl:1,zt:3,zm:3,vent:"0.7"},
+ "65":{mur:3,toit:3,fen:2,sol:1,pl:1,zt:3,zm:3,vent:"0.7"},
+ "55":{mur:4,toit:4,fen:2,sol:2,pl:1,zt:4,zm:4,vent:"0.7"},
+ "45":{mur:5,toit:4,fen:2,sol:3,pl:2,zt:4,zm:4,vent:"0.5"},
+ "35":{mur:6,toit:4,fen:3,sol:3,pl:2,zt:4,zm:4,vent:"0.4"},
+ "16":{mur:6,toit:4,fen:3,sol:3,pl:2,zt:4,zm:4,vent:"0.4"}
+};
+var CURPROFIL=null;
+function applyProfil(){
+  CURPROFIL=PROFILS[$("k-profil").value]||null;
+  if(CURPROFIL&&$("c-ventSel").value!=="manuel"&&$("c-ventSel").value!=="n50"&&$("c-vent").style.display==="none")$("c-ventSel").value=CURPROFIL.vent;
+  preFill();
+}
+function setComp(tr,idx){
+  var t=tr.querySelector(".t").value;
+  var opts=COMPO[t];
+  if(!opts||idx===null||idx===undefined)return;
+  tr.querySelector(".c").value=String(idx);
+  tr.querySelector(".u").value=opts[idx][1];
+}
+
+// --- Méthode B
+function addRow(){
+  var tb=$("b-table").querySelector("tbody");
+  var tr=document.createElement("tr");
+  var keys=Object.keys(COMPO);
+  var opts=function(sel){var s="<select class='c'>"+COMPO[sel].map(function(o,i){return "<option value='"+i+"'>"+o[0]+"</option>"}).join("")+"</select>";return s};
+  tr.innerHTML="<td><select class='t'>"+keys.map(function(k){return "<option>"+k+"</option>"}).join("")+"</select></td>"+
+   "<td><input class='a' type='number' value='0' step='0.5' style='width:70px'></td>"+
+   "<td>"+opts(keys[0])+"</td>"+
+   "<td><select class='al'>"+Object.keys(ALPHAS).map(function(a){return "<option>"+a+"</option>"}).join("")+"</select></td>"+
+   "<td><input class='u' type='number' value='2.2' step='0.01' style='width:64px'></td>"+
+   "<td><button class='minor' style='margin:0;padding:4px 8px' onclick='this.closest(\"tr\").remove();calc()'>✕</button></td>";
+  tb.appendChild(tr);
+  tr.querySelector(".t").addEventListener("change",function(){
+    tr.querySelector(".c").innerHTML=opts(this.value);
+    tr.querySelector(".u").value=COMPO[this.value][0][1];calc();
+  });
+  tr.querySelector(".c").addEventListener("change",function(){
+    var t=tr.querySelector(".t").value;
+    tr.querySelector(".u").value=COMPO[t][this.value][1];calc();
+  });
+  tr.querySelector(".u").addEventListener("input",calc);
+  tr.querySelector(".a").addEventListener("input",calc);
+  tr.querySelector(".al").addEventListener("change",calc);
+  return tr;
+}
+function preFill(){
+  var g=geo(),tb=$("b-table").querySelector("tbody");tb.innerHTML="";
+  var znc=g.uCount>0||g.roof==="perdus";
+  var winHeat=g.win*(g.hCount/g.n), wallHeat=(g.wallGross-g.win)*(g.hCount/g.n);
+  var rows=[
+    ["Mur",wallHeat,"Extérieur"],
+    ["Toiture",znc?0:((g.roof==="pente"||g.roof==="perdus")?2*(g.Le+g.We)*g.h*0.7:g.Le*g.We),"Extérieur"],
+    ["Sol / vide sanitaire",g.Le*g.We,"Sol"],
+    ["Fenêtre",winHeat,"Extérieur"]
+  ];
+  rows.forEach(function(r){
+    if(znc&&r[0]==="Toiture")return;
+    var tr=addRow();
+    tr.querySelector(".t").value=r[0];
+    tr.querySelector(".t").dispatchEvent(new Event("change"));
+    tr.querySelector(".a").value=Math.round(r[1]*10)/10;
+    tr.querySelector(".al").value=r[2];
+    if(CURPROFIL){
+      var key={"Mur":"mur","Toiture":"toit","Fenêtre":"fen","Sol / vide sanitaire":"sol"}[r[0]];
+      if(key!==undefined)setComp(tr,CURPROFIL[key]);
+    }
+  });
+  if(znc){
+    var zrows;
+    if(g.roof==="perdus"){
+      // combles perdus : l'isolation « toiture » du profil se retrouve sur le PLANCHER du grenier ;
+      // la toiture au-dessus (rampants + pignons) reste non isolée → T° d'équilibre ≈ extérieure.
+      // Pour simuler « et si j'isole la toiture ? » : changez sa composition dans ce tableau.
+      var TOIT2PLAF=[0,1,2,2,2]; // composition toit du profil → plancher du grenier
+      zrows=[
+        ["Zone non chauffée - plancher du grenier (combles perdus)",g.A_slab,CURPROFIL?TOIT2PLAF[CURPROFIL.toit]:null],
+        ["Zone non chauffée - toiture (au-dessus de la zone)",g.uRoof,0]
+      ];
+    }else{
+      // zone non chauffée (niveau dans le volume) : plafond + toiture au-dessus + murs, éditables, série calculée en direct
+      zrows=[
+        ["Zone non chauffée - plafond (vers zone)",g.A_slab,CURPROFIL?CURPROFIL.pl:null],
+        ["Zone non chauffée - toiture (au-dessus de la zone)",g.uRoof,CURPROFIL?CURPROFIL.zt:null],
+        ["Zone non chauffée - murs (pignons/étage)",g.uWalls,CURPROFIL?CURPROFIL.zm:null]
+      ];
+    }
+    zrows.forEach(function(z){
+      var tr=addRow();
+      tr.querySelector(".t").value=z[0];
+      tr.querySelector(".t").dispatchEvent(new Event("change"));
+      tr.querySelector(".a").value=Math.round(z[1]*10)/10;
+      if(z[2]!==null&&z[2]!==undefined)setComp(tr,z[2]);
+    });
+  }
+  calc();
+}
+function calcB(){
+  var Ht=0,Hup=0,Henv=0,rows=$("b-table").querySelectorAll("tbody tr");
+  rows.forEach(function(tr){
+    var t=tr.querySelector(".t").value;
+    var a=parseFloat(tr.querySelector(".a").value)||0;
+    var u=parseFloat(tr.querySelector(".u").value)||0;
+    var al=ALPHAS[tr.querySelector(".al").value];
+    if(t==="Pont thermique (W/K direct)"||t==="Zone non chauffée (W/K équivalent)"){Ht+=u;return}
+    if(t==="Zone non chauffée - plafond (vers zone)"||t==="Zone non chauffée - plancher du grenier (combles perdus)"){Hup+=a*u;return}
+    if(t==="Zone non chauffée - toiture (au-dessus de la zone)"||t==="Zone non chauffée - toiture (rampants)"||t==="Zone non chauffée - murs (pignons/étage)"){Henv+=a*u;return}
+    Ht+=a*u*al;
+  });
+  var zoneTxt="";
+  if(Hup>0&&Henv>0){
+    var Hser=Hup*Henv/(Hup+Henv);
+    Ht+=Hser;
+    var Tz=(parseFloat($("c-tint").value)||21)-dT()*Hser/Hup;
+    zoneTxt=" · Zone non chauffée : série "+fmt(Hser,0)+" W/K (plafond "+fmt(Hup,0)+" ⊕ enveloppe "+fmt(Henv,0)+"), T° équilibre ≈ "+fmt(Tz,0)+" °C";
+  } else if(Hup>0){Ht+=Hup;zoneTxt=" · Zone non chauffée : plafond seul"}
+  else if(Henv>0){Ht+=Henv;zoneTxt=" · Zone non chauffée traitée comme extérieur (pas de plafond encodé)"}
+  var g=geo(),C=Ccompacite(g.V,g.At),ref=umRef(C),Um=g.At>0?Ht/g.At:0;
+  var K=ref>0?100*Um/ref:0,Hv=vent();
+  var pontF=parseFloat($("c-pont")?$("c-pont").value:0)||0,Hpt=pontF*Ht;
+  var P=(Ht+Hpt+Hv)*dT();
+  $("B-Ht").textContent=fmt(Ht,0);$("B-Um").textContent=fmt(Um,2);
+  $("B-K").textContent=K>0?Math.round(K):"-";
+  $("B-P").textContent=fmt(P/1000,1)+" kW";
+  $("B-Hv").textContent=fmt(Hv,0);
+  $("B-G").textContent=g.Vheat>0?fmt((Ht+Hpt+Hv)/g.Vheat,2):"-";
+  $("B-detail").textContent="Nb de parois encodées : "+rows.length+" · Ventilation Hv = "+fmt(Hv,0)+" W/K · Ponts thermiques forfait : +"+fmt(Hpt,0)+" W/K ("+Math.round(pontF*100)+" % de Ht) · ΔT = "+dT()+" K"+zoneTxt;
+  RES.A=P;
+}
+
+// --- Méthode C
+function calcC(){
+  var t=$("f-type").value,q=parseFloat($("f-qte").value)||0,r=parseFloat($("f-chaud").value),part=parseFloat($("f-ecs").value);
+  var hiv=parseFloat($("f-hiver").value),tint=parseFloat($("f-tint").value)||20;
+  var Q=q*PCI[t]*r*part*hiv*(tint/21);
+  var dj=parseFloat($("c-dj").value);
+  var H=Q*1000/(24*dj);
+  var mult=parseFloat($("f-exp")?$("f-exp").value:"1.5")||1.5;
+  var Peq=H*dT(), P=Peq*mult;
+  $("C-Q").textContent=fmt(Q,0);$("C-H").textContent=fmt(H,0);
+  $("C-need").textContent=fmt(Q,0);$("C-P").textContent=fmt(P/1000,1)+" kW";
+  $("C-detail").textContent="PCI "+PCI[t]+" kWh/unité × rendement "+Math.round(r*100)+"% × part "+Math.round(part*100)+"% · DJU "+dj+" · P moyenne 24h/24 = "+fmt(Peq/1000,1)+" kW · ×"+mult+" (marge design du projet) → P design = "+fmt(P/1000,1)+" kW";
+  RES.C=P;RES.Q=Q;
+}
+
+// --- Croisement
+var RES={A:0,B:0,C:0,Q:0};
+function calcX(){
+  var g=geo();
+  var PA=RES.A,PC=RES.C;
+  var vals=[["A · Bâtiment & travaux (parois)",PA],["B · Consommation réelle",PC]].filter(function(v){return v[1]>0});
+  var max=Math.max.apply(null,vals.map(function(v){return v[1]}))||1;
+  var colors=["#e36414","#0f4c5c","#5f0f40"];
+  var html=vals.map(function(v,i){
+    return "<div style='margin:10px 0'><b style='font-size:.8rem'>"+v[0]+"</b> : "+fmt(v[1]/1000,1)+" kW ("+fmt(v[1]/g.Sh,0)+" W/m²)"+
+    "<div class='bar-wrap'><div class='bar' style='width:"+Math.round(v[1]/max*100)+"%;background:"+colors[i%3]+"'>"+Math.round(v[1]/max*100)+"%</div></div></div>";
+  }).join("");
+  $("x-list").innerHTML=html;
+  if(vals.length){
+    var ps=vals.map(function(v){return v[1]});
+    var moy=ps.reduce(function(a,b){return a+b},0)/ps.length;
+    var wP=moy;
+    $("X-P").textContent=fmt(wP/1000,1)+" kW";
+    var ecart=(Math.max.apply(null,ps)-Math.min.apply(null,ps))/moy*100;
+    $("X-ec").innerHTML=fmt(ecart,0)+" % <span class='tag "+(ecart<15?"ok":ecart<30?"warn":"bad")+"'>"+(ecart<15?"cohérent":ecart<30?"à creuser":"divergent")+"</span>";
+    var Q=RES.Q>0?RES.Q:(wP*1000/((parseFloat($("c-tint").value)||21)-parseFloat($("c-zone").value)))*parseFloat($("c-dj").value)*24/1000*0.75;
+    $("X-Q").textContent=fmt(Q,0);
+    $("X-spec").textContent=fmt(Q/g.Sh,0);
+    var adv="";
+    if(ecart>=30)adv+="<p class='hint' style='color:var(--warn)'>⚠️ Écart important : vérifiez les surfaces, le K choisi et la consommation déclarée (année complète ? ECS ? annexe chauffée ?). La consommation inclut le comportement réel (intermittence) et sous-estime la puissance de relance.</p>";
+    adv+="<p class='hint'>💡 Puissance de production à prévoir ≥ "+fmt(wP/1000,1)+" kW, + 10-20 % de marge de relance pour chaudière (moins pour PAC bien dimensionnée). Vérifier aussi le besoin d'ECS et l'éventuel chauffe-eau.</p>";
+    $("x-advise").innerHTML=adv;
+  } else {$("X-P").textContent="-";$("X-ec").textContent="-";$("X-Q").textContent="-";$("X-spec").textContent="-";}
+}
+function calc(){updateGeo();calcB();calcC();calcX()}
+
+// --- UI wiring
+TABS.forEach(function(t,i){
+  var b=document.createElement("button");b.textContent=t[1];
+  b.addEventListener("click",function(){
+    document.querySelectorAll("nav button").forEach(function(x){x.classList.remove("active")});
+    b.classList.add("active");document.querySelectorAll("section").forEach(function(s){s.classList.remove("active")});
+    $(t[0]).classList.add("active");
+    if(t[0]==="s-chauf")showSub(curSub);
+    window.scrollTo(0,0);
+  });
+  $("nav").appendChild(b);if(i===0){b.classList.add("active");$(t[0]).classList.add("active")}
+});
+function showSub(id){
+  curSub=id;
+  SUBTABS.forEach(function(t){$(t[0]).classList.remove("active")});
+  $(id).classList.add("active");
+  document.querySelectorAll("#subnav button").forEach(function(x){x.classList.toggle("active",x.dataset.sub===id)});
+}
+SUBTABS.forEach(function(t){
+  var b=document.createElement("button");b.textContent=t[1];b.dataset.sub=t[0];
+  b.addEventListener("click",function(){showSub(t[0]);window.scrollTo(0,0)});
+  $("subnav").appendChild(b);
+});
+function tileGo(lbl){document.querySelectorAll("nav button").forEach(function(x){if(x.textContent.indexOf(lbl)>=0)x.click()})}
+["g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-ventSel","c-pont","f-type","f-qte","f-chaud","f-ecs","f-tint","f-hiver","f-exp","p-nom","p-adr","p-date"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
+$("k-profil").addEventListener("change",applyProfil);
+$("p-date").valueAsDate=new Date();
+$("app-ver").textContent=APP_VER;
+if(location.protocol==="https:"&&"serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
+
+// --- localStorage
+function currentProjData(){
+  var data={};document.querySelectorAll("input,select").forEach(function(el){if(el.id&&el.id.indexOf("bo-")!==0&&el.id.indexOf("pl-")!==0)data[el.id]=el.type==="checkbox"?el.checked:el.value});
+  var rows=[];document.querySelectorAll("#b-table tbody tr").forEach(function(tr){
+    rows.push({t:tr.querySelector(".t").value,a:tr.querySelector(".a").value,c:tr.querySelector(".c").value,al:tr.querySelector(".al").value,u:tr.querySelector(".u").value});
+  });
+  data._rows=rows;
+  return data;
+}
+function saveProj(){
+  var data=currentProjData();
+  var name=($("p-nom").value||"chantier")+" · "+($("p-date").value||"");
+  try{var all=JSON.parse(localStorage.getItem("vc-list")||"{}");all[name]=data;localStorage.setItem("vc-list",JSON.stringify(all));loadList()}catch(e){alert("Sauvegarde impossible : "+e.message)}
+}
+function loadList(){
+  var all={};
+  try{all=JSON.parse(localStorage.getItem("vc-list")||"{}")}catch(e){all={}}
+  var names=Object.keys(all);
+  var host=$("save-list");host.innerHTML="";
+  if(!names.length){host.innerHTML="<p class='hint'>Aucun chantier sauvegardé pour l'instant.</p>";return}
+  var h3=document.createElement("h3");h3.textContent="Chantiers sauvés";host.appendChild(h3);
+  names.forEach(function(n){
+    var div=document.createElement("div");
+    div.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0";
+    var span=document.createElement("span");
+    span.style.cssText="flex:1;font-size:.82rem";span.textContent=n;
+    var b1=document.createElement("button");b1.className="minor";b1.style.margin="0";b1.textContent="Ouvrir";
+    b1.addEventListener("click",function(){loadProj(n)});
+    var b2=document.createElement("button");b2.className="minor";b2.style.margin="0";b2.textContent="X";
+    b2.addEventListener("click",function(){delProj(n)});
+    div.appendChild(span);div.appendChild(b1);div.appendChild(b2);host.appendChild(div);
+  });
+}
+function applyProjData(d){
+  var WIN_OLD={"0.10":"0.17","0.15":"0.17","0.20":"0.22","0.28":"0.30"}; // ratios v29- → v30
+  Object.keys(d).forEach(function(k){if(k!=="_rows"&&k.indexOf("bo-")!==0&&k.indexOf("pl-")!==0&&$(k))$(k).value=(k==="g-winSel"&&WIN_OLD[d[k]])||d[k]});
+  var tb=$("b-table").querySelector("tbody");tb.innerHTML="";
+  var ZNC_OLD={"Zone non chauffée - toiture (rampants)":"Zone non chauffée - toiture (au-dessus de la zone)"}; // migration projets v29-
+  (d._rows||[]).forEach(function(r){
+    var tr=addRow();
+    tr.querySelector(".t").value=ZNC_OLD[r.t]||r.t;tr.querySelector(".t").dispatchEvent(new Event("change"));
+    tr.querySelector(".a").value=r.a;tr.querySelector(".al").value=r.al;
+    tr.querySelector(".c").value=r.c;tr.querySelector(".u").value=r.u;
+  });
+  calc();
+}
+function loadProj(n){
+  var all=JSON.parse(localStorage.getItem("vc-list")||"{}"),d=all[n];if(!d)return;
+  applyProjData(d);document.querySelectorAll("nav button")[1].click();
+}
+function delProj(n){
+  if(!confirm("Supprimer le chantier "+n+" ?"))return;
+  var all=JSON.parse(localStorage.getItem("vc-list")||"{}");delete all[n];localStorage.setItem("vc-list",JSON.stringify(all));loadList();
+}
+
+// --- Projet unifié (tâche A) : UNE sauvegarde pour TOUS les modules ---
+var PRJ={name:(localStorage.getItem("prj-cur")||"").trim()||null};
+function prjAll(){try{return JSON.parse(localStorage.getItem("prj-list")||"{}")}catch(e){return{}}}
+function prjSet(){localStorage.setItem("prj-list",JSON.stringify(prjAll()))}
+function prjBanner(){var el=$("prj-banner");if(!el)return;el.style.display=PRJ.name?"inline-block":"none";el.textContent="📁 "+PRJ.name;el.title=PRJ.name||""}
+function prjDataCollect(){return{chauf:currentProjData(),boiler:boData(),plan:plData(),clim:climData(),_app:APP_VER}}
+function prjMods(d){ // détection automatique des modules utilisés
+  var m={chauf:false,boiler:false,plan:false,clim:false};if(!d)return m;
+  var c=d.chauf||{};
+  m.chauf=!!((c._rows&&c._rows.length)||["p-nom","p-adr","g-L","g-W","g-h","g-n","c-dj","f-qte"].some(function(k){return c[k]&&String(c[k]).trim()!==""}));
+  var b=d.boiler||{};
+  m.boiler=!!["bo-client","bo-lieu","bo-users"].some(function(k){return b[k]&&String(b[k]).trim()!==""});
+  var p=d.plan||{};
+  m.plan=!!(p&&((p.rooms&&p.rooms.some(function(r){return r.pts&&r.pts.length>1}))||(p.objs&&p.objs.length)||(p.lines&&p.lines.length)||p.scale>0));
+  m.clim=!!((d.clim&&d.clim.rows&&d.clim.rows.length));
+  return m;
+}
+function prjHiTiles(m){ // contour jaune des tuiles des modules utilisés
+  [["chauf","tile-chauf"],["boiler","tile-boiler"],["plan","tile-plans"],["clim","tile-clim"]].forEach(function(t){
+    var el=$(t[1]);if(el)el.classList.toggle("used",!!(m&&m[t[0]]))});
+}
+function prjStart(){ // nommer / renommer le projet courant
+  var inp=$("prj-name"),n=(inp&&inp.value||"").trim()||prompt("Nom du projet :",PRJ.name||"");
+  if(!n)return;n=n.trim();if(!n)return;
+  PRJ.name=n;localStorage.setItem("prj-cur",n);prjBanner();prjListRefresh();
+}
+function prjSave(){ // sauvegarde TOUS les modules dans le projet courant
+  if(!PRJ.name){
+    var n=prompt("Nom du projet (client, adresse...) :",$("prj-name")&&$("prj-name").value||"");
+    if(!n)return;PRJ.name=n.trim();localStorage.setItem("prj-cur",PRJ.name);if($("prj-name"))$("prj-name").value=PRJ.name;
+  }
+  try{
+    var all=prjAll();all[PRJ.name]={name:PRJ.name,updated:Date.now(),data:prjDataCollect()};
+    localStorage.setItem("prj-list",JSON.stringify(all));
+    prjBanner();prjListRefresh();
+    var m=prjMods(all[PRJ.name].data),u=[];if(m.chauf)u.push("besoin thermique");if(m.boiler)u.push("boiler");if(m.plan)u.push("plans");
+    alert("Projet « "+PRJ.name+" » sauvegardé ✓ ("+(u.length?u.join(" + "):"aucun module rempli")+")");
+  }catch(e){alert("Sauvegarde impossible : "+e.message)}
+}
+function prjLoad(name){
+  var all=prjAll(),d=all[name];if(!d)return;
+  PRJ.name=name;localStorage.setItem("prj-cur",name);if($("prj-name"))$("prj-name").value=name;
+  var dt=d.data||{},m=prjMods(dt);
+  if(dt.chauf)applyProjData(dt.chauf);
+  if(dt.boiler)applyBoilerData(dt.boiler);
+  if(dt.plan)applyPlanData(dt.plan);
+  if(dt.clim)climApplyData(dt.clim);
+  d.updated=Date.now();all[name]=d;localStorage.setItem("prj-list",JSON.stringify(all)); // dernier utilisé en premier
+  prjBanner();prjHiTiles(m);prjListRefresh();
+}
+function prjDel(name){
+  if(!confirm("Supprimer le projet « "+name+" » (tous ses modules) ?"))return;
+  var all=prjAll();delete all[name];localStorage.setItem("prj-list",JSON.stringify(all));
+  if(PRJ.name===name){PRJ.name=null;localStorage.removeItem("prj-cur");prjBanner();prjHiTiles(null)}
+  prjListRefresh();
+}
+function prjListRefresh(filter){
+  var host=$("prj-list");if(!host)return;
+  var all=prjAll(),names=Object.keys(all).sort(function(a,b){return (all[b].updated||0)-(all[a].updated||0)});
+  if(filter)names=names.filter(function(n){return n.toLowerCase().indexOf(String(filter).toLowerCase())>=0});
+  host.innerHTML="";
+  if(!names.length){host.innerHTML="<p class='hint'>"+(filter?"Aucun projet ne correspond à « "+filter+" ».":"Aucun projet sauvegardé pour l'instant. Nommez un projet ci-dessus puis utilisez 💾.")+"</p>";return}
+  names.forEach(function(n){
+    var d=all[n],m=prjMods(d.data);
+    var div=document.createElement("div");div.style.cssText="display:flex;gap:6px;align-items:center;margin:6px 0;padding:4px 6px;background:#f6f9fb;border-radius:8px";
+    var span=document.createElement("span");span.style.cssText="flex:1;font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+    span.innerHTML=plEsc(n)+" <span style='opacity:.45;font-size:.72rem'>"+new Date(d.updated||Date.now()).toLocaleDateString("fr-BE")+"</span> "+
+      "<span title='modules utilisés' style='font-size:.8rem'>"+(m.chauf?"🔥":"<span style='opacity:.25'>🔥</span>")+" "+(m.boiler?"🚿":"<span style='opacity:.25'>🚿</span>")+" "+(m.plan?"📐":"<span style='opacity:.25'>📐</span>")+"</span>";
+    var b1=document.createElement("button");b1.className="minor";b1.style.margin="0";b1.textContent="Ouvrir";
+    b1.addEventListener("click",function(){prjLoad(n)});
+    var b2=document.createElement("button");b2.className="minor";b2.style.margin="0";b2.textContent="X";
+    b2.addEventListener("click",function(){prjDel(n)});
+    div.appendChild(span);div.appendChild(b1);div.appendChild(b2);host.appendChild(div);
+  });
+}
+function prjExport(){ // export du projet en cours uniquement (fichier JSON, pour le serveur/archives)
+  if(!PRJ.name){alert("Nommez d'abord le projet (⏵ Démarrer) avant de l'exporter.");return}
+  var body={type:"6monts-projet",name:PRJ.name,saved:APP_VER,data:prjDataCollect()};
+  var blob=new Blob([JSON.stringify(body)],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="6monts-projet-"+PRJ.name.replace(/[^\w\-]+/g,"_")+".json";
+  document.body.appendChild(a);a.click();a.remove();
+}
+function prjImport(inp){ // charge un fichier projet local : devient le projet courant
+  var f=inp.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var o=JSON.parse(r.result),name=o.name,data=o.data;
+      if(!name||!data)throw new Error("format de fichier projet inconnu");
+      var all=prjAll();all[name]={name:name,updated:Date.now(),data:data};
+      localStorage.setItem("prj-list",JSON.stringify(all));
+      PRJ.name=name;localStorage.setItem("prj-cur",name);
+      prjLoad(name);
+      alert("Projet « "+name+" » chargé ✓ (il remplace le projet courant)");
+    }catch(e){alert("Fichier invalide : "+e.message)}
+    inp.value="";
+  };
+  r.readAsText(f);
+}
+
+// --- Module Boiler ECS (indépendant) ---
+function printRap(m){if(m==="boiler")boReport();if(m==="chauf")thReport();document.body.classList.add(m==="boiler"?"pc-boiler":"pc-chauf");window.print();setTimeout(function(){document.body.classList.remove("pc-boiler","pc-chauf")},800)}
+function boCalc(){
+  var n=parseInt($("bo-users").value)||0;
+  $("bo-volhint").textContent=n?("élec ≈ "+Math.min(300,Math.max(100,Math.ceil(n/2)*100))+" L · thermodyn. ≈ "+(n<=3?150:(n<=5?200:250))+" L"):"-";
+  $("bo-thd").style.display=$("bo-type").value==="thd"?"block":"none";
+  $("bo-empl-a").style.display=$("bo-empl").value==="autre"?"block":"none";
+  $("bo-pr-info").textContent="Client : "+($("bo-client").value||"-")+"   |   Lieu : "+($("bo-lieu").value||"-")+"   |   Date : "+($("bo-date").value||"-");
+}
+["bo-users","bo-type","bo-empl"].forEach(function(id){$(id).addEventListener("input",boCalc);$(id).addEventListener("change",boCalc)});
+function boData(){var d={};document.querySelectorAll("#s-boiler input,#s-boiler select,#s-boiler textarea").forEach(function(el){if(!el.id)return;d[el.id]=el.type==="checkbox"?el.checked:el.value});return d}
+function saveBoiler(){
+  var name=($("bo-client").value||"fiche")+" · "+($("bo-date").value||"");
+  try{var all=JSON.parse(localStorage.getItem("bo-list")||"{}");all[name]=boData();localStorage.setItem("bo-list",JSON.stringify(all));loadBoList()}catch(e){alert("Sauvegarde impossible : "+e.message)}
+}
+function loadBoList(){
+  var all={};try{all=JSON.parse(localStorage.getItem("bo-list")||"{}")}catch(e){all={}}
+  var host=$("bo-list");host.innerHTML="";
+  var names=Object.keys(all);
+  if(!names.length){host.innerHTML="<p class='hint'>Aucune fiche boiler sauvegardée.</p>";return}
+  var h3=document.createElement("h3");h3.textContent="Fiches boiler sauvées";host.appendChild(h3);
+  names.forEach(function(n){
+    var div=document.createElement("div");div.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0";
+    var span=document.createElement("span");span.style.cssText="flex:1;font-size:.82rem";span.textContent=n;
+    var b1=document.createElement("button");b1.className="minor";b1.style.margin="0";b1.textContent="Ouvrir";
+    b1.addEventListener("click",function(){loadBoiler(n)});
+    var b2=document.createElement("button");b2.className="minor";b2.style.margin="0";b2.textContent="X";
+    b2.addEventListener("click",function(){delBoiler(n)});
+    div.appendChild(span);div.appendChild(b1);div.appendChild(b2);host.appendChild(div);
+  });
+}
+function loadBoiler(n){
+  var all=JSON.parse(localStorage.getItem("bo-list")||"{}"),d=all[n];if(!d)return;
+  applyBoilerData(d);
+}
+function applyBoilerData(d){
+  Object.keys(d).forEach(function(k){var el=$(k);if(!el)return;if(el.type==="checkbox")el.checked=d[k];else el.value=d[k]});
+  boCalc();
+}
+function transferOut(key){
+  var d=key==="vc"?currentProjData():key==="pl"?plData():boData();
+  var code="6M1:"+btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+  function fallback(){prompt("Copiez ce code (Ctrl+C) et envoyez-le à l'autre appareil :",code)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(function(){alert("Code copié dans le presse-papier !\nEnvoyez-le (email, WhatsApp...) puis utilisez 📥 Recevoir sur l'autre appareil.")},fallback);
+  }else fallback();
+}
+function transferIn(key){
+  var code=prompt("Collez ici le code de transfert 6Monts :");
+  if(!code)return;
+  try{
+    code=code.trim();if(code.indexOf("6M1:")===0)code=code.slice(4);
+    var d=JSON.parse(decodeURIComponent(escape(atob(code))));
+    if(key==="vc"){applyProjData(d);document.querySelectorAll("nav button")[1].click();}
+    else if(key==="pl"){applyPlanData(d);document.querySelectorAll("nav button")[3].click();}
+    else{applyBoilerData(d);document.querySelectorAll("nav button")[2].click();}
+    alert("Transfert réussi ✓");
+  }catch(e){alert("Code invalide : "+e.message)}
+}
+function delBoiler(n){
+  if(!confirm("Supprimer la fiche "+n+" ?"))return;
+  var all=JSON.parse(localStorage.getItem("bo-list")||"{}");delete all[n];localStorage.setItem("bo-list",JSON.stringify(all));loadBoList();
+}
+// --- Module Plans (dessin de pièce à l'échelle) ---
+var PL={rooms:[],active:0,scale:0,mode:"draw",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null};
+var plPtrs={};
+function plNewRoom(name){var fl=(PL.floor||0);var n=1;PL.rooms.forEach(function(r){if((r.fl||0)===fl)n++});return{name:name||("Pièce "+n),pts:[],closed:false,locks:[],ops:[],h:null,fl:fl}}
+function plRoomsOf(fl){return PL.rooms.filter(function(r){return (r.fl||0)===fl})}
+function plR(){return PL.rooms[PL.active]}
+function plXY(x,y){var s=$("pl-svg"),r=s.getBoundingClientRect(),vb=PL.vb;return{x:vb.x+(x-r.left)/r.width*vb.w,y:vb.y+(y-r.top)/r.height*vb.h}}
+function plDist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function plRad(f){return Math.min(30,f*PL.vb.w/400)} // rayon de tolérance adapté au zoom
+function plSnap(p,ref){ // aimantation axes + 45° ; renvoie {x,y,s}
+  if(!ref)return{x:p.x,y:p.y,s:false};
+  var dx=p.x-ref.x,dy=p.y-ref.y,d=Math.hypot(dx,dy);if(d<1)return{x:p.x,y:p.y,s:false};
+  var ang=Math.atan2(dy,dx),sn=Math.round(ang/(Math.PI/4))*(Math.PI/4);
+  if(Math.abs(ang-sn)<0.12)return{x:ref.x+Math.cos(sn)*d,y:ref.y+Math.sin(sn)*d,s:true};
+  return{x:p.x,y:p.y,s:false};
+}
+function plSegsOf(R){var n=R.pts.length,out=[],i;for(i=0;i<n-1;i++)out.push([i,i+1]);if(R.closed&&n>2)out.push([n-1,0]);return out}
+function plSegs(){return plSegsOf(plR())}
+function plSharedWall(ri,wi){ // mur wi de la pièce ri partagé (même partiellement) avec une autre pièce ?
+  var A=PL.rooms[ri];if(!A||!A.closed)return null;var sa=plSegsOf(A)[wi];if(!sa)return null;
+  var A0=A.pts[sa[0]],A1=A.pts[sa[1]],la=plDist(A0,A1);if(la<0.01)return null;
+  var ux=(A1.x-A0.x)/la,uy=(A1.y-A0.y)/la;
+  for(var j=0;j<PL.rooms.length;j++){if(j===ri)continue;var B=PL.rooms[j];if(!B||!B.closed)continue;if((B.fl||0)!==(A.fl||0))continue; // jumeaux : même étage uniquement
+    var sb=plSegsOf(B);for(var k=0;k<sb.length;k++){
+      var B0=B.pts[sb[k][0]],B1=B.pts[sb[k][1]],lb=plDist(B0,B1);if(lb<0.01)continue;
+      var vx=(B1.x-B0.x)/lb,vy=(B1.y-B0.y)/lb,dot=ux*vx+uy*vy;
+      if(Math.abs(dot)<0.99)continue; // pas colinéaires (peu importe le sens)
+      var mx=(B0.x+B1.x)/2-A0.x,my=(B0.y+B1.y)/2-A0.y;
+      if(Math.abs(mx*uy-my*ux)>0.5)continue; // pas alignés
+      return{rj:j,wj:k,eps:dot>0?1:-1,shift:((A0.x-B0.x)*vx+(A0.y-B0.y)*vy)*PL.scale}; // a_B = shift + eps.a_A (m)
+    }}
+  return null}
+function plSyncTwin(ri,op,del){ // ouverture jumelle dans la pièce voisine (mur partagé, même partiel)
+  var sh=plSharedWall(ri,op.w);if(!sh)return;
+  var A=PL.rooms[ri],sa=plSegsOf(A)[op.w];
+  var B=PL.rooms[sh.rj],sb=plSegsOf(B)[sh.wj];
+  var lenB=plDist(B.pts[sb[0]],B.pts[sb[1]])*PL.scale;
+  var a2=sh.eps>0?sh.shift+op.a:sh.shift-op.a-op.l;
+  var B=PL.rooms[sh.rj],tw=null;
+  (B.ops||[]).forEach(function(o){if(o.twid===op.id)tw=o});
+  if(del){if(tw)B.ops.splice(B.ops.indexOf(tw),1);return}
+  if(a2<-0.05||a2+op.l>lenB+0.05)return; // l'ouverture déborde du tronçon partagé : pas de jumelle
+  a2=Math.max(0,Math.min(a2,lenB-op.l));
+  var lbu=plDist(B.pts[sb[0]],B.pts[sb[1]]);
+  var uBx=(B.pts[sb[1]].x-B.pts[sb[0]].x)/lbu,uBy=(B.pts[sb[1]].y-B.pts[sb[0]].y)/lbu;
+  var mB={x:B.pts[sb[0]].x+uBx*(a2/PL.scale+op.l/PL.scale/2),y:B.pts[sb[0]].y+uBy*(a2/PL.scale+op.l/PL.scale/2)};
+  var nB={x:-uBy,y:uBx};
+  var swA=plInside(A,{x:mB.x+nB.x*3,y:mB.y+nB.y*3})?1:-1; // cote de la piece d'origine
+  if(!tw){B.ops=B.ops||[];tw={w:sh.wj,a:a2,l:op.l,t:op.t,twid:op.id,sw:swA};B.ops.push(tw)}else{tw.a=a2;tw.l=op.l;tw.t=op.t;tw.sw=swA}
+  tw.t=op.t; // jumelle du même type ; à l'écran un seul battant (le jumeau), à l'impression la porte apparaît dans les deux pièces
+  tw.hy=op.hy;tw.al=op.al;tw.au=op.au; // fenêtre : mêmes hauteurs des deux côtés du mur
+  tw.swing=op.swing; // porte : même sens d'ouverture des deux côtés
+}
+var RAD_TYPES={ // profondeur (m) et puissance W/m2 frontal a dT50 (75/65/20) par type de radiateur compact
+  "11":{d:0.06,pw:1450},"20":{d:0.10,pw:1900},"21":{d:0.07,pw:2000},
+  "22":{d:0.10,pw:2650},"30":{d:0.15,pw:2900},"33":{d:0.15,pw:3800}};
+function plRadPower(o){ // puissances estimees (W) : 75/65/20 (=dT50) et 45/35/20 (=dT20, loi exponentielle n=1.3)
+  if(o.t!=="rad"||!o.hh||o.hh<=0||o.w<=0)return null;
+  var rt=o.rt||"22",k=RAD_TYPES[rt]||RAD_TYPES["22"];
+  var p50=k.pw*o.w*o.hh;
+  return{p50:Math.round(p50),p20:Math.round(p50*Math.pow(20/50,1.3))};
+}
+var PL_OBJS={ // dimensions standards en metres (modifiables par objet)
+  boiler:{n:"Chaudière",w:0.6,h:1.2},
+  tank:{n:"Ballon ECS / tampon",w:0.65,h:0.65},
+  rad:{n:"Radiateur",w:1.2,h:0.1},
+  stair:{n:"Escalier",w:0.9,h:2.6},
+  pacout:{n:"PAC extérieure",w:1.0,h:0.3},
+  pacin:{n:"PAC intérieure",w:0.5,h:0.35},
+  clim:{n:"Climatisation",w:0.87,h:0.3},
+  ann:{n:"Annotation",w:0.4,h:0.4},
+  north:{n:"Flèche Nord",w:0.3,h:0.3},
+  elec:{n:"Coffret électrique",w:0.2,h:0.45},
+  drain:{n:"Point de décharge",w:0.2,h:0.2},
+  water:{n:"Compteur d'eau",w:0.2,h:0.2},
+  inv:{n:"Onduleur photovoltaïque",w:0.5,h:0.25},
+  batt:{n:"Batterie photovoltaïque",w:0.6,h:0.22},
+  pv:{n:"Champ photovoltaïque",w:1.15,h:1.46},
+  velux:{n:"Vélux",w:0.78,h:0.8},
+  chim:{n:"Cheminée",w:0.6,h:0.6}
+};
+var OBJ_CAT={boiler:"chaud",tank:"chaud",rad:"chaud",pacout:"chaud",pacin:"chaud",clim:"chaud",elec:"elec",drain:"elec",water:"elec",inv:"elec",batt:"elec",pv:"toit",velux:"toit",chim:"toit",stair:"div",ann:"div",north:"div"};
+function plSetObj(t){PL.objType=t;PL.objSel=-1;$("pl-objedit").style.display="none";plObjBarHi();plRender()}
+function plObjBarHi(){PL.objCat=PL.objCat||"chaud";
+  Object.keys(PL_OBJS).forEach(function(k){var b=$("pl-ob-"+k);if(b){b.parentNode.style.display=(OBJ_CAT[k]===PL.objCat)?"block":"none";b.classList.toggle("on",k===PL.objType&&PL.mode==="obj")}});
+  ["chaud","elec","toit","div"].forEach(function(c){var b=$("pl-cat-"+c);if(b)b.classList.toggle("on",c===PL.objCat&&PL.mode==="obj")})}
+function plSetObjCat(c){PL.objCat=c;plObjBarHi()}
+function plObjAt(p){ // objet sous le doigt (rectangle pivete)
+  var i,o,dx,dy,co,si,pad=plRad(10);
+  for(i=PL.objs.length-1;i>=0;i--){o=PL.objs[i];
+    if((o.fl||0)!==(PL.floor||0))continue; // objets de l'étage courant uniquement
+    dx=p.x-o.x;dy=p.y-o.y;co=Math.cos(-(o.rot||0)*Math.PI/180);si=Math.sin(-(o.rot||0)*Math.PI/180);
+    var lx=dx*co-dy*si,ly=dx*si+dy*co;
+    if(Math.abs(lx)<=o.w/2/PL.scale+pad&&Math.abs(ly)<=o.h/2/PL.scale+pad)return i}
+  return -1;
+}
+function plObjSVG(o,oi,gcol){ // dessin centré sur (0,0), en unites du plan (gcol : couleur imposée, pour l'étage voisin en transparence)
+  var wu=o.w/PL.scale,hu=o.h/PL.scale,x0=-wu/2,y0=-hu/2;
+  var sel=(PL.mode==="obj"||PL.mode==="sel")&&PL.objSel===oi,col=sel?"#f5b800":(gcol||(o.nw?"#1e9e50":"#16324f")),i,h="";
+  h+="<g transform='translate("+o.x+","+o.y+") rotate("+(o.rot||0)+")'>";
+  if(o.t==="tank"){ // ballon : cercle + axe
+    h+="<ellipse cx='0' cy='0' rx='"+wu/2+"' ry='"+hu/2+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<line x1='0' y1='"+(-hu/2)+"' x2='0' y2='"+hu/2+"' stroke='"+col+"' stroke-width='.8' stroke-dasharray='2 2'/>";
+  }else if(o.t==="stair"){ // escalier : rectangle + marches + flèche de sens
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    var ns=Math.max(2,Math.round(o.h/0.2));
+    for(i=1;i<ns;i++)h+="<line x1='"+x0+"' y1='"+(y0+hu*i/ns)+"' x2='"+(x0+wu)+"' y2='"+(y0+hu*i/ns)+"' stroke='"+col+"' stroke-width='.8'/>";
+    h+="<line x1='0' y1='"+(y0+hu*0.12)+"' x2='0' y2='"+(y0+hu*0.88)+"' stroke='"+col+"' stroke-width='1'/>";
+    h+="<path d='M-3.5 "+(y0+hu*0.78)+" L0 "+(y0+hu*0.9)+" L3.5 "+(y0+hu*0.78)+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+  }else if(o.t==="pacout"){ // PAC ext : rectangle + 2 ventilateurs
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<circle cx='"+(-wu/4)+"' cy='0' r='"+Math.min(wu,hu)/3.2+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+    h+="<circle cx='"+(wu/4)+"' cy='0' r='"+Math.min(wu,hu)/3.2+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+    h+="<line x1='"+(-wu/4-Math.min(wu,hu)/3.2)+"' y1='0' x2='"+(-wu/4+Math.min(wu,hu)/3.2)+"' y2='0' stroke='"+col+"' stroke-width='.7'/>";
+    h+="<line x1='"+(wu/4-Math.min(wu,hu)/3.2)+"' y1='0' x2='"+(wu/4+Math.min(wu,hu)/3.2)+"' y2='0' stroke='"+col+"' stroke-width='.7'/>";
+  }else if(o.t==="rad"){ // radiateur : corps + ailettes
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#fff' stroke='"+col+"' stroke-width='1.4'/>";
+    var nf=Math.max(2,Math.round(o.w/0.07));
+    for(i=1;i<nf;i++)h+="<line x1='"+(x0+wu*i/nf)+"' y1='"+y0+"' x2='"+(x0+wu*i/nf)+"' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='.7'/>";
+  }else if(o.t==="pacin"){ // PAC int murale : comme une chaudiere gaz murale
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)*0.22+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+    h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)*0.08+"' fill='"+col+"'/>";
+  }else if(o.t==="clim"){ // clim : cassette + volets
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.4'/>";
+    for(i=1;i<=3;i++)h+="<line x1='"+(x0+wu*0.08)+"' y1='"+(y0+hu*i/4)+"' x2='"+(x0+wu*0.92)+"' y2='"+(y0+hu*i/4)+"' stroke='"+col+"' stroke-width='.7'/>";
+  }else if(o.t==="ann"){ // point d'annotation : lettre dans un cercle de couleur
+    var m0=PL._om?PL._om.get(o):null,lt=(m0&&m0.letter)?m0.letter:"?";
+    h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)/2+"' fill='#f5b800' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<text x='0' y='"+(Math.min(wu,hu)*0.16)+"' text-anchor='middle' font-size='"+Math.min(wu,hu)*0.62+"' font-weight='700' fill='#16324f' pointer-events='none'>"+lt+"</text>";
+  }else if(o.t==="north"){ // fleche du Nord + lettre N (contre-pivotee pour rester lisible)
+    var rr=Math.min(wu,hu),ag=((o.rot||0)%360)*Math.PI/180;
+    h+="<circle cx='0' cy='0' r='"+rr*0.75+"' fill='#fff' stroke='"+col+"' stroke-width='1.4'/>";
+    h+="<path d='M0 "+(-rr*0.66)+" L"+(rr*0.2)+" "+(rr*0.12)+" L0 "+(rr*0.02)+" L"+(-rr*0.2)+" "+(rr*0.12)+" Z' fill='#16324f'/>";
+    h+="<line x1='0' y1='"+(rr*0.02)+"' x2='0' y2='"+(rr*0.6)+"' stroke='#16324f' stroke-width='1.4'/>";
+    h+="<g transform='rotate("+(-(o.rot||0))+" 0 "+(-rr*0.55)+")'><text x='0' y='"+(-rr*0.42)+"' text-anchor='middle' font-size='"+rr*0.34+"' font-weight='700' fill='#16324f' pointer-events='none'>N</text></g>";
+  }else if(o.t==="elec"){ // coffret electrique : rectangle + eclair
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='1.5' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<path d='M"+(wu*0.06)+" "+(-hu*0.36)+" L"+(-wu*0.16)+" "+(hu*0.04)+" L"+(-wu*0.01)+" "+(hu*0.04)+" L"+(-wu*0.06)+" "+(hu*0.36)+" L"+(wu*0.16)+" "+(-hu*0.04)+" L"+(wu*0.01)+" "+(-hu*0.04)+" Z' fill='"+col+"'/>";
+  }else if(o.t==="drain"){ // point de decharge : cercle + EU
+    var r3=Math.min(wu,hu)/2;
+    h+="<circle cx='0' cy='0' r='"+r3+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<text x='0' y='"+(r3*0.34)+"' text-anchor='middle' font-size='"+(r3*0.85)+"' font-weight='700' fill='"+col+"' pointer-events='none'>EU</text>";
+  }else if(o.t==="water"){ // compteur d'eau : cercle + C
+    var r4=Math.min(wu,hu)/2;
+    h+="<circle cx='0' cy='0' r='"+r4+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<text x='0' y='"+(r4*0.36)+"' text-anchor='middle' font-size='"+(r4*0.95)+"' font-weight='700' fill='"+col+"' pointer-events='none'>C</text>";
+  }else if(o.t==="inv"){ // onduleur PV : rectangle + diagonale, onde AC en haut-gauche, traits DC en bas-droite
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<line x1='"+x0+"' y1='"+(y0+hu)+"' x2='"+(x0+wu)+"' y2='"+y0+"' stroke='"+col+"' stroke-width='1.2'/>";
+    h+="<path d='M"+(x0+wu*0.08)+" "+(y0+hu*0.27)+" Q"+(x0+wu*0.16)+" "+(y0+hu*0.13)+" "+(x0+wu*0.24)+" "+(y0+hu*0.27)+" Q"+(x0+wu*0.32)+" "+(y0+hu*0.41)+" "+(x0+wu*0.40)+" "+(y0+hu*0.27)+"' fill='none' stroke='"+col+"' stroke-width='1.2'/>";
+    h+="<line x1='"+(x0+wu*0.62)+"' y1='"+(y0+hu*0.62)+"' x2='"+(x0+wu*0.90)+"' y2='"+(y0+hu*0.62)+"' stroke='"+col+"' stroke-width='1'/>";
+    h+="<line x1='"+(x0+wu*0.62)+"' y1='"+(y0+hu*0.75)+"' x2='"+(x0+wu*0.90)+"' y2='"+(y0+hu*0.75)+"' stroke='"+col+"' stroke-width='1'/>";
+    h+="<line x1='"+(x0+wu*0.62)+"' y1='"+(y0+hu*0.88)+"' x2='"+(x0+wu*0.90)+"' y2='"+(y0+hu*0.88)+"' stroke='"+col+"' stroke-width='1'/>";
+  }else if(o.t==="batt"){ // batterie PV : rectangle + symbole +/-
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<line x1='"+(x0+wu*0.18)+"' y1='0' x2='"+(x0+wu*0.44)+"' y2='0' stroke='"+col+"' stroke-width='1.4'/>";
+    h+="<line x1='"+(x0+wu*0.31)+"' y1='"+(-hu*0.14)+"' x2='"+(x0+wu*0.31)+"' y2='"+(hu*0.14)+"' stroke='"+col+"' stroke-width='1.4'/>";
+    h+="<line x1='"+(x0+wu*0.56)+"' y1='0' x2='"+(x0+wu*0.82)+"' y2='0' stroke='"+col+"' stroke-width='1.4'/>";
+  }else if(o.t==="pv"){ // champ PV : grille de panneaux, triangle inverse hachure par panneau (symbole standard)
+    h+="<defs><pattern id='pvh"+oi+"' width='4' height='4' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'><line x1='0' y1='0' x2='0' y2='4' stroke='"+col+"' stroke-width='.7'/></pattern></defs>";
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    var cw2=wu/o.nx,ch2=hu/o.ny,ix2,iy2;
+    for(ix2=1;ix2<o.nx;ix2++)h+="<line x1='"+(x0+cw2*ix2)+"' y1='"+y0+"' x2='"+(x0+cw2*ix2)+"' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='.9'/>";
+    for(iy2=1;iy2<o.ny;iy2++)h+="<line x1='"+x0+"' y1='"+(y0+ch2*iy2)+"' x2='"+(x0+wu)+"' y2='"+(y0+ch2*iy2)+"' stroke='"+col+"' stroke-width='.9'/>";
+    if(o.nx*o.ny<=40)for(iy2=0;iy2<o.ny;iy2++)for(ix2=0;ix2<o.nx;ix2++){
+      if(o.ori==="l")h+="<path d='M"+(x0+cw2*ix2)+" "+(y0+ch2*iy2)+" L"+(x0+cw2*ix2)+" "+(y0+ch2*(iy2+1))+" L"+(x0+cw2*(ix2+1))+" "+(y0+ch2*(iy2+0.5))+" Z' fill='url(#pvh"+oi+")' stroke='"+col+"' stroke-width='.8'/>"; // paysage : pointe a droite
+      else h+="<path d='M"+(x0+cw2*ix2)+" "+(y0+ch2*iy2)+" L"+(x0+cw2*(ix2+1))+" "+(y0+ch2*iy2)+" L"+(x0+cw2*(ix2+0.5))+" "+(y0+ch2*(iy2+1))+" Z' fill='url(#pvh"+oi+")' stroke='"+col+"' stroke-width='.8'/>"; // portrait : pointe en bas
+    }
+  }else if(o.t==="velux"){ // velux : double cadre
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<rect x='"+(x0+wu*0.14)+"' y='"+(y0+hu*0.14)+"' width='"+(wu*0.72)+"' height='"+(hu*0.72)+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+  }else if(o.t==="chim"){ // cheminée : rectangle + croix
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<line x1='"+x0+"' y1='"+y0+"' x2='"+(x0+wu)+"' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='1'/>";
+    h+="<line x1='"+(x0+wu)+"' y1='"+y0+"' x2='"+x0+"' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='1'/>";
+  }else{ // chaudière (defaut) : corps + bruleur
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)*0.22+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+    h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)*0.08+"' fill='"+col+"'/>";
+  }
+  var mt=PL._om?PL._om.get(o):null; // numero si doublons du meme type
+  if(mt&&mt.num){
+    h+="<circle cx='"+(wu/2)+"' cy='"+(-hu/2)+"' r='7' fill='#16324f' stroke='#fff' stroke-width='1'/>";
+    h+="<text x='"+(wu/2)+"' y='"+(-hu/2+2.8)+"' text-anchor='middle' font-size='8' font-weight='700' fill='#fff' pointer-events='none'>"+mt.num+"</text>";
+  }
+  h+="</g>";
+  return h;
+}
+function plObjShowEdit(){var o=PL.objs[PL.objSel];
+  if(!o){$("pl-objedit").style.display="none";return}
+  $("pl-objt").textContent=PL_OBJS[o.t]?PL_OBJS[o.t].n:o.t;
+  $("pl-obj-w").value=Math.round(o.w*100);$("pl-obj-h").value=Math.round(o.h*100);
+  $("pl-obj-rem").value=o.rem||"";
+  $("pl-obj-rot").value=Math.round(o.rot||0);
+  $("pl-obj-nw").checked=!!o.nw;
+  var isRad=o.t==="rad",isPv=o.t==="pv",isTilt=(o.t==="pv"||o.t==="velux"||o.t==="chim");
+  $("pl-obj-h-w").style.display=(isRad||isPv)?"none":"block";
+  if(isPv)$("pl-obj-w").parentNode.style.display="none";else $("pl-obj-w").parentNode.style.display="block";
+  $("pl-rad-t-w").style.display=isRad?"block":"none";
+  $("pl-rad-h-w").style.display=isRad?"block":"none";
+  $("pl-tilt-w").style.display=isTilt?"block":"none";
+  $("pl-obj-tilt").value=(o.tilt!=null)?o.tilt:"35";
+  ["pl-pv-w","pl-pv-nx-w","pl-pv-ny-w"].forEach(function(id){$(id).style.display=isPv?"block":"none"});
+  if(isPv){$("pl-pv-ori").value=o.ori||"p";$("pl-pv-nx").value=o.nx||1;$("pl-pv-ny").value=o.ny||1}
+  if(o.t==="velux"||o.t==="chim")$("pl-obj-h").value=Math.round((o.hs||o.h)*100);
+  if(isRad){$("pl-radtype").value=o.rt||"22";$("pl-radh").value=o.hh?Math.round(o.hh*100):""}
+  $("pl-objedit").style.display="grid"}
+function plObjApply(){var o=PL.objs[PL.objSel];if(!o)return;plPush();
+  var w=parseFloat($("pl-obj-w").value),h=parseFloat($("pl-obj-h").value);
+  if(!isNaN(w)&&w>5&&w<1000)o.w=w/100;
+  if(!isNaN(h)&&h>5&&h<1000)o.h=h/100;
+  o.rem=$("pl-obj-rem").value.trim();
+  o.nw=$("pl-obj-nw").checked;
+  var rot=parseFloat($("pl-obj-rot").value);
+  if(!isNaN(rot))o.rot=((rot%360)+360)%360;
+  if(o.t==="rad"){ // profondeur imposee par le type + hauteur (pour la puissance)
+    o.rt=$("pl-radtype").value||"22";
+    o.h=(RAD_TYPES[o.rt]||RAD_TYPES["22"]).d;
+    var hh2=parseFloat($("pl-radh").value);
+    o.hh=(!isNaN(hh2)&&hh2>5&&hh2<3000)?hh2/100:null;
+  }
+  if(o.t==="pv"){ // champ PV : panneau 115x178, o.h = rangées x (h pente) x cos(inclinaison)
+    o.ori=$("pl-pv-ori").value==="l"?"l":"p";
+    o.nx=Math.max(1,Math.min(50,parseInt($("pl-pv-nx").value)||1));
+    o.ny=Math.max(1,Math.min(50,parseInt($("pl-pv-ny").value)||1));
+    var tl=parseFloat($("pl-obj-tilt").value);o.tilt=(!isNaN(tl)&&tl>=0&&tl<89)?tl:35;
+    var pw2=(o.ori==="p")?1.15:1.78,ph2=(o.ori==="p")?1.78:1.15;
+    o.w=o.nx*pw2;o.h=o.ny*ph2*Math.cos(o.tilt*Math.PI/180);
+  }
+  if(o.t==="velux"||o.t==="chim"){ // largeur saisie = dimension dans la pente -> aplatie par cos(inclinaison)
+    var tl2=parseFloat($("pl-obj-tilt").value);o.tilt=(!isNaN(tl2)&&tl2>=0&&tl2<90)?tl2:0;
+    if(!isNaN(h)&&h>5&&h<1000)o.hs=h/100;
+    if(!o.hs)o.hs=o.h;
+    o.h=o.hs*Math.cos(o.tilt*Math.PI/180);
+  }
+  plObjShowEdit();plRender()}
+function plObjRot(){var o=PL.objs[PL.objSel];if(!o)return;plPush();o.rot=((o.rot||0)+90)%360;plRender()}
+function plObjDel(){if(PL.objSel<0||!PL.objs[PL.objSel])return;plPush();PL.objs.splice(PL.objSel,1);PL.objSel=-1;$("pl-objedit").style.display="none";plRender()}
+function plObjTableHTML(objs){var r="";
+  var om=plObjMeta();
+  objs.forEach(function(o){var n=PL_OBJS[o.t]?PL_OBJS[o.t].n:o.t,m=om.get(o)||{};
+    if(o.t==="ann"&&m.letter)n="Annotation "+m.letter;
+    if(o.t==="rad")n="Radiateur T"+(o.rt||"22");
+    var pp=plRadPower(o);
+    var dim=(o.t==="rad")?(Math.round(o.w*100)+(o.hh?(" x h"+Math.round(o.hh*100)):"")+" cm"):((o.t==="pv")?(o.nx+"×"+o.ny+" panneaux"+(o.tilt?" · "+o.tilt+"°":"")+" · à plat "+Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm"):((o.t==="velux"||o.t==="chim")?(Math.round(o.w*100)+" × "+Math.round((o.hs||o.h)*100)+" cm"+(o.tilt?" · "+o.tilt+"°":"")):(Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm")));
+    r+="<tr><td>"+(m.num||"-")+"</td><td>"+plEsc(n)+"</td><td>"+dim+"</td><td>"+(pp?fmt(pp.p50,0)+" W · "+fmt(pp.p20,0)+" W":"-")+"</td><td>"+(o.nw?"<span style='color:#1e9e50;font-weight:600'>À installer</span>":"En place")+"</td><td>"+plEsc(o.rem||"")+"</td></tr>"});
+  return "<table><tr><th>N°</th><th>Objet</th><th>Dimensions</th><th>Puissance 75/65 · 45/35</th><th>État</th><th>Remarque</th></tr>"+r+"</table>"}
+function plObjMeta(){ // Map objet -> {num (doublons), letter (annotations A, B, C…)}
+  var cnt={},idx={},om=new Map(),annC=0;
+  PL.objs.forEach(function(o){cnt[o.t]=(cnt[o.t]||0)+1});
+  PL.objs.forEach(function(o){
+    var m={};
+    if(cnt[o.t]>1){idx[o.t]=(idx[o.t]||0)+1;m.num=idx[o.t]}
+    if(o.t==="ann")m.letter=String.fromCharCode(65+annC++);
+    om.set(o,m);
+  });
+  return om}
+function plObjListRefresh(){var el=$("pl-objlist");if(!el)return;
+  var objsF=PL.objs.filter(function(o){return (o.fl||0)===(PL.floor||0)});
+  if(!objsF.length){el.innerHTML="";return}
+  el.innerHTML="<div style='font-weight:600;margin-bottom:4px'>📦 Objets de "+plEsc((PL.floors[PL.floor||0]||{}).name||"l'étage")+"</div>"+plObjTableHTML(objsF)}
+function plSyncAllTwins(){ // resynchronise toutes les jumelles (après déplacement de pièce ou cotation)
+  PL.rooms.forEach(function(Rm){Rm.ops=(Rm.ops||[]).filter(function(o){return !o.twid})});
+  PL.rooms.forEach(function(Rm,ri){(Rm.ops||[]).forEach(function(op){if(op.id)plSyncTwin(ri,op,false)})});
+}
+function plPtSegDist(p,a,b){var dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy;if(!l2)return plDist(p,a);var t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l2));return plDist(p,{x:a.x+t*dx,y:a.y+t*dy})}
+function plVertSnap(p,exR,exI){ // magnétisme : sommets de l'étage courant + transparence + extrémités des traits
+  var best=null,bd=plRad(14);
+  PL.rooms.forEach(function(Rm,ri){var fl=(Rm.fl||0);if(fl!==(PL.floor||0)&&fl!==PL.ghost)return;
+    Rm.pts.forEach(function(q,idx){
+    if(ri===exR&&idx===exI)return;
+    var d=plDist(p,q);if(d<bd){bd=d;best={x:q.x,y:q.y,ri:ri,idx:idx}}})});
+  (PL.lines||[]).forEach(function(ln,li){if(!ln||li===PL._lex)return;
+    ["a","b"].forEach(function(k2){var q=ln[k2];if(!q)return;
+      var d=plDist(p,q);if(d<bd){bd=d;best={x:q.x,y:q.y,ri:-2,idx:-1}}})});
+  return best;
+}
+function plPush(){ // historique pour l'annulation
+  PL.history.push({rooms:JSON.parse(JSON.stringify(PL.rooms)),objs:JSON.parse(JSON.stringify(PL.objs)),lines:JSON.parse(JSON.stringify(PL.lines||[])),floors:JSON.parse(JSON.stringify(PL.floors||[{name:"Étage 0"}])),active:PL.active,scale:PL.scale,pen:PL.pen,floor:PL.floor||0});
+  if(PL.history.length>60)PL.history.shift();
+}
+function plInside(Rm,p){var i,j,c=false,n=Rm.pts.length;if(!Rm.closed||n<3)return true;
+for(i=0,j=n-1;i<n;j=i++){var a=Rm.pts[i],b=Rm.pts[j];
+if(((a.y>p.y)!==(b.y>p.y))&&(p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x))c=!c}
+return c}
+function plOpNums(){ // numero unique par ouverture (jumelle = meme numero que l'originale)
+  var m={},n=0;
+  PL.rooms.forEach(function(Rm,ri){(Rm.ops||[]).forEach(function(op,oi){if(!op)return;
+    var k=(op.twid!=null||op.id!=null)?("o"+(op.twid!=null?op.twid:op.id)):("u"+ri+"-"+oi);
+    if(!(k in m))m[k]=++n;op.n=m[k]})});
+  return m}
+function plOpTableHTML(R){var r="";
+  (R.ops||[]).forEach(function(op){if(!op)return;
+    var t=op.t==="door"?"Porte":(op.t==="win"?"Fenêtre":"Ouverture");
+    var cm=function(v){return v!=null?Math.round(v*100):""};
+    r+="<tr><td>"+(op.n||"")+"</td><td>"+t+"</td><td>"+Math.round(op.l*100)+"</td><td>"+cm(op.hy)+"</td><td>"+cm(op.al)+"</td><td>"+cm(op.au)+"</td><td>"+plEsc(op.rem||"")+"</td></tr>"});
+  return "<table><tr><th>N°</th><th>Type</th><th>Largeur (cm)</th><th>Hauteur (cm)</th><th>Allège (cm)</th><th>Au-dessus (cm)</th><th>Remarque</th></tr>"+r+"</table>"}
+function plRender(){
+  var s=$("pl-svg"),h="",vb=PL.vb,i,R=plR(),n=R.pts.length;
+  plOpNums();
+  s.setAttribute("viewBox",vb.x+" "+vb.y+" "+vb.w+" "+vb.h);
+  var step=vb.w<120?10:(vb.w<240?20:40); // grille adaptée au zoom
+  for(i=Math.floor(vb.x/step)*step;i<=vb.x+vb.w;i+=step)h+="<line x1='"+i+"' y1='"+vb.y+"' x2='"+i+"' y2='"+(vb.y+vb.h)+"' stroke='#e3ecf0'/>";
+  for(i=Math.floor(vb.y/step)*step;i<=vb.y+vb.h;i+=step)h+="<line x1='"+vb.x+"' y1='"+i+"' x2='"+(vb.x+vb.w)+"' y2='"+i+"' stroke='#e3ecf0'/>";
+  var anyPts=false;
+  var gbGh=(PL.scale>0&&PL.wt>0)?Math.min(60,Math.max(1.5,PL.wt/PL.scale)):0;
+  if(PL.ghost!=null&&PL.floors[PL.ghost]){ // étage voisin en transparence : dessin COMPLET (murs, ouvertures, objets, noms) en gris, sans cotes
+    h+="<g opacity='.6'>";
+    PL.rooms.forEach(function(Rm){if((Rm.fl||0)!==PL.ghost||Rm.pts.length<2)return;
+      var m=Rm.pts.length,dg="M"+Rm.pts[0].x+" "+Rm.pts[0].y;for(var k=1;k<Rm.pts.length;k++)dg+="L"+Rm.pts[k].x+" "+Rm.pts[k].y;if(Rm.closed&&Rm.pts.length>2)dg+="Z";
+      h+="<path d='"+dg+"' fill='"+(Rm.closed&&Rm.pts.length>2?"#f3f6f8":"none")+"' stroke='#9fb0ba' stroke-width='"+(gbGh>0?gbGh:1.6)+"' stroke-linejoin='miter' stroke-linecap='butt'/>";
+    });
+    PL.rooms.forEach(function(Rm2){if((Rm2.fl||0)!==PL.ghost)return; // ouvertures de l'étage voisin : simple trait gris
+      var segs2=plSegsOf(Rm2);
+      (Rm2.ops||[]).forEach(function(op){if(!op||op.w>=segs2.length)return;var g2=segs2[op.w],A=Rm2.pts[g2[0]],B=Rm2.pts[g2[1]];
+        var Lu=plDist(A,B);if(Lu<0.01)return;var ux=(B.x-A.x)/Lu,uy=(B.y-A.y)/Lu;
+        var u0=Math.max(0,Math.min(Lu,op.a/PL.scale)),u1=Math.max(0,Math.min(Lu,(op.a+op.l)/PL.scale));if(u1-u0<0.05)return;
+        var P0={x:A.x+ux*u0,y:A.y+uy*u0},P1={x:A.x+ux*u1,y:A.y+uy*u1};
+        h+="<line x1='"+P0.x+"' y1='"+P0.y+"' x2='"+P1.x+"' y2='"+P1.y+"' stroke='#eef2f4' stroke-width='"+(gbGh+1.2)+"' stroke-linecap='butt'/>";
+        h+="<line x1='"+P0.x+"' y1='"+P0.y+"' x2='"+P1.x+"' y2='"+P1.y+"' stroke='#9fb0ba' stroke-width='1.4' stroke-linecap='butt'/>";
+      });
+    });
+    (PL.objs||[]).forEach(function(o,oi){if(!o||(o.fl||0)!==PL.ghost)return;h+=plObjSVG(o,-1,"#8a9aa4")}); // objets de l'étage voisin
+    PL.rooms.forEach(function(Rm){if((Rm.fl||0)!==PL.ghost||!Rm.closed||Rm.pts.length<3)return; // nom de pièce discret
+      var m=Rm.pts.length,cx2=0,cy2=0,ar2=0,j2;
+      for(j2=0;j2<m;j2++){var q1=Rm.pts[j2],q2=Rm.pts[(j2+1)%m],cr=q1.x*q2.y-q2.x*q1.y;ar2+=cr;cx2+=(q1.x+q2.x)*cr;cy2+=(q1.y+q2.y)*cr}
+      if(Math.abs(ar2)>0.001){cx2/=3*ar2;cy2/=3*ar2}else{cx2=0;cy2=0;for(j2=0;j2<m;j2++){cx2+=Rm.pts[j2].x;cy2+=Rm.pts[j2].y}cx2/=m;cy2/=m}
+      h+="<text x='"+cx2+"' y='"+(cy2+3)+"' text-anchor='middle' font-size='8' fill='#8a9aa4' font-style='italic' pointer-events='none'>"+plEsc(Rm.name)+"</text>";
+    });
+    h+="<text x='"+(vb.x+8)+"' y='"+(vb.y+16)+"' font-size='9' fill='#7f97a3' font-style='italic'>"+plEsc(PL.floors[PL.ghost].name)+" (transparence)</text>";
+    h+="</g>";
+  }
+  h+="<g opacity='"+(PL.ghost!=null?".85":"1")+"'>"; // étage courant légèrement transparent quand l'étage voisin est affiché (dessous visible)
+  var bandG=(PL.scale>0&&PL.wt>0)?Math.min(60,Math.max(1.5,PL.wt/PL.scale)):0;
+  PL.rooms.map(function(r2,idx2){return idx2}).sort(function(x,y){return((x===PL.active)-(y===PL.active))||(x-y)}).forEach(function(ri){var Rm=PL.rooms[ri]; // 1) murs : axe du mur, épaisseur centrée ; pièce active dessinée en dernier
+    if((Rm.fl||0)!==(PL.floor||0))return; // seules les pièces de l'étage courant sont dessinées (les autres via transparence)
+    var act=ri===PL.active||PL.printAll,m=Rm.pts.length,segs=[];
+    if(m)anyPts=true;
+    for(i=0;i<m-1;i++)segs.push([i,i+1]);
+    if(Rm.closed&&m>2)segs.push([m-1,0]);
+    if(bandG>0&&m>1){
+      var bb=[],uni=true,k2;for(k2=0;k2<segs.length;k2++){bb.push(plBand(Rm,k2));if(Math.abs(bb[k2]-bandG)>0.01)uni=false}
+      if(uni){
+        var dpath="M"+Rm.pts[0].x+" "+Rm.pts[0].y;for(i=1;i<m;i++)dpath+="L"+Rm.pts[i].x+" "+Rm.pts[i].y;if(Rm.closed&&m>2)dpath+="Z";
+        h+="<path d='"+dpath+"' fill='"+(Rm.closed&&m>2?"#fff":"none")+"' stroke='"+(act?"#16324f":"#b6c4cc")+"' stroke-width='"+bandG+"' stroke-linejoin='miter' stroke-linecap='butt'/>";
+        if(act&&PL.sel>=0&&PL.mode!=="draw"&&PL.mode!=="door"&&segs[PL.sel]){var sgv=segs[PL.sel];h+="<line x1='"+Rm.pts[sgv[0]].x+"' y1='"+Rm.pts[sgv[0]].y+"' x2='"+Rm.pts[sgv[1]].x+"' y2='"+Rm.pts[sgv[1]].y+"' stroke='#f5b800' stroke-width='"+bandG+"' stroke-linecap='butt'/>";}
+      }else{ // épaisseurs par mur : fond blanc + un trait par mur (prolongés d'une demi-épaisseur aux angles)
+        if(Rm.closed&&m>2){var dp2="M"+Rm.pts[0].x+" "+Rm.pts[0].y;for(i=1;i<m;i++)dp2+="L"+Rm.pts[i].x+" "+Rm.pts[i].y;dp2+="Z";h+="<path d='"+dp2+"' fill='#fff' stroke='none'/>"}
+        segs.forEach(function(g,idx3){
+          var a=Rm.pts[g[0]],b=Rm.pts[g[1]],w2=bb[idx3]||1.5,lu2=plDist(a,b)||1;
+          var ux2=(b.x-a.x)/lu2,uy2=(b.y-a.y)/lu2,e2=w2/2;
+          var x1=a.x-ux2*e2,y1=a.y-uy2*e2,x2=b.x+ux2*e2,y2=b.y+uy2*e2;
+          var selW=act&&PL.sel===idx3&&PL.mode!=="draw"&&PL.mode!=="door";
+          h+="<line x1='"+x1+"' y1='"+y1+"' x2='"+x2+"' y2='"+y2+"' stroke='"+(selW?"#f5b800":(act?"#16324f":"#b6c4cc"))+"' stroke-width='"+w2+"' stroke-linecap='butt'/>";
+        });
+      }
+    }else{
+      segs.forEach(function(g,idx){
+        var a=Rm.pts[g[0]],b=Rm.pts[g[1]];
+        var sel=act&&PL.sel===idx&&PL.mode!=="draw";
+        h+="<line x1='"+a.x+"' y1='"+a.y+"' x2='"+b.x+"' y2='"+b.y+"' stroke='"+(sel?"#f5b800":(act?"#16324f":"#b6c4cc"))+"' stroke-width='"+(sel?4.5:(act?2.5:1.6))+"' stroke-linecap='round' fill='none'/>";
+      });
+    }
+    var showAng=act||!Rm.closed; // angles : pièce active + pièce en cours de tracé
+    if(showAng&&m>=3)for(i=0;i<m;i++){
+      var prev,next;
+      if(Rm.closed){prev=Rm.pts[(i-1+m)%m];next=Rm.pts[(i+1)%m]}
+      else{if(i===0||i===m-1)continue;prev=Rm.pts[i-1];next=Rm.pts[i+1]}
+      var a1=Math.atan2(Rm.pts[i].y-prev.y,Rm.pts[i].x-prev.x),a2=Math.atan2(next.y-Rm.pts[i].y,next.x-Rm.pts[i].x);
+      var turn=(a2-a1)*180/Math.PI;turn=((turn%360)+360)%360;if(turn>180)turn-=360;
+      var deg=Math.round(180-turn),mid=a1+(a2-a1)/2;
+      h+="<text x='"+(Rm.pts[i].x+Math.cos(mid)*15)+"' y='"+(Rm.pts[i].y+Math.sin(mid)*15+3)+"' text-anchor='middle' font-size='8' font-weight='700' pointer-events='none' fill='"+(Math.abs(deg-90)<3?"#f5b800":(act?"#a8bac4":"#c8d6dd"))+"'>"+deg+"</text>";
+    }
+  });
+  (PL.lines||[]).forEach(function(ln,li){ // 2bis) traits d'annotation (ni mur ni cote) : séparation de zone, faîtage...
+    if(!ln||!ln.a||!ln.b)return;
+    var selL=li===PL.lineSel&&(PL.mode==="sel"||PL.mode==="line");
+    h+="<line x1='"+ln.a.x+"' y1='"+ln.a.y+"' x2='"+ln.b.x+"' y2='"+ln.b.y+"' stroke='"+(selL?"#f5b800":"#5f7c8a")+"' stroke-width='"+(selL?2.8:1.8)+"' stroke-linecap='round'"+(ln.dash?" stroke-dasharray='7 5'":"")+"/>";
+  });
+  if(PL.penL){ // trait en cours : départ + prévisualisation
+    h+="<circle cx='"+PL.penL.x+"' cy='"+PL.penL.y+"' r='4' fill='#fff' stroke='#f5b800' stroke-width='2'/>";
+    if(PL.hoverL)h+="<line x1='"+PL.penL.x+"' y1='"+PL.penL.y+"' x2='"+PL.hoverL.x+"' y2='"+PL.hoverL.y+"' stroke='#f5b800' stroke-width='1.8' stroke-linecap='round' stroke-dasharray='"+(PL.lineDash?"7 5":"1 4")+"' opacity='.85'/>";
+  }
+    PL.rooms.map(function(r2,idx2){return idx2}).sort(function(x,y){return(x===PL.active)-(y===PL.active)}).forEach(function(ri2){ // 3) ouvertures (actives en dernier)
+      var Rm2=PL.rooms[ri2],act2=ri2===PL.active||PL.printAll,segs2=plSegsOf(Rm2);
+      if((Rm2.fl||0)!==(PL.floor||0))return; // ouvertures : étage courant uniquement
+      (Rm2.ops||[]).forEach(function(op,oi){
+        if(!op||op.w>=segs2.length)return;var g2=segs2[op.w],A=Rm2.pts[g2[0]],B=Rm2.pts[g2[1]];
+        var Lu=plDist(A,B);if(Lu<0.01)return;
+        var ux=(B.x-A.x)/Lu,uy=(B.y-A.y)/Lu;
+        var u0=Math.max(0,Math.min(Lu,op.a/PL.scale)),u1=Math.max(0,Math.min(Lu,(op.a+op.l)/PL.scale));
+        if(u1-u0<0.05)return;
+        var bg2=plBand(Rm2,op.w)||bandG; // épaisseur du mur porteur (par mur si personnalisée)
+        var P0={x:A.x+ux*u0,y:A.y+uy*u0},P1={x:A.x+ux*u1,y:A.y+uy*u1};
+        h+="<line x1='"+P0.x+"' y1='"+P0.y+"' x2='"+P1.x+"' y2='"+P1.y+"' stroke='#fff' stroke-width='"+(bg2+1.2)+"' stroke-linecap='butt'/>";
+        if(!act2)return; // détails seulement pour la pièce active (ou toutes en impression)
+        var isSel=(PL.mode==="door"||PL.mode==="sel")&&PL.opSel===oi;
+        var jcol=isSel?"#f5b800":"#16324f";
+        var nx=-uy,ny=ux,hb=bg2/2+2.5;
+        h+="<line x1='"+(P0.x+nx*hb)+"' y1='"+(P0.y+ny*hb)+"' x2='"+(P0.x-nx*hb)+"' y2='"+(P0.y-ny*hb)+"' stroke='"+jcol+"' stroke-width='2'/>";
+        h+="<line x1='"+(P1.x+nx*hb)+"' y1='"+(P1.y+ny*hb)+"' x2='"+(P1.x-nx*hb)+"' y2='"+(P1.y-ny*hb)+"' stroke='"+jcol+"' stroke-width='2'/>";
+        if(op.t==="win"){ // fenêtre : double trait dans la bande du mur (distinct des portes)
+          var gw=Math.max(1.2,bg2*0.22);
+          h+="<line x1='"+(P0.x+nx*gw)+"' y1='"+(P0.y+ny*gw)+"' x2='"+(P1.x+nx*gw)+"' y2='"+(P1.y+ny*gw)+"' stroke='"+jcol+"' stroke-width='1.4'/>";
+          h+="<line x1='"+(P0.x-nx*gw)+"' y1='"+(P0.y-ny*gw)+"' x2='"+(P1.x-nx*gw)+"' y2='"+(P1.y-ny*gw)+"' stroke='"+jcol+"' stroke-width='1.4'/>";
+        }
+        if(op.t==="door"&&!(op.twid&&!PL.solo)){
+          var inn=(op.twid&&op.sw)?{x:nx*op.sw,y:ny*op.sw}:plInside(Rm2,{x:(P0.x+P1.x)/2+nx*3,y:(P0.y+P1.y)/2+ny*3})?{x:nx,y:ny}:{x:-nx,y:-ny};
+          var sg=op.swing||0; // 0:int gauche 1:int droite 2:ext gauche 3:ext droite
+          if(sg>=2)inn={x:-inn.x,y:-inn.y}; // ouverture vers l'exterieur
+          var rl=u1-u0,E={x:P0.x+inn.x*rl,y:P0.y+inn.y*rl};
+          var sw=(ux*inn.y-uy*inn.x)>0?1:0;
+          if(sg===1||sg===3){E={x:P1.x+inn.x*rl,y:P1.y+inn.y*rl};h+="<path d='M"+P0.x+" "+P0.y+" A"+rl+" "+rl+" 0 0 "+(1-sw)+" "+E.x+" "+E.y+"' fill='none' stroke='"+jcol+"' stroke-width='1.2'/>";h+="<line x1='"+P1.x+"' y1='"+P1.y+"' x2='"+E.x+"' y2='"+E.y+"' stroke='"+jcol+"' stroke-width='2'/>"}
+          else{h+="<path d='M"+P1.x+" "+P1.y+" A"+rl+" "+rl+" 0 0 "+sw+" "+E.x+" "+E.y+"' fill='none' stroke='"+jcol+"' stroke-width='1.2'/>";h+="<line x1='"+P0.x+"' y1='"+P0.y+"' x2='"+E.x+"' y2='"+E.y+"' stroke='"+jcol+"' stroke-width='2'/>"}
+        }
+        var bcx2=(P0.x+P1.x)/2,bcy2=(P0.y+P1.y)/2; // petit numero d'identification
+        h+="<circle cx='"+bcx2+"' cy='"+bcy2+"' r='6.5' fill='"+jcol+"' stroke='#fff' stroke-width='1.2'/>";
+        h+="<text x='"+bcx2+"' y='"+(bcy2+2.6)+"' text-anchor='middle' font-size='8' font-weight='700' fill='#fff' pointer-events='none'>"+(op.n||"?")+"</text>";
+      });
+    });
+  PL.rooms.forEach(function(Rm,ri){ // 4) cotations allégées + sommets
+    if((Rm.fl||0)!==(PL.floor||0))return; // cotations : étage courant uniquement
+    var act=ri===PL.active||PL.printAll,m=Rm.pts.length,segs=[];
+    for(i=0;i<m-1;i++)segs.push([i,i+1]);
+    if(Rm.closed&&m>2)segs.push([m-1,0]);
+    segs.forEach(function(g,idx){
+      var a=Rm.pts[g[0]],b=Rm.pts[g[1]];
+      if(PL.scale>0||act){
+        var LuL=plDist(a,b),lk=act&&Rm.locks[idx],bw=act?32:26;
+        var wti=Rm.closed?plWtIn(Rm,idx):0; // longueur intérieure : moitiés des murs d'angle (par mur)
+        var lab=PL.scale>0?(Math.round((LuL*PL.scale-wti)*100)+" cm"):"? cm";
+        var mx,my,ang=0;
+        if(PL.scale>0&&Rm.closed&&LuL>0.01){ // cotation style architecte : ligne a l'exterieur du mur
+          var bgI=plBand(Rm,idx)||bandG;
+          var vx2=(b.x-a.x)/LuL,vy2=(b.y-a.y)/LuL,nx2=-vy2,ny2=vx2,cxo2=(a.x+b.x)/2,cyo2=(a.y+b.y)/2,od2=bgI*0.5+12;
+          if(plInside(Rm,{x:cxo2+nx2*od2,y:cyo2+ny2*od2})){nx2=-nx2;ny2=-ny2}
+          var dcol=lk?"#b8860b":(act?"#5f7c8a":"#b6c4cc");
+          var lat2=bgI*0.5,ax2=a.x+vx2*lat2,ay2=a.y+vy2*lat2,bx2=b.x-vx2*lat2,by2=b.y-vy2*lat2; // decalage lateral : attache au coin INTERIEUR du mur (pas au croisement des axes)
+          var A2x=ax2+nx2*od2,A2y=ay2+ny2*od2,B2x=bx2+nx2*od2,B2y=by2+ny2*od2;
+          h+="<line x1='"+(ax2+nx2*(bgI*0.5+2))+"' y1='"+(ay2+ny2*(bgI*0.5+2))+"' x2='"+(ax2+nx2*(od2+5))+"' y2='"+(ay2+ny2*(od2+5))+"' stroke='"+dcol+"' stroke-width='.9'/>"; // attache A (face exterieure, coin interieur)
+          h+="<line x1='"+(bx2+nx2*(bgI*0.5+2))+"' y1='"+(by2+ny2*(bgI*0.5+2))+"' x2='"+(bx2+nx2*(od2+5))+"' y2='"+(by2+ny2*(od2+5))+"' stroke='"+dcol+"' stroke-width='.9'/>"; // attache B
+          h+="<line x1='"+A2x+"' y1='"+A2y+"' x2='"+B2x+"' y2='"+B2y+"' stroke='"+dcol+"' stroke-width='1.1'/>"; // ligne de cote
+          var tx2=vx2-nx2,ty2=vy2-ny2,tn2=Math.hypot(tx2,ty2)||1;tx2/=tn2;ty2/=tn2; // ticks obliques 45°
+          h+="<line x1='"+(A2x-tx2*3.5)+"' y1='"+(A2y-ty2*3.5)+"' x2='"+(A2x+tx2*3.5)+"' y2='"+(A2y+ty2*3.5)+"' stroke='"+dcol+"' stroke-width='1.4'/>";
+          h+="<line x1='"+(B2x-tx2*3.5)+"' y1='"+(B2y-ty2*3.5)+"' x2='"+(B2x+tx2*3.5)+"' y2='"+(B2y+ty2*3.5)+"' stroke='"+dcol+"' stroke-width='1.4'/>";
+          mx=(A2x+B2x)/2;my=(A2y+B2y)/2;
+          ang=Math.atan2(B2y-A2y,B2x-A2x)*180/Math.PI;
+          if(ang>90||ang<-90)ang+=180; // texte toujours lisible
+        }else{
+          mx=(a.x+b.x)/2;my=(a.y+b.y)/2;
+          if(PL.scale>0&&LuL>0.01){ // tracé ouvert : eviter l'ouverture (cote sur le mur)
+            var cuts=[[0,LuL]];(Rm.ops||[]).forEach(function(op){if(!op||op.w!==idx)return;
+              var u0=Math.max(0,Math.min(LuL,op.a/PL.scale)),u1=Math.max(0,Math.min(LuL,(op.a+op.l)/PL.scale));
+              var nc=[];cuts.forEach(function(c){if(u1<=c[0]||u0>=c[1])nc.push(c);else{if(u0>c[0])nc.push([c[0],u0]);if(u1<c[1])nc.push([u1,c[1]])}});cuts=nc});
+            var bgap=null;cuts.forEach(function(c){if(!bgap||c[1]-c[0]>bgap[1]-bgap[0])bgap=c});
+            if(bgap&&bgap[1]-bgap[0]>=Math.max(28,bw+8)){mx=a.x+(b.x-a.x)*(bgap[0]+bgap[1])/(2*LuL);my=a.y+(b.y-a.y)*(bgap[0]+bgap[1])/(2*LuL)}
+          }
+        }
+        h+="<g transform='rotate("+ang+" "+mx+" "+my+")'>"+
+           "<rect x='"+(mx-bw/2)+"' y='"+(my-6)+"' width='"+bw+"' height='12' rx='3' fill='#fff' fill-opacity='.9'"+(lk?" stroke='#f5b800' stroke-width='1'":"")+"/>"+
+           "<text x='"+mx+"' y='"+(my+2)+"' text-anchor='middle' pointer-events='none' font-size='"+(act?9:8)+"' font-weight='"+(lk?600:400)+"' fill='"+(lk?"#b8860b":(act?"#5f7c8a":"#b6c4cc"))+"'>"+lab+"</text></g>";
+      }
+    });
+    if(!PL.printAll)Rm.pts.forEach(function(p,idx){h+="<circle cx='"+p.x+"' cy='"+p.y+"' r='"+(act?5.5:3)+"' fill='"+(act?(PL.drag===idx?"#f5b800":(bandG>0?"#fff":"#16324f")):(bandG>0?"#fff":"#9db4c0"))+"' stroke='"+(act?"#16324f":"#9db4c0")+"' stroke-width='"+(act?2:1)+"'/>"});
+    if(PL.showNames&&Rm.closed&&m>=3){ // nom au centre (impression)
+      var cx2=0,cy2=0,ar2=0,j2;
+      for(j2=0;j2<m;j2++){var q1=Rm.pts[j2],q2=Rm.pts[(j2+1)%m],cr=q1.x*q2.y-q2.x*q1.y;ar2+=cr;cx2+=(q1.x+q2.x)*cr;cy2+=(q1.y+q2.y)*cr}
+      if(Math.abs(ar2)>0.001){cx2/=3*ar2;cy2/=3*ar2}else{cx2=0;cy2=0;for(j2=0;j2<m;j2++){cx2+=Rm.pts[j2].x;cy2+=Rm.pts[j2].y}cx2/=m;cy2/=m}
+      h+="<text x='"+cx2+"' y='"+(cy2+4)+"' text-anchor='middle' font-size='"+Math.max(8,PL.vb.w/46)+"' font-weight='700' fill='#16324f' fill-opacity='.75' pointer-events='none'>"+plEsc(Rm.name)+"</text>";
+    }
+  });
+  if(PL.pen>=0&&R.pts[PL.pen]&&!R.closed)h+="<circle cx='"+R.pts[PL.pen].x+"' cy='"+R.pts[PL.pen].y+"' r='10' fill='none' stroke='#f5b800' stroke-width='2'/>";
+  if(PL.snapped&&PL.drag>=0&&R.pts[PL.drag])h+="<circle cx='"+R.pts[PL.drag].x+"' cy='"+R.pts[PL.drag].y+"' r='11' fill='none' stroke='#f5b800' stroke-width='2.5'/>";
+  if(PL.mode==="draw"&&PL.hover&&PL.pen>=0&&R.pts[PL.pen]&&!R.closed){
+    var lp=R.pts[PL.pen],col=PL.hover.s?"#f5b800":"#9db4c0";
+    h+="<line x1='"+lp.x+"' y1='"+lp.y+"' x2='"+PL.hover.x+"' y2='"+PL.hover.y+"' stroke='"+col+"' stroke-width='1.5' stroke-dasharray='5,4'/>";
+    h+="<circle cx='"+PL.hover.x+"' cy='"+PL.hover.y+"' r='4' fill='"+col+"'/>";
+  }
+  var obb=null;
+  if(PL.solo){obb=plBBox(PL.rooms.filter(function(r){return r.closed&&r.pts.length>2}))}
+  PL._om=plObjMeta();
+  PL.objs.forEach(function(o,oi){
+    if((o.fl||0)!==(PL.floor||0))return; // objets de l'étage courant uniquement
+    var mg=(PL.scale>0?PL.margin/PL.scale:8);if(obb&&(o.x<obb.x0-mg||o.x>obb.x1+mg||o.y<obb.y0-mg||o.y>obb.y1+mg))return; // page pièce : objets de la zone + marge extérieure
+    h+=plObjSVG(o,oi);
+  });
+  if(PL.cotes){ // tâche G : cotes des éléments positionnés via 📍 (impression)
+    PL.objs.forEach(function(o){if(!o||!o.pos||(o.fl||0)!==(PL.floor||0))return;
+      var u=o.pos,L1=u.d1/100/PL.scale,L2=u.d2/100/PL.scale;
+      var p1={x:u.rx+u.ux*L1,y:u.ry+u.uy*L1},p2={x:p1.x+u.nx*L2,y:p1.y+u.ny*L2};
+      h+=plCoteSVG(u.rx,u.ry,p1.x,p1.y,Math.round(u.d1)+" cm");
+      h+=plCoteSVG(p1.x,p1.y,p2.x,p2.y,Math.round(u.d2)+" cm");
+    });
+    var Rq2=plR();(Rq2.ops||[]).forEach(function(op){if(!op||!op.posd)return;var gs2=plSegsOf(Rq2)[op.w];if(!gs2)return;
+      var A2=Rq2.pts[gs2[0]],B2=Rq2.pts[gs2[1]],Lw=plDist(A2,B2);if(Lw<0.01||!(PL.scale>0))return;
+      var ux2=(B2.x-A2.x)/Lw,uy2=(B2.y-A2.y)/Lw;
+      var a2m=(op.posd.end==="A"?op.posd.d/100:Lw*PL.scale-op.posd.d/100-op.l); // position du bord de début le long du mur, en mètres
+      var S2={x:A2.x+ux2*a2m/PL.scale,y:A2.y+uy2*a2m/PL.scale};
+      h+=plCoteSVG(op.posd.end==="A"?A2.x:B2.x,op.posd.end==="A"?A2.y:B2.y,S2.x,S2.y,Math.round(op.posd.d)+" cm");
+    });
+  }
+  if(PL.posObj&&PL.objSel>=0&&PL.objs[PL.objSel]){ // tâche C : balises des 4 coins de l'objet
+    plObjCorners(PL.objs[PL.objSel]).forEach(function(c,k){
+      var on=PL.posObj.corner===k;
+      h+="<circle cx='"+c.x+"' cy='"+c.y+"' r='8' fill='"+(on?"#f5b800":"#fff")+"' stroke='#f5b800' stroke-width='2'/>";
+      h+="<text x='"+c.x+"' y='"+(c.y+2.8)+"' text-anchor='middle' font-size='8' font-weight='700' fill='"+(on?"#fff":"#b8860b")+"' pointer-events='none'>"+(k+1)+"</text>";
+    });
+    h+="<text x='"+(vb.x+8)+"' y='"+(vb.y+30)+"' font-size='9' fill='#b8860b'>📍 Position précise : "+(PL.posObj.stage===1?"touchez le coin NUMÉROTÉ de l'objet à placer.":"touchez le coin de MUR de référence : les distances demandées seront le long du mur et perpendiculairement (intérieur = positif).")+"</text>";
+  }
+  if(PL.posOp&&PL.opSel>=0&&(plR().ops||[])[PL.opSel]){ // tâche D : les 2 coins du mur de référence
+    var Rq=plR(),opq=Rq.ops[PL.opSel],gsq=plSegsOf(Rq)[opq.w];
+    if(gsq){[Rq.pts[gsq[0]],Rq.pts[gsq[1]]].forEach(function(c,k){
+      h+="<circle cx='"+c.x+"' cy='"+c.y+"' r='8' fill='#fff' stroke='#f5b800' stroke-width='2'/>";
+      h+="<text x='"+c.x+"' y='"+(c.y+2.8)+"' text-anchor='middle' font-size='8' font-weight='700' fill='#b8860b' pointer-events='none'>"+(k===0?"A":"B")+"</text>";
+    });
+    h+="<text x='"+(vb.x+8)+"' y='"+(vb.y+30)+"' font-size='9' fill='#b8860b'>📍 Position précise : touchez le coin de mur (A ou B) servant de référence, puis la distance du bord de l'ouverture en cm.</text>";}
+  }
+  if(!anyPts)h+="<text x='"+(vb.x+vb.w/2)+"' y='"+(vb.y+vb.h/2)+"' text-anchor='middle' fill='#8aa0ab' font-size='13'>Mode ✏️ : touchez ici pour poser le premier angle de la pièce</text>";
+  h+="</g>";
+  s.innerHTML=h;
+  if(!PL.printAll)plObjListRefresh();
+  // KPI + info de la pièce active
+  var per=plRoomPer(R),area=plRoomArea(R);
+  $("pl-area").textContent=area?fmt(area,2)+" m²":"-";
+  var vol=(area&&R.h)?area*R.h:0;
+  $("pl-per").textContent=vol?fmt(vol,2)+" m³":"-";
+  $("pl-hkpi").textContent=R.h?fmt(R.h,2)+" m":"-";
+  $("pl-h").value=R.h||"";
+  $("pl-info").textContent=n?R.name+" · "+PL.rooms.length+(PL.rooms.length>1?" pièces":" pièce")+" · "+(R.closed?"contour fermé":"contour ouvert")+" · HsP "+(R.h?fmt(R.h,2)+" m":"non saisie")+" · "+(PL.scale>0?"échelle définie ✓":"échelle non définie : mode 📏, touchez un mur, tapez sa longueur réelle."):"";
+  $("pl-close").style.display=(n>=3&&!R.closed)?"block":"none";
+}
+function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;PL.posOp=null;if(m!=="line"){PL.penL=null;PL.hoverL=null}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plRampHide();$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");["sel","draw","move","room","len","cut","door","pan","obj","line"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();plRender()}
+["sel","draw","move","room","len","cut","door","pan","obj","line"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.addEventListener("click",function(){plMode(k)})});
+function plToggleOrtho(){PL.ortho=!PL.ortho;plOrthoBtn();plRender()}
+function plOrthoBtn(){$("pl-m-ortho").classList.toggle("on",PL.ortho);$("pl-m-ortho").textContent=PL.ortho?"🧲 90° ON":"🧲 90° OFF"}
+$("pl-m-ortho").addEventListener("click",plToggleOrtho);
+// gestion des étages et des pièces
+function plRefreshFloors(){var el=$("pl-floorsel");el.innerHTML="";
+  (PL.floors||[{name:"Étage 0"}]).forEach(function(F,fi){var o=document.createElement("option");o.value=fi;
+    o.textContent=F.name+(plRoomsOf(fi).length?"":" (vide)");if(fi===(PL.floor||0))o.selected=true;el.appendChild(o)})}
+function plRefreshRooms(){var sel=$("pl-roomsel");sel.innerHTML="";
+  var fl=(PL.floor||0),rs=plRoomsOf(fl);
+  if(!rs.length){var R0=plNewRoom();PL.rooms.push(R0);rs=[R0]} // invariant : chaque étage a au moins une pièce
+  if(PL.active<0||!PL.rooms[PL.active]||(PL.rooms[PL.active].fl||0)!==fl){PL.active=PL.rooms.indexOf(rs[0])}
+  rs.forEach(function(Rm){var ri=PL.rooms.indexOf(Rm);var o=document.createElement("option");o.value=ri;
+    o.textContent=Rm.name+(Rm.closed?"":" (ouverte)");if(ri===PL.active)o.selected=true;sel.appendChild(o)})}
+function plSelFloor(){var v=parseInt($("pl-floorsel").value);if(isNaN(v))return;
+  PL.floor=v;PL.pen=-1;PL.penL=null;PL.hoverL=null;PL.sel=-1;PL.drag=-1;PL.opSel=-1;PL.lineSel=-1;PL.objSel=-1;
+  $("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";
+  plSetGhost(true);plRefreshRooms();plRefreshFloors();plFit()}
+function plAddFloor(){plPush();PL.floors.push({name:"Étage "+PL.floors.length});PL.floor=PL.floors.length-1;
+  var R=plNewRoom();PL.rooms.push(R);PL.active=PL.rooms.length-1;PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.lineSel=-1;
+  $("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plSetGhost(true);plRefreshFloors();plRefreshRooms();plFit()}
+function plRenFloor(){var v=PL.floor||0;if(!PL.floors[v])return;var n=prompt("Nom de l'étage :",PL.floors[v].name);
+  if(n){PL.floors[v].name=n;plRefreshFloors();plRender()}}
+function plDelFloor(){
+  if(PL.floors.length<=1){alert("Impossible de supprimer le dernier étage.");return}
+  var fl=PL.floor||0,nb=plRoomsOf(fl).length;
+  if(nb){alert("Cet étage contient encore "+nb+" pièce(s). Supprimez-les d'abord.");return}
+  if(!confirm("Supprimer « "+PL.floors[fl].name+" » ?"))return;
+  plPush();PL.floors.splice(fl,1);
+  PL.rooms.forEach(function(r){if((r.fl||0)>fl)r.fl=(r.fl||0)-1}); // réindexation des pièces
+  PL.objs.forEach(function(o){if((o.fl||0)>fl)o.fl=(o.fl||0)-1});
+  PL.floor=Math.max(0,fl-1);PL.ghost=null;$("pl-ghost").value="0";
+  plRefreshFloors();plRefreshRooms();plFit()}
+function plSetGhost(silent){var v=parseInt($("pl-ghost").value)||0;var t=(PL.floor||0)+v;
+  PL.ghost=(v&&t>=0&&t<PL.floors.length)?t:null;
+  if(!silent){$("pl-ghost").value=PL.ghost!=null?String(v):"0"}plRender()}
+function plSelRoom(){var v=parseInt($("pl-roomsel").value);if(!isNaN(v)){PL.active=v;PL.pen=-1;PL.sel=-1;PL.drag=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}}
+$("pl-roomsel").addEventListener("change",plSelRoom);
+$("pl-floorsel").addEventListener("change",plSelFloor);
+$("pl-ghost").addEventListener("change",function(){plSetGhost(false)});
+function plAddRoom(){plPush();PL.rooms.push(plNewRoom());PL.active=PL.rooms.length-1;PL.pen=-1;PL.sel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRefreshRooms();plRender()}
+function plRenRoom(){var v=prompt("Nom de la pièce :",plR().name);if(v){plR().name=v;plRefreshRooms();plRender()}}
+function plDelRoom(){
+  if(PL.rooms.length<=1){plClear();plRefreshRooms();return}
+  if(!confirm("Supprimer la pièce « "+plR().name+" » ?"))return;
+  plPush();PL.rooms.splice(PL.active,1);
+  var rs=plRoomsOf(PL.floor||0);
+  if(rs.length){PL.active=PL.rooms.indexOf(rs[0])}else{var R=plNewRoom();PL.rooms.push(R);PL.active=PL.rooms.length-1}
+  PL.pen=-1;PL.sel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRefreshRooms();plRender();
+}
+// zoom / déplacement
+function plZoomAt(cx,cy,f){var s=$("pl-svg"),r=s.getBoundingClientRect(),vb=PL.vb;
+  var wx=vb.x+(cx-r.left)/r.width*vb.w,wy=vb.y+(cy-r.top)/r.height*vb.h;
+  var nw=Math.max(40,Math.min(1600,vb.w/f)),nh=nw*0.75;
+  PL.vb={x:wx-(cx-r.left)/r.width*nw,y:wy-(cy-r.top)/r.height*nh,w:nw,h:nh};plRender()}
+function plZoom(f){var r=$("pl-svg").getBoundingClientRect();plZoomAt(r.left+r.width/2,r.top+r.height/2,f)}
+function plFit(){
+  var fl=(PL.floor||0),all=[];
+  PL.rooms.forEach(function(Rm){var f=(Rm.fl||0);if(f!==fl&&f!==PL.ghost)return;Rm.pts.forEach(function(p){all.push(p)})});
+  if(!all.length){PL.vb={x:0,y:0,w:400,h:300};plRender();return}
+  var xs=all.map(function(p){return p.x}),ys=all.map(function(p){return p.y});
+  var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys);
+  var w=Math.max(x1-x0,10)*1.3,h=w*0.75;
+  if(h<(y1-y0)*1.3){h=(y1-y0)*1.3;w=h/0.75}
+  PL.vb={x:(x0+x1)/2-w/2,y:(y0+y1)/2-h/2,w:w,h:h};plRender();
+}
+$("pl-svg").addEventListener("wheel",function(e){e.preventDefault();plZoomAt(e.clientX,e.clientY,e.deltaY>0?0.85:1.18)},{passive:false});
+// interactions
+$("pl-svg").addEventListener("mousedown",function(e){if(e.button===1)e.preventDefault()});
+$("pl-svg").addEventListener("pointerdown",function(e){
+  if(e.pointerType==="mouse"&&e.button===1){e.preventDefault(); // clic molette (PC/Mac) : déplacer la vue tant qu'on maintient
+    PL.drag=-1;PL.panning={x0:e.clientX,y0:e.clientY,vb:{x:PL.vb.x,y:PL.vb.y,w:PL.vb.w,h:PL.vb.h}};return}
+  plPtrs[e.pointerId]={x:e.clientX,y:e.clientY};
+  if(Object.keys(plPtrs).length>=2){ // pincement 2 doigts : zoom + déplacement
+    var ids=Object.keys(plPtrs),a=plPtrs[ids[0]],b=plPtrs[ids[1]];
+    var mid=plXY((a.x+b.x)/2,(a.y+b.y)/2);
+    PL.pinch={d0:plDist(a,b),wc:mid,vb:{x:PL.vb.x,y:PL.vb.y,w:PL.vb.w,h:PL.vb.h}};
+    PL.drag=-1;PL.panning=null;PL.hover=null;PL.snapped=false;
+    return;
+  }
+  e.preventDefault();var p=plXY(e.clientX,e.clientY),R=plR(),n=R.pts.length,i;
+  if(PL.posObj){plObjPosPick(p);return} // tâche C : saisie position précise objet prioritaire
+  if(PL.posOp){plOpPosPick(p);return} // tâche D : saisie position précise ouverture prioritaire
+  if(PL.mode==="pan"){ // déplacement de la vue
+    PL.panning={x0:e.clientX,y0:e.clientY,vb:{x:PL.vb.x,y:PL.vb.y,w:PL.vb.w,h:PL.vb.h}};return;
+  }
+  if(PL.mode==="line"){ // ➖ : trait d'annotation (pas un mur) — plein ou pointillé, magnétisme, sans cote
+    var vL=plVertSnap(p,-1,-1);
+    if(vL){p={x:vL.x,y:vL.y}}
+    else if(PL.penL&&PL.ortho){var qL=plSnap(p,PL.penL);p={x:qL.x,y:qL.y}}
+    p={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10};
+    if(!PL.penL){PL.penL=p;PL.hoverL=null;plRender();return}
+    if(plDist(p,PL.penL)<0.05){PL.penL=null;PL.hoverL=null;plRender();return} // re-tap au même endroit : annuler le départ
+    plPush();
+    PL.lines.push({a:{x:PL.penL.x,y:PL.penL.y},b:{x:p.x,y:p.y},dash:PL.lineDash?1:0});
+    PL.lineSel=PL.lines.length-1;
+    PL.penL={x:p.x,y:p.y}; // enchaîner depuis le bout du trait
+    plShowLineLen();plRender();return;
+  }
+  if(PL.mode==="draw"){
+    if(!R.closed&&n>=3&&plDist(p,R.pts[0])<plRad(24)){plPush();R.closed=true;PL.pen=-1;PL.hover=null;plHspShow();plRender();return}
+    var v=plVertSnap(p,-1,-1);
+    if(v){
+      if(v.ri===PL.active){PL.pen=v.idx;PL.hover=null;plRender();return} // sommet de la pièce active : départ du tracé
+      p={x:v.x,y:v.y}; // sommet d'une autre pièce : simple aimantation, sans changer de pièce active
+    }
+    else if(PL.ortho&&PL.pen>=0&&R.pts[PL.pen]){
+      p=plSnap(p,R.pts[PL.pen]);
+      if(n>=2){var p0=R.pts[0];
+        if(Math.abs(p.x-p0.x)<plRad(12))p.x=p0.x;
+        if(Math.abs(p.y-p0.y)<plRad(12))p.y=p0.y;}
+    }
+    plPush();
+    var pos=PL.pen+1,nb=R.pts.length;
+    R.pts.splice(pos,0,{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10});
+    R.locks.splice(Math.min(pos,R.locks.length),0,false);
+    if((R.ops||[]).length&&PL.scale>0){ // le mur traversé est scindé en deux : portes réindexées
+      var tIns=0;
+      if(pos>0&&pos<nb)tIns=plDist(R.pts[pos-1],R.pts[pos])*PL.scale;
+      R.ops=R.ops.map(function(op){
+        if(pos===0)return Object.assign({},op,{w:op.w+1});
+        if(pos>=nb)return op;
+        if(op.w<pos-1)return op;
+        if(op.w===pos-1){var mid=op.a+op.l/2;return mid<=tIns?op:Object.assign({},op,{w:op.w+1,a:Math.max(0,op.a-tIns)})}
+        return Object.assign({},op,{w:op.w+1});
+      }).filter(function(op){return true});
+    }
+    PL.pen=pos;PL.hover=null;plRender();return;
+  }
+  if(PL.mode==="sel"){ // 👉 : sélectionner un élément ou un objet sans rien créer
+    var liS=-1,lbS=plRad(10);(PL.lines||[]).forEach(function(ln,li){if(!ln||!ln.a)return;var dd=plPtSegDist(p,ln.a,ln.b);if(dd<lbS){lbS=dd;liS=li}});
+    if(liS>=0){PL.lineSel=liS;PL.opSel=-1;PL.objSel=-1;$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plShowLineLen();plRender();return}
+    PL.lineSel=-1;$("pl-lenbox").style.display="none";
+    var oiS=plObjAt(p);
+    if(oiS>=0){PL.objSel=oiS;plObjShowEdit();plRender();return}
+    PL.objSel=-1;$("pl-objedit").style.display="none";
+    var segsS=plSegs(),wS=-1,wbS=plRad(15);
+    segsS.forEach(function(g,idx){var dd=plPtSegDist(p,R.pts[g[0]],R.pts[g[1]]);if(dd<wbS){wbS=dd;wS=idx}});
+    if(wS>=0&&(R.ops||[]).length&&PL.scale>0){
+      var gS=segsS[wS],AS=R.pts[gS[0]],BS=R.pts[gS[1]],LS=plDist(AS,BS);
+      if(LS>0.01){
+        var tS=((p.x-AS.x)*(BS.x-AS.x)+(p.y-AS.y)*(BS.y-AS.y))/(LS*LS);tS=Math.max(0,Math.min(1,tS));
+        var amS=tS*LS*PL.scale,oSelS=-1;
+        R.ops.forEach(function(op,k){if(op&&op.w===wS&&amS>=op.a-0.15&&amS<=op.a+op.l+0.15)oSelS=k});
+        if(oSelS>=0){PL.opSel=oSelS;plShowOp();$("pl-opbox").style.display="grid";plRender();return}
+      }
+    }
+    PL.opSel=-1;$("pl-opbox").style.display="none";plRender();return;
+  }
+  if(PL.mode==="obj"){ // 📦 : poser un objet ou en saisir un existant
+    if(!(PL.scale>0)){alert("Définissez d'abord l'échelle : mode 📏, touchez un mur, tapez sa longueur réelle.");return}
+    var oi2=plObjAt(p);
+    if(oi2>=0){PL.objSel=oi2;PL.objDrag={i:oi2};plObjShowEdit();plRender();return}
+    plPush();
+    var cc=PL_OBJS[PL.objType]||PL_OBJS.boiler;
+    if(PL.objType==="rad")cc={n:cc.n,w:cc.w,h:RAD_TYPES["22"].d};
+    var nw2={t:PL.objType,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,w:cc.w,h:cc.h,rot:0,fl:(PL.floor||0)};
+    if(PL.objType==="pv"){nw2.ori="p";nw2.nx=1;nw2.ny=1;nw2.tilt=35;nw2.w=1.15;nw2.h=1.78*Math.cos(35*Math.PI/180)}
+    if(PL.objType==="velux"){nw2.tilt=35;nw2.hs=0.98;nw2.w=0.78;nw2.h=0.98*Math.cos(35*Math.PI/180)}
+    if(PL.objType==="chim"){nw2.tilt=35;nw2.hs=0.6;nw2.w=0.6;nw2.h=0.6*Math.cos(35*Math.PI/180)}
+    PL.objs.push(nw2);
+    PL.objSel=PL.objs.length-1;plObjShowEdit();plRender();return;
+  }
+  if(PL.mode==="room"){ // 🧩 : glisser la pièce entière où qu'on la tienne (magnétisme sur les coins des autres pièces)
+    if(R.closed&&n>2&&plInside(R,p)){plRoomDragStart(R,p);return}
+    PL.panning={x0:e.clientX,y0:e.clientY,vb:{x:PL.vb.x,y:PL.vb.y,w:PL.vb.w,h:PL.vb.h}};return;
+  }
+  if(PL.mode==="move"){
+    var leI=-1,leK=null,leD=plRad(12); // 1) extrémité d'un trait d'annotation
+    (PL.lines||[]).forEach(function(ln,li){if(!ln)return;
+      if(plDist(p,ln.a)<leD){leD=plDist(p,ln.a);leI=li;leK="a"}
+      if(plDist(p,ln.b)<leD){leD=plDist(p,ln.b);leI=li;leK="b"}});
+    if(leI>=0){plPush();PL.lineDrag={i:leI,k:leK};PL._lex=leI;plRender();return}
+    var best=-1,bd=plRad(17);for(i=0;i<n;i++){var d=plDist(p,R.pts[i]);if(d<bd){bd=d;best=i}}
+    if(best>=0){plPush();PL.drag=best;R.locks=[];plRender();return}
+    var segsM=plSegs(),wm=-1,wbm=plRad(15); // saisir un mur = déplacer toute la pièce
+    segsM.forEach(function(g,idx){var dd=plPtSegDist(p,R.pts[g[0]],R.pts[g[1]]);if(dd<wbm){wbm=dd;wm=idx}});
+    if(wm>=0){plRoomDragStart(R,p);return}
+    var lbI=-1,lbD=plRad(10); // saisir un trait (corps) = le déplacer en entier
+    (PL.lines||[]).forEach(function(ln,li){if(!ln)return;var dd=plPtSegDist(p,ln.a,ln.b);if(dd<lbD){lbD=dd;lbI=li}});
+    if(lbI>=0){plPush();var ln2=PL.lines[lbI];PL.lineDrag={i:lbI,k:null,start:p,orig:{a:{x:ln2.a.x,y:ln2.a.y},b:{x:ln2.b.x,y:ln2.b.y}}};PL._lex=lbI;plRender();return}
+    PL.panning={x0:e.clientX,y0:e.clientY,vb:{x:PL.vb.x,y:PL.vb.y,w:PL.vb.w,h:PL.vb.h}}; // fond : déplacement de la vue
+    return;
+  }
+  var segs=plSegs(),w=-1,wb=plRad(15);
+  if(PL.mode==="cut"&&(PL.lines||[]).length){ // ✂️ touche un trait d'annotation : le supprime
+    var liC=-1,lbC=plRad(10);PL.lines.forEach(function(ln,li){if(!ln||!ln.a)return;var dd=plPtSegDist(p,ln.a,ln.b);if(dd<lbC){lbC=dd;liC=li}});
+    if(liC>=0){plPush();PL.lines.splice(liC,1);if(PL.lineSel===liC)PL.lineSel=-1;$("pl-lenbox").style.display="none";plRender();return}
+  }
+  segs.forEach(function(g,idx){var d=plPtSegDist(p,R.pts[g[0]],R.pts[g[1]]);if(d<wb){wb=d;w=idx}});
+  if(w<0)return;
+  if(PL.mode==="door"){
+    if(!(PL.scale>0)){alert("Définissez d'abord l'échelle : mode 📏, touchez un mur, tapez sa longueur réelle.");return}
+    var gD=segs[w],Ad=R.pts[gD[0]],Bd=R.pts[gD[1]],Ld=plDist(Ad,Bd),lmD=Ld*PL.scale;
+    if(Ld<0.01)return;
+    var tD=((p.x-Ad.x)*(Bd.x-Ad.x)+(p.y-Ad.y)*(Bd.y-Ad.y))/(Ld*Ld);tD=Math.max(0,Math.min(1,tD));
+    var am=tD*lmD;
+    R.ops=R.ops||[];
+    var oSel=-1;
+    R.ops.forEach(function(op,k){if(op.w===w&&am>=op.a-0.15&&am<=op.a+op.l+0.15)oSel=k});
+    if(oSel>=0){PL.opSel=oSel}
+    else{
+      var l0=0.9;if(l0>lmD-0.12){alert("Mur trop court pour une porte ("+Math.round(lmD*100)+" cm).");return}
+      plPush();
+      var nop={w:w,a:Math.max(0.05,Math.min(lmD-l0-0.05,am)),l:l0,t:"door",id:PL.opid++};
+      R.ops.push(nop);plSyncTwin(PL.active,nop,false);
+      PL.opSel=R.ops.length-1;
+    }
+    plShowOp();$("pl-opbox").style.display="grid";plRender();return;
+  }
+  if(PL.mode==="cut"){plDelWall(w);return}
+  PL.sel=w;var g=segs[w];var wti=(R.closed)?plWtIn(R,w):0;$("pl-len").value=PL.scale>0?(PL.lenUnit==="cm"?((plDist(R.pts[g[0]],R.pts[g[1]])*PL.scale-wti)*100).toFixed(1):((plDist(R.pts[g[0]],R.pts[g[1]])*PL.scale-wti)).toFixed(2)):"";$("pl-lenu").textContent=PL.lenUnit||"cm";$("pl-wtw").value=(R.wts&&typeof R.wts[w]==="number"&&R.wts[w]>0)?Math.round(R.wts[w]*100):"";$("pl-wtw").placeholder="globale ("+Math.round(plWt(R,w)*100)+" cm)";$("pl-lenbox").style.display="grid";$("pl-unlock").style.display=R.locks[w]?"block":"none";$("pl-len").focus();plRender();
+});
+$("pl-svg").addEventListener("pointermove",function(e){
+  if(plPtrs[e.pointerId])plPtrs[e.pointerId]={x:e.clientX,y:e.clientY};
+  if(PL.pinch&&Object.keys(plPtrs).length>=2){ // zoom pincé
+    var ids=Object.keys(plPtrs),a=plPtrs[ids[0]],b=plPtrs[ids[1]],r=$("pl-svg").getBoundingClientRect();
+    var dm=plDist(a,b);if(dm<1)return;
+    var f=Math.max(0.25,Math.min(4,PL.pinch.d0/dm));
+    var nw=Math.max(40,Math.min(1600,PL.pinch.vb.w*f)),nh=nw*0.75; // écarter les doigts = zoomer (f<1 → vue plus étroite)
+    var cxm=(a.x+b.x)/2,cym=(a.y+b.y)/2;
+    PL.vb={x:PL.pinch.wc.x-(cxm-r.left)/r.width*nw,y:PL.pinch.wc.y-(cym-r.top)/r.height*nh,w:nw,h:nh};
+    plRender();return;
+  }
+  if(PL.panning){var r2=$("pl-svg").getBoundingClientRect();
+    PL.vb={x:PL.panning.vb.x-(e.clientX-PL.panning.x0)/r2.width*PL.panning.vb.w,
+           y:PL.panning.vb.y-(e.clientY-PL.panning.y0)/r2.height*PL.panning.vb.h,
+           w:PL.panning.vb.w,h:PL.panning.vb.h};plRender();return}
+  e.preventDefault();var p=plXY(e.clientX,e.clientY),R=plR(),n=R.pts.length;
+  if(PL.objDrag&&PL.objs[PL.objDrag.i]){PL.objs[PL.objDrag.i].x=Math.round(p.x*10)/10;PL.objs[PL.objDrag.i].y=Math.round(p.y*10)/10;PL.objs[PL.objDrag.i].pos=null;plRender();return}
+  if(PL.roomDrag){ // pièce entière suivie du doigt, aimantée sur les sommets des autres pièces
+    var delta={x:p.x-PL.roomDrag.start.x,y:p.y-PL.roomDrag.start.y};
+    var fix=null,bestD=plRad(16);
+    PL.roomDrag.orig.forEach(function(q,idx){
+      PL.rooms.forEach(function(Rm,ri){if(ri===PL.active)return;var flq=(Rm.fl||0);if(flq!==(PL.floor||0)&&flq!==PL.ghost)return; // aimant : étage courant + transparence
+        Rm.pts.forEach(function(w){
+          var need={x:w.x-q.x,y:w.y-q.y};
+          var dd=Math.hypot(need.x-delta.x,need.y-delta.y);
+          if(dd<bestD){bestD=dd;fix=need}
+        })});
+    });
+    if(fix)delta=fix;
+    R.pts=PL.roomDrag.orig.map(function(q){return{x:Math.round((q.x+delta.x)*10)/10,y:Math.round((q.y+delta.y)*10)/10}});
+    (PL.roomDrag.oObjs||[]).forEach(function(q){var o=PL.objs[q.i];if(!o)return;
+      o.x=Math.round((q.ox+delta.x)*10)/10;o.y=Math.round((q.oy+delta.y)*10)/10;
+      if(o.pos&&plInside({pts:PL.roomDrag.orig,closed:true},{x:o.pos.rx,y:o.pos.ry})){o.pos.rx+=delta.x;o.pos.ry+=delta.y}}); // tâche H : les objets suivent la pièce (cotes de référence aussi)
+    plRender();return;
+  }
+  if(PL.lineDrag&&PL.lines[PL.lineDrag.i]){ // déplacement d'un trait : extrémité (aimantée) ou trait entier
+    var lnD=PL.lines[PL.lineDrag.i],qL2=p;
+    var vD=plVertSnap(p,-1,-1);
+    if(vD){qL2={x:vD.x,y:vD.y}}
+    else if(PL.ortho&&PL.lineDrag.k){var qD=plSnap(p,lnD[PL.lineDrag.k==="a"?"b":"a"]);qL2={x:qD.x,y:qD.y}}
+    qL2={x:Math.round(qL2.x*10)/10,y:Math.round(qL2.y*10)/10};
+    if(PL.lineDrag.k){lnD[PL.lineDrag.k]={x:qL2.x,y:qL2.y}}
+    else{var dL={x:qL2.x-PL.lineDrag.start.x,y:qL2.y-PL.lineDrag.start.y};
+      lnD.a={x:Math.round((PL.lineDrag.orig.a.x+dL.x)*10)/10,y:Math.round((PL.lineDrag.orig.a.y+dL.y)*10)/10};
+      lnD.b={x:Math.round((PL.lineDrag.orig.b.x+dL.x)*10)/10,y:Math.round((PL.lineDrag.orig.b.y+dL.y)*10)/10}}
+    plRender();return;
+  }
+  if(PL.drag>=0){
+    var snappedNow=false;
+    var v=plVertSnap(p,PL.active,PL.drag);
+    if(v){p={x:v.x,y:v.y};snappedNow=true}
+    else if(PL.ortho&&n>1){ // cran 90° : x sur un voisin, y sur l'autre
+      var hasPrev=R.closed||PL.drag>0,hasNext=R.closed||PL.drag<n-1;
+      var prev=hasPrev?R.pts[(PL.drag-1+n)%n]:null;
+      var next=hasNext?R.pts[(PL.drag+1)%n]:null;
+      var ax=null,ay=null;
+      [prev,next].forEach(function(nb){if(!nb)return;
+        if(ax===null&&Math.abs(p.x-nb.x)<plRad(12))ax=nb.x;
+        if(ay===null&&Math.abs(p.y-nb.y)<plRad(12))ay=nb.y;});
+      if(ax!==null&&ay!==null){p={x:ax,y:ay};snappedNow=true}
+      else if(ax!==null){p.x=ax;snappedNow=true}
+      else if(ay!==null){p.y=ay;snappedNow=true}
+      else if(prev){var q=plSnap(p,prev);p={x:q.x,y:q.y};snappedNow=q.s}
+    }
+    PL.snapped=snappedNow;
+    R.pts[PL.drag]={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10};plRender();return;
+  }
+  if(PL.mode==="line"&&PL.penL){ // prévisualisation du trait (mêmes aimantations que le tracé)
+    var v3=plVertSnap(p,-1,-1);
+    if(v3){p={x:v3.x,y:v3.y}}
+    else if(PL.ortho){var q3=plSnap(p,PL.penL);p={x:q3.x,y:q3.y}}
+    PL.hoverL={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10};
+    plRender();return;
+  }
+  if(PL.mode==="draw"&&PL.pen>=0){
+    var v2=plVertSnap(p,-1,-1),sn=false;
+    if(v2){p={x:v2.x,y:v2.y};sn=true}
+    else if(PL.ortho){var q2=plSnap(p,R.pts[PL.pen]);p={x:q2.x,y:q2.y};sn=q2.s}
+    PL.hover={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,s:sn};
+    plRender();
+  }
+});
+// --- Tâche B : calcul longueur projetée (à plat / rampant / angle) ---
+function plRoomDragStart(R,p){ // tâche H : glisser la pièce entière, objets situés DANS la pièce compris
+  plPush();
+  var oObjs=[];
+  PL.objs.forEach(function(o,oi){if(!o||(o.fl||0)!==(R.fl||0))return;
+    if(plInside(R,{x:o.x,y:o.y}))oObjs.push({i:oi,ox:o.x,oy:o.y})});
+  PL.roomDrag={start:p,orig:JSON.parse(JSON.stringify(R.pts)),oObjs:oObjs};
+}
+function plRampToggle(){var b=$("pl-rampbox"),on=(b.style.display==="none"||!b.style.display);b.style.display=on?"block":"none";var bt=$("pl-m-ramp");if(bt){bt.classList.toggle("on",on);bt.textContent=on?"📐₂ Masquer rampant":"📐₂ Longueur rampant"}}
+function plRampHide(){var b=$("pl-rampbox");if(b)b.style.display="none";var bt=$("pl-m-ramp");if(bt){bt.classList.remove("on");bt.textContent="📐₂ Longueur rampant"}}
+function plNum(v){var n=parseFloat(String(v||"").replace(",","."));return isFinite(n)?n:null}
+function plRampCalc(){
+  var L=plNum($("pl-ramp-flat").value),R=plNum($("pl-ramp-slope").value),A=plNum($("pl-ramp-ang").value),out=$("pl-ramp-out"),r1=Math.PI/180;
+  var nb=[L,R,A].filter(function(v){return v!==null}).length;
+  if(nb!==2){out.textContent="✗ Saisir exactement 2 des 3 valeurs (actuellement : "+nb+").";return}
+  if(L!==null&&L<=0||R!==null&&R<=0){out.textContent="✗ Les longueurs doivent être positives.";return}
+  try{
+    if(L===null){ // rampant + angle → plat
+      if(A===null||A<=-90||A>=90)throw new Error("angle invalide (0 à 89.9°)");
+      if(R<L)throw new Error("impossible : rampant plus court que le plat");
+      L=R*Math.cos(A*r1);
+      $("pl-ramp-flat").value=Math.round(L*10)/10;
+      out.textContent="✓ À plat = "+Math.round(L*10)/10+" cm (rampant "+R+" × cos "+A+"°). Dénivelé ≈ "+Math.round(R*Math.sin(A*r1))+" cm.";
+    }else if(R===null){ // plat + angle → rampant
+      if(A===null||A<=-90||A>=90)throw new Error("angle invalide (0 à 89.9°)");
+      R=L/Math.cos(A*r1);
+      $("pl-ramp-slope").value=Math.round(R*10)/10;
+      out.textContent="✓ Rampant = "+Math.round(R*10)/10+" cm (plat "+L+" ÷ cos "+A+"°). Dénivelé ≈ "+Math.round(L*Math.tan(A*r1))+" cm.";
+    }else{ // plat + rampant → angle
+      if(R<L)throw new Error("impossible : rampant ("+R+") plus court que le plat ("+L+")");
+      A=Math.acos(L/R)/r1;
+      $("pl-ramp-ang").value=Math.round(A*10)/10;
+      out.textContent="✓ Angle = "+Math.round(A*10)/10+"° (cos = "+(L/R).toFixed(3)+"). Dénivelé ≈ "+Math.round(Math.sqrt(R*R-L*L))+" cm.";
+    }
+  }catch(e){out.textContent="✗ "+e.message}
+}
+// --- Tâches C & D : position précise (objets puis ouvertures) ---
+function plObjCorners(o){ // 4 coins du rectangle tourné de l'objet (unités plan)
+  var wu=(o.w||1)/PL.scale/2,hu=(o.h||1)/PL.scale/2,a=(o.rot||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+  return [[-wu,-hu],[wu,-hu],[wu,hu],[-wu,hu]].map(function(q){return{x:o.x+q[0]*c-q[1]*s,y:o.y+q[0]*s+q[1]*c}});
+}
+function plObjPosOn(){ // tâche C : balises aux 4 coins de l'objet sélectionné
+  if(PL.objSel<0||!PL.objs[PL.objSel]){alert("Sélectionnez d'abord un objet (mode 📦, touchez l'objet).");return}
+  PL.posObj=(PL.posObj&&PL.posObj.stage===1)?null:{stage:1,corner:null};plRender();
+}
+function plCm(v){var n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:0}
+function plObjPosPick(p){
+  var o=PL.objs[PL.objSel];if(!o){PL.posObj=null;plRender();return true}
+  if(PL.posObj.stage===1){ // 1) coin de l'objet à poser sur la référence
+    var cs=plObjCorners(o),best=-1,bd=plRad(16);
+    cs.forEach(function(c,k){var d=plDist(p,c);if(d<bd){bd=d;best=k}});
+    if(best<0)return true;
+    PL.posObj={stage:2,corner:best};plRender();return true;
+  }
+  if(PL.posObj.stage===2){ // 2) coin de mur (référence) puis distances PARALLÈLE et PERPENDICULAIRE au mur (rapport v36)
+    var ref=plVertSnap(p,-1,-1)||{x:p.x,y:p.y};
+    var wl=plWallAt(ref,p); // mur de référence le plus proche du coin touché (angle du mur)
+    var cN=PL.posObj.corner+1;
+    if(!wl){ // pas de mur trouvé : repli sur l'ancien mode X/Y du plan
+      var sx=prompt("Position précise (coin "+cN+" de l'objet) :\nAucun mur trouvé près du point touché.\nDécalage horizontal X depuis ce point, en cm. Droite = positif :","0");
+      if(sx===null)return true;
+      var sy=prompt("Décalage vertical Y, en cm. Vers le HAUT = positif :","0");
+      if(sy===null)return true;
+      plPush();
+      var c2=plObjCorners(o)[PL.posObj.corner];
+      var tx=ref.x+plCm(sx)/100/PL.scale,ty=ref.y-plCm(sy)/100/PL.scale;
+      o.x=Math.round((o.x+tx-c2.x)*10)/10;o.y=Math.round((o.y+ty-c2.y)*10)/10;
+      o.pos={rx:ref.x,ry:ref.y,ux:1,uy:0,nx:0,ny:-1,d1:plCm(sx),d2:plCm(sy),corner:PL.posObj.corner};
+      PL.posObj=null;plRender();return true;
+    }
+    var s1=prompt("Position précise (coin "+cN+" de l'objet) :\nMur de référence trouvé (angle "+Math.round(wl.ang*180/Math.PI)+"°).\nDistance LE LONG du mur depuis le coin, en cm.\nPositif = vers l'autre extrémité du mur, négatif = en sens inverse :","0");
+    if(s1===null)return true;
+    var s2=prompt("Distance PERPENDICULAIRE au mur, en cm.\nPositif = vers l'INTÉRIEUR de la pièce du mur, négatif = vers l'extérieur :","0");
+    if(s2===null)return true;
+    plPush();
+    var c3=plObjCorners(o)[PL.posObj.corner];
+    var L1=plCm(s1)/100/PL.scale,L2=plCm(s2)/100/PL.scale;
+    var tx2=ref.x+wl.ux*L1+wl.nx*L2*wl.ins,ty2=ref.y+wl.uy*L1+wl.ny*L2*wl.ins;
+    o.x=Math.round((o.x+tx2-c3.x)*10)/10;o.y=Math.round((o.y+ty2-c3.y)*10)/10;
+    o.pos={rx:ref.x,ry:ref.y,ux:wl.ux,uy:wl.uy,nx:wl.nx*wl.ins,ny:wl.ny*wl.ins,d1:plCm(s1),d2:plCm(s2),corner:PL.posObj.corner}; // mémorisé pour l'impression des cotes (tâche G)
+    PL.posObj=null;plRender();return true;
+  }
+  return true;
+}
+function plWallAt(ref,p){ // cherche le mur (segment) dont une extrémité est le coin de référence : donne sa direction et le côté intérieur  var best=null,bd=1e9,tol=plRad(14);
+  PL.rooms.forEach(function(R,ri){
+    if(!R.closed)return;var flr=(R.fl||0);if(flr!==(PL.floor||0)&&flr!==PL.ghost)return;
+    var segs=plSegsOf(R);
+    segs.forEach(function(g){
+      [0,1].forEach(function(k){
+        var V=R.pts[g[k]],W=R.pts[g[1-k]];
+        if(plDist(V,ref)>tol)return;
+        var dd=plPtSegDist(p,V,W); // parmi les murs touchant ce coin, on prend le plus proche du doigt
+        if(dd<bd){bd=dd;best={room:ri,ax:V.x,ay:V.y,bx:W.x,by:W.y}}
+      });
+    });
+  });
+  if(!best)return null;
+  var dx=best.bx-best.ax,dy=best.by-best.ay,L=Math.hypot(dx,dy);if(L<0.001)return null;
+  var ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
+  var R2=PL.rooms[best.room],cx=0,cy=0;(R2.pts||[]).forEach(function(q){cx+=q.x;cy+=q.y});cx/=R2.pts.length;cy/=R2.pts.length;
+  var ins=((cx-best.ax)*nx+(cy-best.ay)*ny)>=0?1:-1; // côté intérieur de la pièce
+  return{ux:ux,uy:uy,nx:nx,ny:ny,ins:ins,ang:Math.atan2(dy,dx),rx:best.ax,ry:best.ay};
+}
+function plCoteSVG(x1,y1,x2,y2,lab){ // tâche G : cote pointillée avec label, pour l'impression
+  var mx=(x1+x2)/2,my=(y1+y2)/2;
+  return "<line x1='"+x1+"' y1='"+y1+"' x2='"+x2+"' y2='"+y2+"' stroke='#b8860b' stroke-width='1.4' stroke-dasharray='5 3'/>"
+   +"<circle cx='"+x1+"' cy='"+y1+"' r='2.4' fill='#b8860b'/><circle cx='"+x2+"' cy='"+y2+"' r='2.4' fill='#b8860b'/>"
+   +"<text x='"+mx+"' y='"+(my-3)+"' text-anchor='middle' font-size='8' font-weight='600' fill='#b8860b'>"+plEsc(lab)+"</text>";
+}
+function plOpPosOn(){ // tâche D : position précise d'une porte/fenêtre (référence = un coin du mur)
+  if(PL.opSel<0||!(plR().ops||[])[PL.opSel]){alert("Sélectionnez d'abord une porte/fenêtre (mode 🚪, touchez l'ouverture).");return}
+  PL.posOp=(PL.posOp&&PL.posOp.stage===1)?null:{stage:1};plRender();
+}
+function plOpPosPick(p){
+  var R=plR(),op=(R.ops||[])[PL.opSel];
+  if(!op){PL.posOp=null;plRender();return true}
+  var segs=plSegsOf(R),g=segs[op.w];
+  if(!g){PL.posOp=null;plRender();return true}
+  var A=R.pts[g[0]],B=R.pts[g[1]],Lu=plDist(A,B);if(Lu<0.01)return true;
+  var pick=plVertSnap(p,-1,-1),end=null;
+  if(pick){if(plDist({x:pick.x,y:pick.y},A)<plRad(16))end="A";else if(plDist({x:pick.x,y:pick.y},B)<plRad(16))end="B"}
+  if(!end){alert("Touchez un COIN du mur qui porte l'ouverture (l'une des deux extrémités du mur) : ça définit le côté de référence.");return true}
+  var d=prompt("Distance du coin "+(end==="A"?"de DÉPART":"d'ARRIVÉE")+" au bord de début de l'ouverture, en cm :","");
+  if(d===null)return true;
+  var dc=plCm(d);if(dc<0){alert("Valeur invalide.");return true}
+  plPush();
+  var na=end==="A"?dc/100:Lu-dc/100-op.l; // op.a est en mètres le long du mur
+  op.a=Math.max(0,Math.min(Lu*PL.scale-op.l,na));
+  op.posd={end:end,d:dc}; // mémorisé pour l'impression des cotes (tâche G)
+  plSyncTwin(PL.active,op,false);
+  PL.posOp=null;plShowOp();$("pl-opbox").style.display="grid";plRender();return true;
+}
+
+// --- Tâche E : bases du module CLIM ---
+var CLIM={rows:[]}; // {name, fl, area, vol, wins, ratio, on}
+function climData(){return{rows:CLIM.rows.map(function(r){return{name:r.name,fl:r.fl,area:r.area,vol:r.vol,wins:r.wins,ratio:r.ratio,on:r.on}})}}
+function climApplyData(d){CLIM={rows:(d&&d.rows)||[]};climTable()}
+function climClear(){if(!CLIM.rows.length)return;if(!confirm("Vider la liste CLIM ?"))return;CLIM.rows=[];climTable()}
+function climFromPlan(){
+  if(!(PL.rooms||[]).length){alert("Aucun plan : dessinez d'abord les pièces dans le module 📐 Plans.");return}
+  if(!(PL.scale>0)){alert("Définissez d'abord l'échelle du plan (mode 📏) : les surfaces en dépendent.");return}
+  var nb=0;
+  PL.rooms.forEach(function(Rm){if(!Rm.closed||Rm.pts.length<3)return;
+    var ar=plRoomArea(Rm),vol=ar&&Rm.h?ar*Rm.h:0;
+    var wins=0;(Rm.ops||[]).forEach(function(op){if(op&&op.t==="win")wins++});
+    var ex=null;CLIM.rows.forEach(function(r){if(r.name===Rm.name&&(r.fl||0)===(Rm.fl||0))ex=r});
+    if(ex){ex.area=ar;ex.vol=vol||ex.vol;ex.wins=wins} // mise à jour si déjà présente
+    else CLIM.rows.push({name:Rm.name,fl:(Rm.fl||0),area:ar,vol:vol,wins:wins,ratio:50,on:true});
+    nb++;
+  });
+  if(!nb){alert("Aucune pièce fermée dans le plan : fermez d'abord les contours (✅ Fermer).");return}
+  climTable();
+}
+function climCell(inp){ // édition inline (volume, ratio, inclusion, nom)
+  var i=parseInt(inp.dataset.i),k=inp.dataset.k,r=CLIM.rows[i];if(!r)return;
+  if(k==="on"){r.on=inp.checked}
+  else if(k==="name"){r.name=inp.value}
+  else{var v=parseFloat(String(inp.value).replace(",","."));if(isFinite(v))r[k]=v}
+  climTable();
+}
+function climTable(){
+  var t=$("clim-table"),h="<thead><tr><th>Inclus</th><th>Pièce</th><th>Étage</th><th>Surface m²</th><th>Volume m³</th><th>Fenêtres</th><th>Ratio W/m³</th><th>Puissance W</th><th></th></tr></thead><tbody>";
+  CLIM.rows.forEach(function(r,i){
+    var pw=Math.round((r.vol||0)*(r.ratio||0));
+    h+="<tr style='"+(r.on?"":"opacity:.45")+"'>"+
+      "<td><input type='checkbox' data-i='"+i+"' data-k='on' onchange='climCell(this)' style='width:auto' "+(r.on?"checked":"")+"></td>"+
+      "<td><input type='text' value='"+plEsc(r.name)+"' data-i='"+i+"' data-k='name' onchange='climCell(this)' style='width:110px'></td>"+
+      "<td>"+plEsc((PL.floors&&PL.floors[r.fl]&&PL.floors[r.fl].name)||("Étage "+(r.fl||0)))+"</td>"+
+      "<td>"+(r.area?fmt(r.area,2):"-")+"</td>"+
+      "<td><input type='text' value='"+(r.vol||"")+"' data-i='"+i+"' data-k='vol' onchange='climCell(this)' style='width:70px'></td>"+
+      "<td>"+(r.wins||0)+"</td>"+
+      "<td><input type='text' value='"+(r.ratio||"")+"' data-i='"+i+"' data-k='ratio' onchange='climCell(this)' style='width:64px'></td>"+
+      "<td style='font-weight:700'>"+pw+"</td>"+
+      "<td><button class='minor' style='margin:0' onclick='climDel("+i+")'>X</button></td></tr>";
+  });
+  if(!CLIM.rows.length)h+="<tr><td colspan='9' class='hint'>Aucune pièce : utilisez 📥 Récupérer les pièces du plan.</td></tr>";
+  t.innerHTML=h+"</tbody>";
+  var pwT=0,vT=0,aT=0;CLIM.rows.forEach(function(r){if(!r.on)return;pwT+=(r.vol||0)*(r.ratio||0);vT+=(r.vol||0);aT+=(r.area||0)});
+  $("clim-kpi").innerHTML="<div><div class='lab'>Pièces incluses</div><div class='val'>"+CLIM.rows.filter(function(r){return r.on}).length+"</div></div>"+
+    "<div><div class='lab'>Volume total</div><div class='val'>"+fmt(vT,1)+" m³</div></div>"+
+    "<div><div class='lab'>Puissance CLIM</div><div class='val'>"+(pwT>=1000?fmt(pwT/1000,2)+" kW":Math.round(pwT)+" W")+"</div></div>"+
+    "<div><div class='lab'>Ratio moyen</div><div class='val'>"+(vT>0?fmt(pwT/vT,0)+" W/m³":"-")+"</div></div>";
+}
+function climDel(i){CLIM.rows.splice(i,1);climTable()}
+["pointerup","pointercancel"].forEach(function(ev){
+  $("pl-svg").addEventListener(ev,function(e){delete plPtrs[e.pointerId]});
+});
+window.addEventListener("pointerup",function(){
+  if(Object.keys(plPtrs).length<2)PL.pinch=null;
+  PL.panning=null;
+  if(PL.lineDrag){PL.lineDrag=null;PL._lex=-1;plRender()}
+  if(PL.objDrag){PL.objDrag=null;plRender()}
+  if(PL.roomDrag){PL.roomDrag=null;plSyncAllTwins();plRender()}
+  if(PL.drag>=0){PL.drag=-1;PL.snapped=false;plRender()}
+});
+$("pl-svg").addEventListener("pointerleave",function(){if(PL.hover||PL.hoverL){PL.hover=null;PL.hoverL=null;plRender()}});
+function plSharedIdx(){ // sommet de la pièce active collé à un sommet d'une autre pièce
+  var R=plR(),res=null,bd=0.5;
+  PL.rooms.forEach(function(Rm,ri){if(ri===PL.active)return;
+    R.pts.forEach(function(q,idx){Rm.pts.forEach(function(w){var d=plDist(q,w);if(d<bd){bd=d;res={idx:idx,x:w.x,y:w.y}}})})});
+  return res;
+}
+function plRestoreShared(sh){ // re-colle la pièce active sur le coin partagé après modification
+  if(!sh)return;var R=plR(),q=R.pts[sh.idx];if(!q)return;
+  var dx=sh.x-q.x,dy=sh.y-q.y;
+  if(Math.abs(dx)<0.01&&Math.abs(dy)<0.01)return;
+  R.pts=R.pts.map(function(pp){return{x:pp.x+dx,y:pp.y+dy}});
+}
+function plSetH(){var R=plR(),v=parseFloat($("pl-h").value);R.h=(!isNaN(v)&&v>0&&v<10)?v:null;plHspHide();plRender()}
+function plHspShow(){var R=plR();if(R.h)return;$("pl-hsp-n").textContent=R.name;$("pl-hsp-in").value="";$("pl-hsp").style.display="block"}
+function plHspHide(){$("pl-hsp").style.display="none"}
+function plHspOk(){var R=plR(),v=parseFloat($("pl-hsp-in").value);if(!isNaN(v)&&v>0&&v<10)R.h=v;plHspHide();plRender()}
+function plSetWt(){var v=parseFloat($("pl-wt").value);PL.wt=(isNaN(v)||v<5||v>60)?0.2:v/100;$("pl-wt").value=Math.round(PL.wt*100);plRender()}
+function plWt(R,i){ // épaisseur effective du mur i (m) : mur > pièce > globale
+  var w=(R.wts&&typeof R.wts[i]==="number"&&R.wts[i]>0)?R.wts[i]:((typeof R.wt==="number"&&R.wt>0)?R.wt:(PL.wt>0?PL.wt:0));
+  return w}
+function plWtIn(R,i){ // retranché à l'axe pour la longueur INTÉRIEURE du mur i : moitiés des 2 murs d'angle
+  if(!R.closed)return 0;var n=R.pts.length;if(n<3)return 0;
+  return (plWt(R,(i-1+n)%n)+plWt(R,(i+1)%n))/2}
+function plBand(R,i){ // épaisseur du mur i en unités plan (clampé comme bandG global)
+  return (PL.scale>0&&plWt(R,i)>0)?Math.min(60,Math.max(1.5,plWt(R,i)/PL.scale)):0}
+function plWtIns(R){ // décalages intérieurs par mur (unités plan), pour plInset
+  var n=R.pts.length,o=[],i;if(!(PL.scale>0)){for(i=0;i<n;i++)o.push(0);return o}
+  for(i=0;i<n;i++)o.push(plWt(R,i)/2/PL.scale);return o}
+function plWtSync(ri,wi,val){ // épaisseur d'un mur partagé = une seule valeur : propage à la pièce voisine
+  var sh=plSharedWall(ri,wi);if(!sh)return;
+  var B=PL.rooms[sh.rj];if(!B)return;
+  if(val==null){if(B.wts)delete B.wts[sh.wj];return}
+  if(!B.wts)B.wts={};B.wts[sh.wj]=val}
+function plApplyWtw(){var R=plR();if(PL.sel<0)return;var w=PL.sel,v=$("pl-wtw").value.trim(),ri=PL.active;
+  if(v===""){if(R.wts&&R.wts[w]!=null){plPush();delete R.wts[w];plWtSync(ri,w,null)}return}
+  var c=parseFloat(v.replace(",","."));if(isNaN(c)||c<3||c>100){alert("Épaisseur invalide (3 à 100 cm).");return}
+  if(R.wts&&Math.abs(R.wts[w]-c/100)<5e-5)return;
+  plPush();if(!R.wts)R.wts={};R.wts[w]=c/100;plWtSync(ri,w,c/100)}
+function plSetMargin(){var v=parseFloat($("pl-margin").value);PL.margin=(isNaN(v)||v<0)?0.5:v/100;$("pl-margin").value=Math.round(PL.margin*100);plRender()}
+function plOpName(t){return t==="door"?"🚪 Porte":(t==="win"?"🪟 Fenêtre":"⧉ Ouverture")}
+function plShowOp(){var R=plR();if(PL.opSel<0||!(R.ops||[])[PL.opSel]){$("pl-opbox").style.display="none";return}
+var op=R.ops[PL.opSel];
+$("pl-opt").textContent=plOpName(op.t);
+$("pl-opw").value=PL.lenUnit==="cm"?(op.l*100).toFixed(1):op.l.toFixed(2);
+var hwl=(R.closed)?plWt(R,op.w)/2:0; // position saisie/affichee = cote interieure (axe - demi-epaisseur du mur porteur)
+$("pl-opa").value=PL.lenUnit==="cm"?((Math.max(0,op.a-hwl))*100).toFixed(1):(Math.max(0,op.a-hwl)).toFixed(2);
+var isWin=op.t==="win";
+$("pl-op-swing-w").style.display=(op.t==="door")?"block":"none";
+$("pl-op-swing").textContent=PL_SWING[op.swing||0];
+$("pl-op-hy-w").style.display=(isWin||op.t==="door")?"block":"none";
+["pl-op-al-w","pl-op-au-w"].forEach(function(id){$(id).style.display=isWin?"block":"none"});
+$("pl-op-hy").value=op.hy!=null?Math.round(op.hy*100):"";
+$("pl-op-al").value=op.al!=null?Math.round(op.al*100):"";
+$("pl-op-au").value=op.au!=null?Math.round(op.au*100):"";
+$("pl-op-rem").value=op.rem||""}
+function plOpApply(){var R=plR(),op=(R.ops||[])[PL.opSel];if(!op)return;
+var L=plParseLen($("pl-opw").value),A=plParseLen($("pl-opa").value);
+if(!(L>0)||!(A>=0)){alert("Valeurs invalides (m ou cm).");return}
+var g=plSegs()[op.w];if(!g){plOpDel();return}
+var lm=plDist(R.pts[g[0]],R.pts[g[1]])*PL.scale;
+var hwl=(R.closed)?plWt(R,op.w)/2:0; // position saisie = depuis le coin interieur -> stockee sur l'axe (+ demi-epaisseur du mur)
+plPush();
+op.l=Math.min(L,Math.max(0.1,lm-0.07));
+op.a=Math.max(0,Math.min(A+hwl,lm-op.l-0.02));op.posd=null; // position saisie à la main : cote "position précise" obsolète
+var hv=function(id){var v=parseFloat($(id).value);return(!isNaN(v)&&v>0)?v/100:null}; // saisie en cm
+op.hy=hv("pl-op-hy");op.al=hv("pl-op-al");op.au=hv("pl-op-au");
+op.rem=$("pl-op-rem").value.trim();
+plSyncTwin(PL.active,op,false);plShowOp();plRender()}
+var PL_SWING=["Intérieur · Gauche","Intérieur · Droite","Extérieur · Gauche","Extérieur · Droite"];
+function plOpSwing(){var R=plR(),op=(R.ops||[])[PL.opSel];if(!op||op.t!=="door")return;op.swing=((op.swing||0)+1)%4;plSyncTwin(PL.active,op,false);$("pl-op-swing").textContent=PL_SWING[op.swing];plRender()}
+function plOpType(){var R=plR(),op=(R.ops||[])[PL.opSel];if(!op)return;op.t=op.t==="door"?"win":(op.t==="win"?"open":"door");plSyncTwin(PL.active,op,false);$("pl-opt").textContent=plOpName(op.t);plShowOp();plRender()}
+function plOpDel(){var R=plR();if(PL.opSel<0||!(R.ops||[])[PL.opSel])return;plPush();plSyncTwin(PL.active,R.ops[PL.opSel],true);R.ops.splice(PL.opSel,1);PL.opSel=-1;$("pl-opbox").style.display="none";plRender()}
+function plParseLen(v){var s=(v||"").toString().trim().toLowerCase().replace(",","."),cm=/cm/.test(s),m=/m/.test(s.replace(/cm/g,"")),x;x=parseFloat(s.replace(/(cm|m)/g,""));if(isNaN(x)||x<=0)return 0;if(cm)return x/100;if(m)return x;return PL.lenUnit==="cm"?x/100:x}
+function plLenUnit(){PL.lenUnit=PL.lenUnit==="cm"?"m":"cm";$("pl-lenu").textContent=PL.lenUnit;plShowLen();plShowLineLen()}
+function plLineType(d){ // type du prochain trait ; s'applique aussi au trait sélectionné (mode 👉)
+  PL.lineDash=d?1:0;plLineBtnHi();
+  if(PL.lineSel>=0&&PL.lines[PL.lineSel]){plPush();PL.lines[PL.lineSel].dash=PL.lineDash?1:0;plRender()}
+}
+function plLineBtnHi(){for(var k=0;k<4;k++){var b=$("pl-lb-"+k);if(b)b.classList.toggle("on",PL.lineDash===k)}}
+function plShowLineLen(){ // longueur d'un trait d'annotation (saisie possible une fois l'échelle définie)
+  var ln=PL.lines[PL.lineSel];if(!ln)return;
+  if(!(PL.scale>0)){$("pl-lenbox").style.display="none";return}
+  var d=plDist(ln.a,ln.b);
+  $("pl-len").value=PL.lenUnit==="cm"?(d*PL.scale*100).toFixed(1):(d*PL.scale).toFixed(2);
+  $("pl-unlock").style.display="none";$("pl-lenbox").style.display="grid";$("pl-len").focus();
+}
+function plApplyLineLen(){var ln=PL.lines[PL.lineSel];if(!ln)return;
+  if(!(PL.scale>0)){alert("Définissez d'abord l'échelle du plan (mode 📏) pour saisir une longueur d'annotation.");return}
+  var L=plParseLen($("pl-len").value);
+  if(!(L>0)){alert("Entrez une longueur valide (m ou cm).");return}
+  var d=plDist(ln.a,ln.b);if(d<0.01){alert("Trait trop court.");return}
+  plPush();
+  var u=L/PL.scale;
+  ln.b={x:Math.round((ln.a.x+(ln.b.x-ln.a.x)/d*u)*10)/10,y:Math.round((ln.a.y+(ln.b.y-ln.a.y)/d*u)*10)/10};
+  PL.sel=-1;$("pl-lenbox").style.display="none";plRender();
+}
+function plShowLen(){var R=plR();if(PL.sel<0||!(PL.scale>0))return;var g=plSegs()[PL.sel],d=plDist(R.pts[g[0]],R.pts[g[1]])-(R.closed?plWtIn(R,PL.sel)/PL.scale:0);$("pl-len").value=PL.lenUnit==="cm"?(d*PL.scale*100).toFixed(1):(d*PL.scale).toFixed(2)}
+function plApplyLen(){
+  var R=plR();
+  if(PL.sel<0&&PL.lineSel>=0&&PL.lines[PL.lineSel])return plApplyLineLen(); // trait d'annotation sélectionné
+  if(PL.sel<0)return;
+  plApplyWtw(); // épaisseur du mur saisie dans la même boîte (avant la longueur)
+  var L=plParseLen($("pl-len").value);
+  if(!(L>0)){alert("Entrez une longueur valide (m ou cm).");return}
+  var segs=plSegs(),g=segs[PL.sel],i=PL.sel,a=R.pts[g[0]],b=R.pts[g[1]],d=plDist(a,b);
+  if(d<0.01){alert("Mur trop court.");return}
+  if(PL.scale<=0){plPush();var wte0=(R.closed)?plWtIn(R,i):0;PL.scale=(L+wte0)/d;R.locks=[];R.locks[i]=true;PL.sel=-1;$("pl-lenbox").style.display="none";plFit();return} // 1re mesure = calibration (cote saisie = interieur, comme pour les autres murs)
+  var wte=(R.closed)?plWtIn(R,i):0; // modele axe du mur : longueur d'axe = interieur + epaisseurs d'angle (par mur)
+  if(!R.closed){ // tracé ouvert : translation en bloc, rien d'autre ne bouge
+    plPush();
+    var sh=plSharedIdx();
+    var u=(L+wte)/PL.scale;
+    var nb={x:a.x+(b.x-a.x)/d*u,y:a.y+(b.y-a.y)/d*u};
+    var dx=nb.x-b.x,dy=nb.y-b.y,k;
+    for(k=g[1];k<R.pts.length;k++)R.pts[k]={x:R.pts[k].x+dx,y:R.pts[k].y+dy};
+    plRestoreShared(sh);
+  }else{ // contour fermé : directions (angles) préservées, écart réparti sur les murs non verrouillés
+    var sh2=plSharedIdx();
+    var m=segs.length,dirs=[],Ls=[],j;
+    for(j=0;j<m;j++){var ga=R.pts[segs[j][0]],gb=R.pts[segs[j][1]],lj=plDist(ga,gb);
+      dirs.push({x:(gb.x-ga.x)/lj,y:(gb.y-ga.y)/lj});Ls.push(lj);}
+    var Lu=(L+wte)/PL.scale,tgt=Ls.slice();tgt[i]=Lu;
+    var free=[];for(j=0;j<m;j++)if(j!==i&&!R.locks[j])free.push(j);
+    var need={x:-(Lu-Ls[i])*dirs[i].x,y:-(Lu-Ls[i])*dirs[i].y};
+    for(var pass=0;pass<8&&free.length;pass++){
+      var A00=0,A01=0,A11=0;
+      free.forEach(function(jj){var w=1/Math.max(Ls[jj],0.01);
+        A00+=w*w*dirs[jj].x*dirs[jj].x;A01+=w*w*dirs[jj].x*dirs[jj].y;A11+=w*w*dirs[jj].y*dirs[jj].y;});
+      var det=A00*A11-A01*A01;
+      if(Math.abs(det)<1e-12)break;
+      var ux=(A11*need.x-A01*need.y)/det,uy=(-A01*need.x+A00*need.y)/det,neg=false;
+      free.forEach(function(jj){var w=1/Math.max(Ls[jj],0.01);
+        var dj=w*w*(ux*dirs[jj].x+uy*dirs[jj].y);
+        if(Ls[jj]+dj<0.05){tgt[jj]=0.05;neg=true}else tgt[jj]=Ls[jj]+dj;});
+      if(!neg)break;
+      var keep=[];
+      free.forEach(function(jj){if(tgt[jj]<=0.0501){need.x-=(tgt[jj]-Ls[jj])*dirs[jj].x;need.y-=(tgt[jj]-Ls[jj])*dirs[jj].y}else keep.push(jj)});
+      free=keep;
+    }
+    var res={x:0,y:0};
+    for(j=0;j<m;j++){res.x+=tgt[j]*dirs[j].x;res.y+=tgt[j]*dirs[j].y;}
+    if(Math.hypot(res.x,res.y)>0.05){alert("⚠️ Cette longueur ne permet pas de fermer la pièce avec les autres longueurs déjà saisies (écart de "+fmt(Math.hypot(res.x,res.y)*PL.scale,2)+" m).\nVérifiez la mesure, ou corrigez d'abord les murs non encore saisis.");return}
+    plPush();
+    var np=[{x:R.pts[0].x,y:R.pts[0].y}];
+    for(j=0;j<m-1;j++){var pp=np[j];
+      np.push({x:Math.round((pp.x+tgt[j]*dirs[j].x)*10)/10,y:Math.round((pp.y+tgt[j]*dirs[j].y)*10)/10});}
+    R.pts=np;R.locks[i]=true;
+    plRestoreShared(sh2);
+  }
+  PL.sel=-1;$("pl-lenbox").style.display="none";plFit(); // recadrer : les textes restent proportionnels au plan recoté
+}
+function plUndo(){ // annule la dernière action
+  var h=PL.history.pop();
+  if(h){PL.rooms=h.rooms;if(h.objs)PL.objs=h.objs;if(h.lines)PL.lines=h.lines;if(h.floors)PL.floors=h.floors;PL.active=h.active;PL.scale=h.scale;PL.pen=h.pen;if(typeof h.floor==="number"){PL.floor=Math.min(h.floor,PL.floors.length-1)}}
+  else{var R=plR();if(R.closed)R.closed=false;else R.pts.pop()}
+  PL.opSel=-1;$("pl-opbox").style.display="none";
+  PL.sel=-1;PL.drag=-1;PL.snapped=false;PL.lineSel=-1;PL.penL=null;PL.hoverL=null;$("pl-lenbox").style.display="none";plRefreshRooms();plRender();
+}
+function plUnlock(){var R=plR();if(PL.sel>=0&&R.locks[PL.sel]){plPush();R.locks[PL.sel]=false;plRender()}}
+function plDelWall(idx){ // supprime le mur de la pièce active
+  var R=plR(),segs=plSegs(),g=segs[idx],n=R.pts.length;
+  if(R.closed){
+    plPush();
+    var g1=g[1],rot=R.pts.slice(g1).concat(R.pts.slice(0,g1));
+    var nl=[],j;
+    for(j=0;j<n-1;j++)nl.push(R.locks[(g1+j)%n]||false);
+    R.ops=(R.ops||[]).map(function(op){var k=(op.w-g1+n)%n;return k===n-1?null:Object.assign({},op,{w:k})}).filter(Boolean);
+    R.pts=rot;R.locks=nl;R.closed=false;PL.pen=n-1;
+  }else{
+    if(idx===0){plPush();R.pts.shift();R.locks.shift();R.ops=(R.ops||[]).map(function(op){return op.w===0?null:Object.assign({},op,{w:op.w-1})}).filter(Boolean);PL.pen=-1}
+    else if(idx===R.pts.length-2){plPush();R.pts.pop();R.locks.pop();R.ops=(R.ops||[]).filter(function(op){return op.w!==idx});PL.pen=R.pts.length-1}
+    else{alert("Sur un tracé ouvert, seuls les murs des extrémités peuvent être supprimés.\nFermez d'abord le contour, ou supprimez les murs d'extrémité un par un.");return}
+  }
+  PL.sel=-1;$("pl-lenbox").style.display="none";plRender();
+}
+function plClose(){var R=plR();if(R.pts.length>=3){plPush();R.closed=true;PL.pen=-1;PL.hover=null;plHspShow();plRender()}}
+function plClear(){plPush();var R=plR();R.pts=[];R.closed=false;R.locks=[];R.ops=[];PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.hover=null;PL.lines=[];PL.lineSel=-1;PL.penL=null;PL.hoverL=null;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}
+function plData(){return{name:$("pl-nom").value,rooms:PL.rooms,objs:PL.objs,lines:PL.lines,scale:PL.scale,active:PL.active,wt:PL.wt,margin:PL.margin,floors:PL.floors,floor:PL.floor}}
+function applyPlanData(d){
+  $("pl-nom").value=d.name||"";
+  if(d.rooms){PL.rooms=d.rooms}
+  else PL.rooms=[{name:"Pièce 1",pts:d.pts||[],closed:!!d.closed,locks:d.locks||[]}]; // anciens plans mono-pièce
+  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0}});PL.objSel=-1;
+  PL.floors=(d.floors&&d.floors.length)?d.floors:[{name:"Étage 0"}];PL.floor=Math.max(0,Math.min(typeof d.floor==="number"?d.floor:0,PL.floors.length-1));PL.ghost=null;$("pl-ghost").value="0";$("pl-floorsel")&&plRefreshFloors();
+  PL.lines=(d.lines||[]).filter(function(l){return l&&l.a&&l.b&&isFinite(l.a.x)&&isFinite(l.b.x)}).map(function(l){return{a:{x:l.a.x,y:l.a.y},b:{x:l.b.x,y:l.b.y},dash:l.dash?1:0}});PL.lineSel=-1;PL.penL=null;PL.hoverL=null;
+  PL.wt=d.wt||0.2;$("pl-wt").value=Math.round(PL.wt*100);PL.margin=(typeof d.margin==="number")?d.margin:0.5;$("pl-margin").value=Math.round(PL.margin*100);
+  PL.active=Math.min(d.active||0,PL.rooms.length-1);
+  PL.rooms.forEach(function(Rm){Rm.pts=Rm.pts||[];Rm.closed=!!Rm.closed;Rm.locks=Rm.locks||[];Rm.ops=Rm.ops||[];Rm.h=(typeof Rm.h==="number")?Rm.h:null;Rm.wt=(typeof Rm.wt==="number"&&Rm.wt>0)?Rm.wt:undefined;Rm.wts=(Rm.wts&&typeof Rm.wts==="object")?Rm.wts:undefined;if(!Rm.name)Rm.name="Pièce"});
+  PL.sel=-1;PL.drag=-1;PL.pen=-1;PL.opSel=-1;PL.history=[];
+  $("pl-lenbox").style.display="none";plRefreshRooms();plFit();
+}
+function savePlan(){
+  var empty=true;PL.rooms.forEach(function(Rm){if(Rm.pts.length)empty=false});
+  if(empty){alert("Le plan est vide : dessinez d'abord un contour.");return}
+  try{var all=JSON.parse(localStorage.getItem("pl-list")||"{}");all[$("pl-nom").value||"plan"]=plData();localStorage.setItem("pl-list",JSON.stringify(all));loadPlList()}catch(e){alert("Sauvegarde impossible : "+e.message)}
+}
+function loadPlList(){
+  var all={};try{all=JSON.parse(localStorage.getItem("pl-list")||"{}")}catch(e){all={}}
+  var host=$("pl-list");host.innerHTML="";
+  var names=Object.keys(all);
+  if(!names.length){host.innerHTML="<p class='hint'>Aucun plan sauvegardé.</p>";return}
+  var h3=document.createElement("h3");h3.textContent="Plans sauvés";host.appendChild(h3);
+  names.forEach(function(n){
+    var div=document.createElement("div");div.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0";
+    var span=document.createElement("span");span.style.cssText="flex:1;font-size:.82rem";span.textContent=n+(all[n].scale>0?"":" (échelle non définie)");
+    var b1=document.createElement("button");b1.className="minor";b1.style.margin="0";b1.textContent="Ouvrir";
+    b1.addEventListener("click",function(){applyPlanData(all[n])});
+    var b2=document.createElement("button");b2.className="minor";b2.style.margin="0";b2.textContent="X";
+    b2.addEventListener("click",function(){if(!confirm("Supprimer le plan "+n+" ?"))return;var a2=JSON.parse(localStorage.getItem("pl-list")||"{}");delete a2[n];localStorage.setItem("pl-list",JSON.stringify(a2));loadPlList()});
+    div.appendChild(span);div.appendChild(b1);div.appendChild(b2);host.appendChild(div);
+  });
+}
+function plEsc(t){return String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function plInset(R,d){ // contour intérieur : axe du mur décalé de d vers l'intérieur (d = nombre uniforme OU tableau par mur, unités plan)
+  var n=R.pts.length;if(n<3)return R.pts;
+  var dd=(typeof d==="number")?(function(j){return d}):(function(j){return d[j]||0});
+  if(typeof d==="number"&&!(d>0))return R.pts;
+  var s=0,i;for(i=0;i<n;i++){var p1=R.pts[i],p2=R.pts[(i+1)%n];s+=p1.x*p2.y-p2.x*p1.y}
+  var sgn=s>0?1:-1,U=[],N=[],P=[];
+  for(i=0;i<n;i++){var a=R.pts[i],b=R.pts[(i+1)%n],l=plDist(a,b);if(l<1e-6)return R.pts;
+    var u={x:(b.x-a.x)/l,y:(b.y-a.y)/l};U.push(u);N.push({x:-sgn*u.y,y:sgn*u.x});P.push(a)}
+  var o=[];
+  for(i=0;i<n;i++){var j=(i-1+n)%n;
+    var ax=P[j].x+N[j].x*dd(j),ay=P[j].y+N[j].y*dd(j),bx=P[i].x+N[i].x*dd(i),by=P[i].y+N[i].y*dd(i);
+    var cr=U[j].x*U[i].y-U[j].y*U[i].x;
+    if(Math.abs(cr)<1e-9){o.push({x:bx,y:by});continue}
+    var t=((bx-ax)*U[i].y-(by-ay)*U[i].x)/cr;
+    o.push({x:ax+U[j].x*t,y:ay+U[j].y*t});
+  }
+  return o;
+}
+function plRoomArea(R){var n=R.pts.length;if(!R.closed||n<3)return 0;
+  var pts=(PL.scale>0)?plInset(R,plWtIns(R)):R.pts,m=pts.length,a=0,i;
+  for(i=0;i<m;i++){var p1=pts[i],p2=pts[(i+1)%m];a+=p1.x*p2.y-p2.x*p1.y}
+  return Math.abs(a/2)*PL.scale*PL.scale}
+function plRoomPer(R){var pts=(R.closed&&PL.scale>0)?plInset(R,plWtIns(R)):R.pts,p=0,i,m=pts.length;
+  for(i=0;i<m-1;i++)p+=plDist(pts[i],pts[i+1]);if(R.closed&&m>2)p+=plDist(pts[m-1],pts[0]);return p*PL.scale}
+function plScaleBar(vb,N){ // rapport 1:N en bas à gauche (pas de règle graphique)
+  if(!(PL.scale>0)||!N)return "";
+  var fs=Math.max(8,Math.round(vb.w/40));
+  return "<text x='"+(vb.x+14)+"' y='"+(vb.y+vb.h-14)+"' font-size='"+fs+"' font-weight='600' fill='#16324f'>Échelle 1:"+N+"</text>";
+}
+function plSnapShot(rooms,active,names,fitVB,N){ // SVG autonome d'un sous-ensemble de pièces
+  var sv=PL.rooms,sa=PL.active,svb=PL.vb,ssel=PL.sel,sop=PL.opSel,sm=PL.mode,ssolo=PL.solo,sf=PL.floor,sg=PL.ghost;
+  PL.rooms=JSON.parse(JSON.stringify(rooms));PL.active=active;PL.sel=-1;PL.opSel=-1;PL.mode="move";PL.showNames=names?1:0;PL.printAll=1;PL.solo=(rooms.filter(function(r){return r.closed&&r.pts.length>2}).length<=1)?1:0;
+  PL.floor=(rooms[0]&&typeof rooms[0].fl==="number")?rooms[0].fl:0;PL.ghost=null; // snapshot : pièces de leur étage, sans transparence
+  if(fitVB)PL.vb={x:fitVB.x,y:fitVB.y,w:fitVB.w,h:fitVB.h};else plFit();
+  plRender();
+  var vb=PL.vb,inner=$("pl-svg").innerHTML+plScaleBar(vb,N);
+  PL.showNames=0;PL.printAll=0;PL.solo=ssolo;
+  PL.rooms=sv;PL.active=sa;PL.vb=svb;PL.sel=ssel;PL.opSel=sop;PL.mode=sm;PL.floor=sf;PL.ghost=sg;plRender();
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+vb.x+" "+vb.y+" "+vb.w+" "+vb.h+'" style="width:100%;background:#fff">'+inner+'</svg>';
+}
+function plBBox(rooms){var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;rooms.forEach(function(R){(R.pts||[]).forEach(function(p){if(p.x<x0)x0=p.x;if(p.x>x1)x1=p.x;if(p.y<y0)y0=p.y;if(p.y>y1)y1=p.y})});if(x1<x0)return null;return{x0:x0,y0:y0,x1:x1,y1:y1}}
+function plStdVB(bb){ // viewBox calée sur une échelle standard 1:N contenant bb (A4 portrait, ~19 cm utiles)
+  if(!(PL.scale>0)||!bb)return null;
+  var wN=Math.max((bb.x1-bb.x0)*1.22,6),hN=Math.max((bb.y1-bb.y0)*1.3,6),best=null;
+  [10,15,20,25,30,40,50,60,75,100,125,150,200,250,300,500].forEach(function(N){var w=0.19*N/PL.scale;
+    if(w>=wN&&hN<=1.2*w){if(!best||w<best.w)best={w:w,N:N}}});
+  if(!best)best={w:Math.max(wN,0.19*500/PL.scale),N:500};
+  var h=Math.max(hN,0.55*best.w);
+  return{vb:{x:(bb.x0+bb.x1)/2-best.w/2,y:(bb.y0+bb.y1)/2-h/2,w:best.w,h:h},N:best.N};
+}
+function plCommonStd(rooms){ // même échelle 1:N pour toutes les pages par pièce
+  var N=0;rooms.forEach(function(R){var r=plStdVB(plBBox([R]));if(r&&r.N>N)N=r.N});
+  return N?{w:0.19*N/PL.scale,N:N}:null;
+}
+function plPrint(){
+  PL.cotes=($("pl-print-cotes")&&$("pl-print-cotes").checked)?1:0; // tâche G : cotes de position à l'impression
+  var nom=($("pl-nom").value||"Plan").trim();
+  var closedAll=[];PL.rooms.forEach(function(R){if(R.closed&&R.pts.length>=3)closedAll.push(R)});
+  var html="";
+  PL.floors.forEach(function(F,fi){ // une page de vue d'ensemble par étage
+    var closed=closedAll.filter(function(R){return (R.fl||0)===fi});
+    var objsF=PL.objs.filter(function(o){return (o.fl||0)===fi});
+    if(!closed.length&&!objsF.length)return;
+    var rows="";
+    closed.forEach(function(R){var a=plRoomArea(R);
+      rows+="<tr><td>"+plEsc(R.name)+"</td><td>"+fmt(a,2)+" m²</td><td>"+(R.h?fmt(R.h,2)+" m":"-")+"</td><td>"+(a&&R.h?fmt(a*R.h,2)+" m³":"-")+"</td></tr>";
+    });
+    html+='<div class="pg"><div class="phead">'+LOGO_INLINE+'<h1>'+plEsc(nom)+'</h1></div><p class="pinfo"><b>'+plEsc(F.name)+'</b></p>';
+    if(rows)html+='<table><tr><th>Pièce</th><th>Surface</th><th>HsP</th><th>Volume</th></tr>'+rows+'</table>';
+    var roomsF=PL.rooms.filter(function(R){return (R.fl||0)===fi});
+    var gen=plStdVB(plBBox(closed.length?closed:roomsF));
+    html+='<div class="psvg">'+(gen?plSnapShot(closed.length?closed:roomsF,fi,true,gen.vb,gen.N):plSnapShot(roomsF,fi,true,null))+'</div></div>';
+  });
+  if(!html)html='<div class="pg"><div class="phead">'+LOGO_INLINE+'<h1>'+plEsc(nom)+'</h1></div></div>';
+  var com=plCommonStd(closedAll);
+  closedAll.forEach(function(R){var a=plRoomArea(R),snap;
+    if(com){var bb=plBBox([R]),h=Math.max((bb.y1-bb.y0)*1.3,0.55*com.w);
+      snap=plSnapShot([R],0,false,{x:(bb.x0+bb.x1)/2-com.w/2,y:(bb.y0+bb.y1)/2-h/2,w:com.w,h:h},com.N)}
+    else snap=plSnapShot([R],0,false,null);
+    var mg2=(PL.scale>0?PL.margin/PL.scale:8),bbR=plBBox([R]),objsR=PL.objs.filter(function(o){return (o.fl||0)===(R.fl||0)&&!(bbR&&(o.x<bbR.x0-mg2||o.x>bbR.x1+mg2||o.y<bbR.y0-mg2||o.y>bbR.y1+mg2))});
+    html+='<div class="pg"><div class="phead">'+LOGO_INLINE+'<h2>'+plEsc(R.name)+'</h2></div>'
+      +'<p class="pinfo">Surface : <b>'+fmt(a,2)+' m²</b> · HsP : <b>'+(R.h?fmt(R.h,2)+" m":"non saisie")+'</b> · Volume : <b>'+((a&&R.h)?fmt(a*R.h,2)+" m³":"-")+'</b> · Périmètre murs : <b>'+fmt(plRoomPer(R),2)+' m</b></p>'
+      +'<div class="psvg">'+snap+'</div>'+(objsR.length?'<div style="margin-top:8px">'+plObjTableHTML(objsR)+'</div>':'')
+      +((R.ops||[]).length?'<div style="margin-top:8px">'+plOpTableHTML(R)+'</div>':'')+'</div>';
+  });
+  PL.cotes=0;
+  var d=document.createElement("div");d.id="pl-print";d.innerHTML=html;document.body.appendChild(d);
+  document.body.classList.add("pc-plan");window.print();
+  setTimeout(function(){document.body.classList.remove("pc-plan");if(d.parentNode)d.parentNode.removeChild(d)},800);
+}
+PL.rooms.push(plNewRoom());
+plMode("draw");plRefreshFloors();plRefreshRooms();loadPlList();plLineBtnHi();
+// --- PDF de la fiche boiler (générateur minimal, sans dépendance) ---
+function pdfEsc(s){return s.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)")}
+function pdfLatin1(s){var o="";for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);o+=String.fromCharCode(c>255?63:c)}return o}
+function pdfWrap(s,n){
+  var out=[],line="";
+  s.split(/\s+/).forEach(function(w){
+    if((line+" "+w).trim().length>n){if(line)out.push(line);line=w}else line=(line?line+" ":"")+w;
+  });
+  if(line)out.push(line);return out.length?out:[""];
+}
+function pdfPoly(pts){var s=pts[0][0]+" "+pts[0][1]+" m ";for(var i=1;i<pts.length;i++)s+=pts[i][0]+" "+pts[i][1]+" l ";return s+"h f\n"}
+function pdfCirc(cx,cy,r){var k=0.5523*r;
+  return cx+r+" "+cy+" m "+(cx+r)+" "+(cy+k)+" "+(cx+k)+" "+(cy+r)+" "+cx+" "+(cy+r)+" c "+
+  (cx-k)+" "+(cy+r)+" "+(cx-r)+" "+(cy+k)+" "+(cx-r)+" "+cy+" c "+
+  (cx-r)+" "+(cy-k)+" "+(cx-k)+" "+(cy-r)+" "+cx+" "+(cy-r)+" c "+
+  (cx+k)+" "+(cy-r)+" "+(cx+r)+" "+(cy-k)+" "+(cx+r)+" "+cy+" c h f\n"}
+function pdfLogoStream(){
+  var s="";
+  s+="q 0.0976 0 0 -0.0976 0 512 cm\n";
+  s+="0.978 0.902 0.690 rg\n"+pdfPoly([[0,400],[55,348],[100,372],[158,300],[215,352],[272,312],[332,362],[392,326],[448,360],[512,338],[512,512],[0,512]]);
+  s+="0.961 0.722 0 rg\n"+pdfPoly([[0,470],[40,396],[76,420],[112,330],[146,362],[188,272],[230,344],[272,304],[314,356],[358,318],[404,386],[456,354],[512,408],[512,512],[0,512]]);
+  s+="1 1 1 rg\n"+pdfPoly([[188,272],[206,306],[192,310],[208,332],[180,306],[192,300],[178,296]]);
+  s+=pdfPoly([[112,330],[126,356],[114,359],[127,374],[104,354],[115,349],[105,346]]);
+  s+="0.086 0.196 0.310 rg\n"+pdfCirc(392,118,22);
+  s+="Q\n";
+  s+="0.086 0.196 0.310 rg\nBT /F4 45.9 Tf 12.2 4.1 Td (6) Tj ET\n";
+  return s;
+}
+function buildTablesPDF(G,meta){
+  meta=meta||{};
+  var W=595,x0=40,cw=515;
+  var streams=[""],pi=0,y=760;
+  function np(){streams.push("");pi++;y=792;}
+  function T(x,yy,size,bold,col,txt){
+    streams[pi]+=(col||"0 0 0")+" rg\nBT /F"+(bold?"4":"3")+" "+size+" Tf "+x+" "+yy+" Td ("+pdfEsc(pdfLatin1(txt))+") Tj ET\n";
+  }
+  G.forEach(function(g){
+    var rowsH=0;
+    g.rows.forEach(function(r){rowsH+=Math.max(1,pdfWrap(String(r[1]),42).length)*12;});
+    var need=22+rowsH+10;
+    if(y-need<48)np();
+    // bandeau de section (navy, texte blanc)
+    streams[pi]+="0.086 0.196 0.310 rg "+x0+" "+(y-14)+" "+cw+" 16 re f\n";
+    T(x0+6,y-9,10,true,"1 1 1",g.t);
+    y-=22;
+    g.rows.forEach(function(r){
+      var vs=pdfWrap(String(r[1]),42);
+      T(x0+6,y,9,false,"0.086 0.196 0.310",r[0]);
+      vs.forEach(function(v,i){T(340,y-i*12,9,false,"0 0 0",v)});
+      y-=Math.max(1,vs.length)*12;
+      streams[pi]+="0.85 0.85 0.85 RG 0.5 w "+x0+" "+(y+3)+" m "+(x0+cw)+" "+(y+3)+" l S\n";
+      y-=1;
+    });
+    y-=9;
+  });
+  // en-tête page 1 : logo + titre + client
+  var hdr="q 40 784 cm\n"+pdfLogoStream()+"Q\n";
+  hdr+="0.086 0.196 0.310 rg\nBT /F4 15 Tf 105 808 Td ("+pdfEsc(pdfLatin1(meta.title||""))+") Tj ET\n";
+  hdr+="0.25 0.25 0.25 rg\nBT /F3 9 Tf 105 794 Td ("+pdfEsc(pdfLatin1(meta.sub||""))+") Tj ET\n";
+  hdr+="0.961 0.722 0 rg\n40 780 515 3 re f\n";
+  streams[0]=hdr+streams[0];
+  // assemblage objets
+  var objs=[],next=5,pageIds=[];
+  streams.forEach(function(){pageIds.push(next);next+=2;});
+  var kidStr=pageIds.map(function(id){return id+" 0 R"}).join(" ");
+  objs[1]="<< /Type /Catalog /Pages 2 0 R >>";
+  objs[2]="<< /Type /Pages /Kids ["+kidStr+"] /Count "+pageIds.length+" >>";
+  objs[3]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+  objs[4]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+  streams.forEach(function(cs,k){
+    var pid=pageIds[k],cid=pid+1;
+    objs[pid]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+W+" 842] /Resources << /Font << /F3 3 0 R /F4 4 0 R >> >> /Contents "+cid+" 0 R >>";
+    objs[cid]="<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream";
+  });
+  var out="%PDF-1.4\n",offsets=[];
+  for(var id=1;id<objs.length;id++){
+    if(!objs[id])continue;
+    offsets[id]=out.length;
+    out+=id+" 0 obj\n"+objs[id]+"\nendobj\n";
+  }
+  var max=objs.length-1,total=max+1,xref=out.length;
+  out+="xref\n0 "+total+"\n0000000000 65535 f \n";
+  for(var id2=1;id2<=max;id2++){out+=("0000000000"+(offsets[id2]||0)).slice(-10)+" 00000 n \n";}
+  out+="trailer\n<< /Size "+total+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";
+  return out;
+}
+function boGroups(){
+  var G=[];
+  function val(id){
+    var el=$(id);if(!el)return "";
+    if(el.type==="checkbox")return el.checked?"✓":"";
+    return el.tagName==="SELECT"?el.options[el.selectedIndex].text:el.value;
+  }
+  function sec(t,rows){
+    var r=rows.filter(function(q){return q[1]});
+    if(r.length)G.push({t:t,rows:r});
+  }
+  sec("1 · Contexte",[["Objet",val("bo-concerne")],["Motif du remplacement",val("bo-motif")],["Nb utilisateurs",val("bo-users")],["Volume indicatif",($("bo-volhint")||{}).textContent||""],["Capacité existante (L)",val("bo-capexist")],["Modèle existant",val("bo-modele")],["Situation",val("bo-situation")],["Accès / escalier",val("bo-acces")],["Hauteur sous plafond",val("bo-hsp")+(val("bo-hsp-cm")?" ("+val("bo-hsp-cm")+" cm)":"")],["Remarques",val("bo-rem")]]);
+  sec("2 · Démontage & manutention",[["Vidange par",val("bo-vidange")],["Risque surpoids (calcaire)",val("bo-calcaire")],["Situation",val("bo-situation")],["Accès",val("bo-acces")],["Matériel",val("bo-mattos")],["Temps estimé",val("bo-tps")],["Sols / protection",val("bo-sols")]]);
+  var sec3=[["Type",val("bo-type")],["Volume (L)",val("bo-volume")],["Format",val("bo-forme")],["Emplacement",val("bo-empl")+(val("bo-empl")==="Autre (préciser)"?" : "+val("bo-empl-a"):"")],["Alimentation",val("bo-alim")],["Application",val("bo-applic")],["Socle / trépied",val("bo-socle")]];
+  sec("2 · Nouveau boiler",sec3);
+  if(val("bo-type")==="Thermodynamique")sec("3b · Spécifique thermodynamique",[["Volume pièce (m³)",val("bo-piece")],["T° ambiante hiver",val("bo-tamb")],["Évacuation condensats",val("bo-cond")],["Nuisance sonore",val("bo-bruit")]]);
+  sec("3 · Plomberie & électricité",[["Tuyauterie ECS/EF (m)",val("bo-pipe-mt")],["Diamètre",val("bo-pipe-d")],["Matériau",val("bo-pipe-mat")],["Évacuation (m)",val("bo-evac-mt")],["Diamètre évacuation",val("bo-evac-d")],["Matériau évac.",val("bo-evac-mat")],["Réducteur de pression",val("bo-reduc")],["Vase d'expansion",val("bo-vase")],["Isolation armaflex",val("bo-arma")],["Groupe de sécurité",val("bo-gsec")],["Coffret fusible",val("bo-coffret")],["Distance raccordement électrique (m)",val("bo-cable")],["Remarques",val("bo-rem-pl")]]);
+  return G;
+}
+function boLines(){
+  var L=["### Fiche boiler"];
+  boGroups().forEach(function(g){
+    L.push("### "+g.t);
+    g.rows.forEach(function(r){L.push(r[0]+" : "+r[1])});
+  });
+  return L;
+}
+var LOGO_INLINE='<span style="display:inline-block;background:#fff;border-radius:8px;padding:3px;line-height:0;vertical-align:-12px;margin-right:8px"><svg viewBox="0 0 512 512" style="width:34px;height:34px"><circle cx="392" cy="118" r="22" fill="#16324F"/><path d="M0 400 L55 348 L100 372 L158 300 L215 352 L272 312 L332 362 L392 326 L448 360 L512 338 L512 512 L0 512 Z" fill="#F7DB8E" opacity="0.7"/><path d="M0 470 L40 396 L76 420 L112 330 L146 362 L188 272 L230 344 L272 304 L314 356 L358 318 L404 386 L456 354 L512 408 L512 512 L0 512 Z" fill="#F5B800"/><path d="M188 272 L206 306 L192 310 L208 332 L180 306 L192 300 L178 296 Z" fill="#FFFFFF" opacity="0.95"/><path d="M112 330 L126 356 L114 359 L127 374 L104 354 L115 349 L105 346 Z" fill="#FFFFFF" opacity="0.9"/><text x="256" y="470" text-anchor="middle" font-family="Segoe UI,Helvetica Neue,Arial,sans-serif" font-size="470" font-weight="800" fill="#16324F" fill-opacity="0.85">6</text></svg></span>';
+function thRep(secId,title){
+  var sec=$(secId),rows=[];
+  sec.querySelectorAll(".row>div,.row3>div").forEach(function(d){
+    var lab=d.querySelector("label"),ctl=d.querySelector("input,select");
+    if(!lab||!ctl)return;
+    if(ctl.style.display==="none")return;
+    var v=ctl.tagName==="SELECT"?ctl.options[ctl.selectedIndex].text:ctl.value;
+    if(v)rows.push([lab.textContent,v]);
+  });
+  sec.querySelectorAll(".kpi>div").forEach(function(k){
+    var l=k.querySelector(".lab"),v=k.querySelector(".val");
+    if(l&&v&&v.textContent&&v.textContent.indexOf("-")!==0)rows.push([l.textContent,v.textContent]);
+  });
+  sec.querySelectorAll("[id$='-detail']").forEach(function(h){if(h.textContent)rows.push(["Détail",h.textContent])});
+  return rows.length?{t:title,rows:rows}:null;
+}
+function thGroups(){
+  var G=[];
+  var a=thRep("s-projet","Projet & géométrie");if(a)G.push(a);
+  var b=thRep("s-k","A · Bâtiment & travaux");if(b)G.push(b);
+  var p=[];document.querySelectorAll("#b-table tbody tr").forEach(function(tr){
+    p.push([tr.querySelector(".t").value,tr.querySelector(".a").value,tr.querySelector(".c").value,tr.querySelector(".al").value,tr.querySelector(".u").value]);
+  });
+  if(p.length)G.push({t:"Parois détaillées (type · m² · composition · α · U)",rows:p,wide:true});
+  var c=thRep("s-conso","B · Consommation");if(c)G.push(c);
+  var d=thRep("s-crois","Croisement des méthodes");
+  if(!d)d={t:"Croisement des méthodes",rows:[]};
+  document.querySelectorAll("#x-list > div").forEach(function(ch){
+    var bb=ch.querySelector("b");if(!bb)return;
+    d.rows.push([bb.textContent,ch.textContent.replace(bb.textContent,"").trim()]);
+  });
+  if(d.rows.length)G.push(d);
+  return G;
+}
+function thReport(){
+  var G=thGroups();
+  var h="<div class='print-only' style='display:none'>"+LOGO_INLINE+"<strong style='font-size:1.15rem'>6Monts · Rapport besoin thermique</strong>"+
+    "<div style='font-size:.85rem;opacity:.75;margin-top:2px'>Client : "+($("p-nom").value||"-")+"   |   Adresse : "+($("p-adr").value||"-")+"   |   Date : "+($("p-date").value||"-")+"</div>"+
+    "<div style='height:3px;background:#f5b800;margin:8px 0 14px;border-radius:2px'></div></div><div class='repwrap'>";
+  G.forEach(function(g){
+    h+="<table class='rep"+(g.wide?" wide":"")+"'><tr><th colspan='"+(g.wide?5:2)+"'>"+g.t+"</th></tr>";
+    g.rows.forEach(function(r){h+="<tr>"+r.map(function(x){return "<td>"+x+"</td>"}).join("")+"</tr>"});
+    h+="</table>";
+  });
+  $("th-report").innerHTML=h+"</div>";
+}
+function boReport(){
+  var h="";
+  boGroups().forEach(function(g){
+    h+="<table class='rep'><tr><th colspan='2'>"+g.t+"</th></tr>";
+    g.rows.forEach(function(r){h+="<tr><td>"+r[0]+"</td><td>"+r[1]+"</td></tr>"});
+    h+="</table>";
+  });
+  $("bo-report").innerHTML="<div class='repwrap'>"+h+"</div>";
+}
+function sharePDF(pdf,fname,title,text){
+  var bytes=new Uint8Array(pdf.length);
+  for(var i=0;i<pdf.length;i++)bytes[i]=pdf.charCodeAt(i)&0xFF;
+  var blob=new Blob([bytes],{type:"application/pdf"});
+  var file;
+  try{file=new File([blob],fname,{type:"application/pdf"})}catch(e){file=blob}
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:title,text:text}).catch(function(){});
+    return;
+  }
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;
+  document.body.appendChild(a);a.click();a.remove();
+  alert("PDF téléchargé : "+fname+". Joignez-le à votre email.");
+}
+function emailFiche(){
+  var meta={title:"6Monts · Fiche boiler",sub:"Client : "+($("bo-client").value||"-")+"   |   Lieu : "+($("bo-lieu").value||"-")+"   |   Date : "+($("bo-date").value||"-")};
+  var pdf=buildTablesPDF(boGroups(),meta);
+  var fname="fiche-boiler-"+(($("bo-client").value||"client").trim().replace(/\s+/g,"-"))+"-"+($("bo-date").value||"")+".pdf";
+  sharePDF(pdf,fname,"Fiche boiler","Fiche de relevé boiler 6Monts");
+}
+function emailRapTh(){
+  var G=thGroups();
+  G.forEach(function(g){if(g.wide){g.t="Parois détaillées";g.rows=g.rows.map(function(r){return [r[0],r.slice(1).join(" · ")]})}});
+  var meta={title:"6Monts · Rapport besoin thermique",sub:"Client : "+($("p-nom").value||"-")+"   |   Adresse : "+($("p-adr").value||"-")+"   |   Date : "+($("p-date").value||"-")};
+  var pdf=buildTablesPDF(G,meta);
+  var fname="rapport-thermique-"+(($("p-nom").value||"chantier").trim().replace(/\s+/g,"-"))+"-"+($("p-date").value||"")+".pdf";
+  sharePDF(pdf,fname,"Rapport besoin thermique","Rapport de dimensionnement 6Monts");
+}
+function mergeImported(imported){
+  var n=0;
+  ["vc-list","bo-list","pl-list"].forEach(function(k){
+    var imp=imported[k];if(!imp)return;
+    var all=JSON.parse(localStorage.getItem(k)||"{}");
+    Object.keys(imp).forEach(function(p){all[p]=imp[p];n++});
+    localStorage.setItem(k,JSON.stringify(all));
+  });
+  return n;
+}
+var G_CLIENT_ID="302899830933-6siuqe0n15pp51oelps0f53rpe5sl3u4.apps.googleusercontent.com";
+var gTok=null,gTokExp=0;
+function gTokRequest(ok,err){
+  if(gTok&&Date.now()<gTokExp-60000){ok(gTok);return}
+  if(!window.google||!google.accounts||!google.accounts.oauth2){alert("Module Google indisponible (connexion réseau ?)");err&&err();return}
+  var tc=google.accounts.oauth2.initTokenClient({
+    client_id:G_CLIENT_ID,scope:"https://www.googleapis.com/auth/drive.appdata",
+    callback:function(r){
+      if(r.error!==undefined){alert("Connexion Google refusée : "+(r.error||"?"));err&&err(r.error);return}
+      gTok=r.access_token;gTokExp=Date.now()+(r.expires_in||3600)*1000;ok(gTok);
+    }
+  });
+  tc.requestAccessToken({prompt:""});
+}
+function allData(){
+  var all={_app:APP_VER};
+  ["vc-list","bo-list","pl-list"].forEach(function(k){all[k]=JSON.parse(localStorage.getItem(k)||"{}")});
+  return all;
+}
+function gDriveSave(){
+  gTokRequest(function(t){
+    var all=allData(),body=JSON.stringify(all);
+    fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent("name='6monts-sauvegarde.json' and 'appDataFolder' in parents and trashed=false")+"&fields=files(id,modifiedTime)&orderBy=modifiedTime desc&spaces=appDataFolder",{headers:{Authorization:"Bearer "+t}})
+    .then(function(r){return r.json()})
+    .then(function(list){
+      if(list.error){alert("Échec Drive (sauvegarde) : "+(list.error.message||list.error.status||"?"));return}
+      var id=(list.files&&list.files[0]&&list.files[0].id)||null;
+      var meta={name:"6monts-sauvegarde.json",mimeType:"application/json"};
+      if(!id)meta.parents=["appDataFolder"];
+      var b="6monts"+Date.now(),del="\r\n--"+b+"\r\n";
+      var parts=del+"Content-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+del+"Content-Type: application/json\r\n\r\n"+body+"\r\n--"+b+"--";
+      var url=id?"https://www.googleapis.com/upload/drive/v3/files/"+id+"?uploadType=multipart":"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
+      fetch(url,{method:id?"PATCH":"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"multipart/related; boundary="+b},body:parts})
+      .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})
+      .then(function(){alert("Sauvegardé sur Drive ✓ (chauffage + boiler + plans · "+all._app+")")})
+      .catch(function(e){alert("Échec sauvegarde Drive : "+e.message)});
+    })
+    .catch(function(e){alert("Échec accès Drive : "+e.message)});
+  });
+}
+function gDriveRestore(){
+  gTokRequest(function(t){
+    fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent("name='6monts-sauvegarde.json' and 'appDataFolder' in parents and trashed=false")+"&fields=files(id,modifiedTime)&orderBy=modifiedTime desc&spaces=appDataFolder",{headers:{Authorization:"Bearer "+t}})
+    .then(function(r){return r.json()})
+    .then(function(list){
+      if(list.error){alert("Échec Drive (accès) : "+(list.error.message||list.error.status||"?"));return}
+      if(!list.files||!list.files.length){alert("Aucune sauvegarde trouvée sur Drive (vérifier que c'est le même compte Google que lors de la sauvegarde)");return}
+      return fetch("https://www.googleapis.com/drive/v3/files/"+list.files[0].id+"?alt=media",{headers:{Authorization:"Bearer "+t}})
+      .then(function(r){return r.text()})
+      .then(function(txt){
+        var imported=JSON.parse(txt);
+        var n=mergeImported(imported);
+        loadList();loadBoList();loadPlList();
+        alert("Restauré depuis Drive ✓ : "+n+" élément(s) (sauvegarde "+(imported._app||"?")+")");
+      });
+    })
+    .catch(function(e){alert("Échec restauration Drive : "+e.message)});
+  });
+}
+function exportAll(){
+  var all=allData();
+  var blob=new Blob([JSON.stringify(all)],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="6monts-sauvegarde.json";
+  document.body.appendChild(a);a.click();a.remove();
+}
+function importAll(inp){
+  var f=inp.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var n=mergeImported(JSON.parse(r.result));
+      loadList();loadBoList();loadPlList();
+      alert("Import complet : "+n+" élément(s) ajouté(s)/mis à jour ✓ (chauffage + boiler + plans)");
+    }catch(e){alert("Fichier invalide : "+e.message)}
+    inp.value="";
+  };
+  r.readAsText(f);
+}
+function exportData(key,fname){
+  var data=localStorage.getItem(key)||"{}";
+  var blob=new Blob([data],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;
+  document.body.appendChild(a);a.click();a.remove();
+}
+function importData(key,inp,after){
+  var f=inp.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var imported=JSON.parse(r.result);
+      var all=JSON.parse(localStorage.getItem(key)||"{}");
+      Object.keys(imported).forEach(function(k){all[k]=imported[k]});
+      localStorage.setItem(key,JSON.stringify(all));
+      after();
+    }catch(e){alert("Fichier invalide : "+e.message)}
+    inp.value="";
+  };
+  r.readAsText(f);
+}
+
+$("b-table").querySelector("tbody").innerHTML="";calc();boCalc();loadBoList();
+if(PRJ.name&&$("prj-name"))$("prj-name").value=PRJ.name;prjBanner();prjListRefresh();
+</script>
+</body>
+</html>
