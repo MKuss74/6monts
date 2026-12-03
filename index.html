@@ -762,7 +762,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v48 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v49 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -2076,12 +2076,15 @@ $("pl-svg").addEventListener("pointermove",function(e){
            w:PL.panning.vb.w,h:PL.panning.vb.h};plRender();return}
   e.preventDefault();var p=plXY(e.clientX,e.clientY),R=plR(),n=R.pts.length;
   if(PL.objDrag&&PL.objs[PL.objDrag.i]){PL.objs[PL.objDrag.i].x=Math.round(p.x*10)/10;PL.objs[PL.objDrag.i].y=Math.round(p.y*10)/10;PL.objs[PL.objDrag.i].pos=null;plRender();return}
-  if(PL.roomDrag){ // pièce entière suivie du doigt, aimantée sur les sommets des autres pièces
+  if(PL.roomDrag){ // pièce entière suivie du doigt, aimantée sur les sommets ET les murs des autres pièces (v49 : collage n'importe où sur un mur)
     var delta={x:p.x-PL.roomDrag.start.x,y:p.y-PL.roomDrag.start.y};
     var fix=null,bestD=plRad(16);
     PL.roomDrag.orig.forEach(function(q,idx){
-      PL.rooms.forEach(function(Rm,ri){if(ri===PL.active)return;var flq=(Rm.fl||0);if(flq!==(PL.floor||0)&&flq!==PL.ghost)return; // aimant : étage courant + transparence
-        Rm.pts.forEach(function(w){
+      PL.rooms.forEach(function(Rm,ri){if(ri===PL.active)return;if(!Rm.pts||Rm.pts.length<2)return;var flq=(Rm.fl||0);if(flq!==(PL.floor||0)&&flq!==(PL.ghost))return; // aimant : étage courant + transparence
+        plSegsOf(Rm).forEach(function(g){var a=Rm.pts[g[0]],b=Rm.pts[g[1]];
+          var L=Math.hypot(b.x-a.x,b.y-a.y);if(L<0.01)return;
+          var t=((q.x-a.x)*(b.x-a.x)+(q.y-a.y)*(b.y-a.y))/(L*L);t=Math.max(0,Math.min(1,t));
+          var w={x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)}; // point le plus proche du mur (extrémités comprises)
           var need={x:w.x-q.x,y:w.y-q.y};
           var dd=Math.hypot(need.x-delta.x,need.y-delta.y);
           if(dd<bestD){bestD=dd;fix=need}
