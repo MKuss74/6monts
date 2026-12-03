@@ -778,7 +778,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v66 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v67 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -2990,13 +2990,13 @@ function plIFCText(dat){ // construit le fichier STEP/IFC4 complet, testable san
   // niveaux : élévation = cumul des hauteurs d'étage (+ 25 cm dalle)
   var elev=[0],f;
   for(f=1;f<nFl;f++){var mh=2.5;PL.rooms.forEach(function(R){if(R.closed&&(R.fl||0)===f-1&&R.h&&R.h>mh)mh=R.h});elev.push(elev[f-1]+mh+0.25)}
-  var storeys=[],floEls=[];
+  var storeys=[],storeyPls=[],floEls=[];
   for(f=0;f<nFl;f++){
     L("IFCCARTESIANPOINT((0.,0.,"+N(elev[f])+"))");var pE="#"+id;
     L("IFCAXIS2PLACEMENT3D("+pE+",$,$)");var aE="#"+id;
     L("IFCLOCALPLACEMENT("+plB+","+aE+")");var plS="#"+id;
     L("IFCBUILDINGSTOREY('"+G("st"+f)+"',$,"+S(PL.floors[f].name||("Étage "+f))+",$,$,"+plS+",$,$,.ELEMENT.,$)");
-    storeys.push("#"+id);floEls.push([]);
+    storeys.push("#"+id);storeyPls.push(plS);floEls.push([]);
   }
   // matériaux
   L("IFCMATERIAL('Vitrage')");var matGlass="#"+id;
@@ -3018,7 +3018,7 @@ function plIFCText(dat){ // construit le fichier STEP/IFC4 complet, testable san
     L("IFCCARTESIANPOINT(("+N(W.ax)+","+N(W.ay)+",0.))");var pw="#"+id;
     L("IFCDIRECTION(("+N(Math.cos(W.ang))+","+N(Math.sin(W.ang))+",0.))");var dw="#"+id;
     L("IFCAXIS2PLACEMENT3D("+pw+",$,"+dw+")");var aw="#"+id;
-    L("IFCLOCALPLACEMENT("+storeys[wf]+","+aw+")");var plW="#"+id;
+    L("IFCLOCALPLACEMENT("+storeyPls[wf]+","+aw+")");var plW="#"+id;
     // PIÈGE visionneuses : beaucoup n'appliquent PAS IfcRelVoidsElement → les murs sont PRÉ-DÉCOUPÉS en boîtes (trous réels dans la géométrie), ouvertures gardées pour la sémantique
     function boxAt(x0,xdim,ydim,z0,zdim){ // boîte x0..x0+xdim le long de l'axe du mur, centrée sur l'axe (±ydim/2), z0..z0+zdim
       L("IFCCARTESIANPOINT(("+N(x0+xdim/2)+",0.))");var bc="#"+id;
@@ -3099,7 +3099,7 @@ function plIFCText(dat){ // construit le fichier STEP/IFC4 complet, testable san
     // on remplace par la version correcte :
     var badIdx=lines.length-2;
     lines[badIdx]="#"+(id-1)+"=IFCAXIS2PLACEMENT3D("+dpz+",$,$);";
-    L("IFCLOCALPLACEMENT("+storeys[sf]+",#"+(id-1)+")");var plSl="#"+id;
+    L("IFCLOCALPLACEMENT("+storeyPls[sf]+",#"+(id-1)+")");var plSl="#"+id;
     L("IFCSLAB('"+G("sl"+si)+"',$,"+S("Dalle "+(sf+1))+",$,$,"+plSl+","+sSh+",$,.FLOOR.)");var slab="#"+id;
     floEls[sf].push(slab);
   });
@@ -3110,7 +3110,7 @@ function plIFCText(dat){ // construit le fichier STEP/IFC4 complet, testable san
     L("IFCCARTESIANPOINT(("+N(st.x)+","+N(st.y)+",0.))");var ps="#"+id;
     L("IFCDIRECTION(("+N(-Math.cos(st.rot))+","+N(-Math.sin(st.rot))+",0.))");var ds="#"+id; // PIÈGE miroir : repère IFC toujours DROITIER → direction = π−θ (la largeur est symétrique, seule la profondeur compte)
     L("IFCAXIS2PLACEMENT3D("+ps+",$,"+ds+")");var as2="#"+id;
-    L("IFCLOCALPLACEMENT("+storeys[sf]+","+as2+")");var plSt="#"+id;
+    L("IFCLOCALPLACEMENT("+storeyPls[sf]+","+as2+")");var plSt="#"+id;
     var n=Math.max(2,Math.min(18,Math.round(st.H/0.18))),dz=st.H/n,dd=st.d/n;
     var items=[];
     for(var si2=0;si2<n;si2++){
@@ -3127,7 +3127,7 @@ function plIFCText(dat){ // construit le fichier STEP/IFC4 complet, testable san
     L("IFCPRODUCTDEFINITIONSHAPE($,$,("+flSh+"))");var flPds="#"+id;
     // PIÈGE arité IFC4 : IfcRoot(4 champs) + ObjectType + ObjectPlacement + Representation + Tag = 8 pour tout élément ; IfcStair = 8+PredefinedType=9, IfcStairFlight = 8+NumberOfRisers,NumberOfTreads,RiserHeight,TreadLength,PredefinedType=13
     L("IFCSTAIR('"+G("stair"+ti)+"',$,"+S("Escalier "+(ti+1))+",$,$,"+plSt+","+flPds+",$,.STRAIGHT_RUN.)");var stair="#"+id;
-    L("IFCLOCALPLACEMENT("+stair+","+aW+")");var plFl="#"+id; // volée placée relativement à l'escalier (parent)
+    L("IFCLOCALPLACEMENT("+plSt+","+aW+")");var plFl="#"+id; // volée placée relativement à l'escalier (parent)
     L("IFCSTAIRFLIGHT('"+G("stairfl"+ti)+"',$,"+S("Volée escalier "+(ti+1))+",$,$,"+plFl+",$,$,"+N(n)+","+N(n)+","+N(dz)+","+N(dd)+",.STRAIGHT.)");var flight="#"+id;
     L("IFCRELAGGREGATES('"+G("aggstair"+ti)+"',$,$,$,"+stair+",("+flight+"))");
     floEls[sf].push(stair);nStair++;
