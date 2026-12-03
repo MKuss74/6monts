@@ -709,7 +709,18 @@ del{opacity:.55}
       <div><button class="minor" style="width:100%" onclick="plUndo()">↺ Annuler</button></div>
       <div><button class="minor" style="width:100%" onclick="plClear()">🗑️ Effacer</button></div>
     </div>
-    <button class="primary noprint" style="margin-top:10px" onclick="plPrint()">🖨️ Imprimer le plan</button>
+    <div class="row noprint" style="margin-top:10px;grid-template-columns:1fr 1fr">
+      <div><button class="primary" style="width:100%" onclick="plPrint()">🖨️ Imprimer le plan</button></div>
+      <div><button class="minor" style="width:100%" onclick="pl3DOpen()">🧊 Vue 3D</button></div>
+    </div>
+    <div id="pl-3d" style="display:none;position:fixed;inset:0;z-index:60;background:#dfe8ee">
+      <canvas id="pl-3dc" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none"></canvas>
+      <div style="position:absolute;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none">
+        <button class="primary" style="pointer-events:auto" onclick="pl3DClose()">✕ Fermer</button>
+        <button class="minor" style="pointer-events:auto" onclick="pl3DReset()">↺ Vue initiale</button>
+        <span class="hint" id="pl-3d-info" style="background:#fff;padding:3px 10px;border-radius:10px;pointer-events:auto">1 doigt : pivoter · 2 doigts : déplacer · pincer / molette : zoom</span>
+      </div>
+    </div>
     <label class="noprint" style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:.9rem;cursor:pointer"><input type="checkbox" id="pl-print-cotes" style="width:auto;margin:0"> Imprimer les cotes de position (éléments placés via 📍)</label>
     <div class="row noprint" style="margin-top:12px">
       <div><button class="minor" style="width:100%" onclick="prjSave()">💾 Sauver le projet</button></div>
@@ -762,7 +773,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v51 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v52 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1600,6 +1611,132 @@ function plVertWall0(v,p0){ // le sommet voisin v et p0 sont-ils sur un MÊME mu
     return plDist(p0,{x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)})<0.25;
   });
 }
+var P3={}; // vue 3D (Three.js CDN, chargé au 1er usage)
+function pl3DLoad(cb){ // charge three.js une seule fois (internet requis au 1er affichage uniquement)
+  if(window.THREE)return cb(true);
+  var s=document.createElement("script");
+  s.src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js";
+  s.onload=function(){cb(true)};s.onerror=function(){cb(false)};
+  document.head.appendChild(s);
+}
+function pl3DData(){ // géométrie PURE (testable sans Three.js) : étage courant, unités = MÈTRES. Murs = boîtes découpées par les ouvertures (même logique que le futur export IFC)
+  var out={boxes:[],slabs:[],objs:[],ok:false};
+  if(!(PL.scale>0))return out;
+  PL.rooms.forEach(function(R){
+    if((R.fl||0)!==(PL.floor||0)||!R.closed||R.pts.length<3)return;
+    var h=(R.h&&R.h>0)?R.h:2.5;
+    out.slabs.push({pts:R.pts.map(function(p){return {x:p.x*PL.scale,y:p.y*PL.scale}}),h:h});
+    plSegsOf(R).forEach(function(g,w){
+      var A=R.pts[g[0]],B=R.pts[g[1]];
+      var ax=A.x*PL.scale,ay=A.y*PL.scale,bx=B.x*PL.scale,by=B.y*PL.scale;
+      var L=Math.hypot(bx-ax,by-ay);if(L<0.01)return;
+      var th=plWt(R,w)||0.2;
+      var ang=Math.atan2(by-ay,bx-ax);
+      var ops=(R.ops||[]).filter(function(o){return o&&o.w===w}).sort(function(a,b){return a.a-b.a});
+      var c=0; // curseur le long de l'axe du mur
+      ops.forEach(function(o){
+        var u0=Math.max(0,Math.min(L,o.a)),u1=Math.max(0,Math.min(L,(o.a||0)+(o.l||0)));
+        if(u1-u0<0.02)return;
+        if(u0>c+0.005)out.boxes.push({ax:ax,ay:ay,ang:ang,u0:c,u1:u0,z0:0,z1:h,th:th});
+        var al=Math.max(0,(o.al||0)),hy=(o.hy&&o.hy>0)?o.hy:2.0;
+        if(al>0.01)out.boxes.push({ax:ax,ay:ay,ang:ang,u0:u0,u1:u1,z0:0,z1:al,th:th}); // allège
+        if(al+hy<h-0.01)out.boxes.push({ax:ax,ay:ay,ang:ang,u0:u0,u1:u1,z0:al+hy,z1:h,th:th}); // linteau
+        c=Math.max(c,u1);
+      });
+      if(L-c>0.01)out.boxes.push({ax:ax,ay:ay,ang:ang,u0:c,u1:L,z0:0,z1:h,th:th});
+    });
+  });
+  (PL.objs||[]).forEach(function(o){
+    if(!o||(o.fl||0)!==(PL.floor||0))return;
+    var cat=OBJ_CAT[o.t]||"div";
+    out.objs.push({x:o.x*PL.scale,y:o.y*PL.scale,w:(o.w||0.6),h:(o.h||0.6),rot:(o.rot||0)*Math.PI/180,col:(cat==="chaud"?"#c0504d":(cat==="elec"?"#2f6f9f":(cat==="toit"?"#7a8b94":"#5f7c8a")))});
+  });
+  out.ok=true;
+  return out;
+}
+function pl3DOpen(){
+  if(!(PL.scale>0)){alert("Définissez d'abord l'échelle du plan (mode 📏) : la 3D a besoin des dimensions réelles.");return}
+  var cl=PL.rooms.filter(function(r){return r.closed&&r.pts.length>2&&(r.fl||0)===(PL.floor||0)});
+  if(!cl.length){alert("Dessinez d'abord une pièce fermée sur cet étage.");return}
+  pl3DLoad(function(ok){
+    if(!ok){alert("Vue 3D indisponible : Three.js n'a pas pu être chargé (connexion internet requise au premier affichage uniquement).");return}
+    $("pl-3d").style.display="block";P3.t=null;pl3DRender();
+  });
+}
+function pl3DClose(){$("pl-3d").style.display="none";if(P3.raf){cancelAnimationFrame(P3.raf);P3.raf=null}}
+function pl3DReset(){P3.t=null;pl3DRender()}
+function pl3DRender(){
+  var T=window.THREE;if(!T)return;
+  var dat=pl3DData();if(!dat.ok)return;
+  var cv=$("pl-3dc");
+  var W=Math.max(200,cv.clientWidth||innerWidth),H=Math.max(200,cv.clientHeight||innerHeight);
+  if(!P3.renderer){P3.renderer=new T.WebGLRenderer({canvas:cv,antialias:true});cv.addEventListener("pointerdown",pl3DDown);cv.addEventListener("pointermove",pl3DMove);cv.addEventListener("pointerup",pl3DUp);cv.addEventListener("pointercancel",pl3DUp);cv.addEventListener("wheel",pl3DWheel,{passive:false});}
+  P3.renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));P3.renderer.setSize(W,H,false);
+  if(P3.scene){P3.scene.traverse(function(o){if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose()})}
+  var sc=P3.scene=new T.Scene();sc.background=new T.Color(0xdfe8ee);
+  sc.add(new T.AmbientLight(0xffffff,0.75));
+  var dl=new T.DirectionalLight(0xffffff,0.55);dl.position.set(5,12,7);sc.add(dl);
+  var wallM=new T.MeshLambertMaterial({color:0xf2f5f7}),slabM=new T.MeshLambertMaterial({color:0xffffff,side:T.DoubleSide}),edgeM=new T.LineBasicMaterial({color:0x16324f});
+  dat.boxes.forEach(function(b){
+    var m=new T.Mesh(new T.BoxGeometry(b.u1-b.u0,b.z1-b.z0,b.th),wallM);
+    var cx=b.ax+Math.cos(b.ang)*(b.u0+b.u1)/2,cy=b.ay+Math.sin(b.ang)*(b.u0+b.u1)/2;
+    m.position.set(cx,(b.z0+b.z1)/2,cy);m.rotation.y=-b.ang;
+    sc.add(m);
+    var eg=new T.LineSegments(new T.EdgesGeometry(m.geometry),edgeM);eg.position.copy(m.position);eg.rotation.copy(m.rotation);sc.add(eg);
+  });
+  dat.slabs.forEach(function(s){
+    var sh=new T.Shape();s.pts.forEach(function(p,i){if(i===0)sh.moveTo(p.x,p.y);else sh.lineTo(p.x,p.y)});sh.closePath();
+    var g=new T.ShapeGeometry(sh);
+    var m=new T.Mesh(g,slabM);m.rotation.x=-Math.PI/2;m.position.y=0.001;sc.add(m);
+  });
+  dat.objs.forEach(function(o){
+    var m=new T.Mesh(new T.BoxGeometry(o.w,Math.max(0.4,o.h),o.h),new T.MeshLambertMaterial({color:o.col}));
+    m.position.set(o.x,Math.max(0.2,o.h)/2,o.y);m.rotation.y=-o.rot;sc.add(m);
+  });
+  // caméra orbite : cible = centre de la dalle, rayon = taille du plan
+  var bb=new T.Box3();sc.traverse(function(o){if(o.isMesh)bb.expandByObject(o)});
+  var ctr=bb.isEmpty()?new T.Vector3(0,1,0):bb.getCenter(new T.Vector3());
+  var dia=Math.max(4,bb.isEmpty()?8:bb.getSize(new T.Vector3()).length());
+  if(!P3.t)P3.t={th:0.85,ph:1.05,r:dia*1.15,cx:ctr.x,cy:ctr.y,cz:ctr.z};
+  var cam=P3.cam;if(!cam){cam=P3.cam=new T.PerspectiveCamera(50,W/H,0.1,5000);cv._cam=cam}
+  cam.aspect=W/H;cam.updateProjectionMatrix();
+  if(!P3.dragging)pl3DCam(cam);
+  P3.raf=requestAnimationFrame(pl3DLoop);
+}
+function pl3DCam(cam){
+  var t=P3.t,s=Math.sin;
+  cam.position.set(t.cx+t.r*s(t.ph)*Math.cos(t.th),Math.max(0.3,t.cy+t.r*Math.cos(t.ph)),t.cz+t.r*s(t.ph)*Math.sin(t.th));
+  cam.lookAt(t.cx,t.cy,t.cz);
+}
+function pl3DLoop(){
+  var T=window.THREE,cv=$("pl-3dc");
+  if($("pl-3d").style.display==="none")return;
+  if(P3.cam)pl3DCam(P3.cam);
+  if(P3.renderer)P3.renderer.render(P3.scene,P3.cam);
+  P3.raf=requestAnimationFrame(pl3DLoop);
+}
+function pl3DDown(e){e.preventDefault();var cv=e.target;if(!cv._ptr)cv._ptr={};cv._ptr[e.pointerId]={x:e.clientX,y:e.clientY};P3.dragging=true}
+function pl3DMove(e){
+  var cv=e.target,pt=cv._ptr&&cv._ptr[e.pointerId];if(!pt)return;
+  var ids=Object.keys(cv._ptr);
+  if(ids.length===1){P3.t.th+=(e.clientX-pt.x)*0.008;P3.t.ph=Math.max(0.12,Math.min(1.52,P3.t.ph-(e.clientY-pt.y)*0.008))}
+  else if(ids.length===2){ // 2 doigts : pincer = zoom, déplacer le centre = pan
+    var a=cv._ptr[ids[0]],b=cv._ptr[ids[1]];
+    var d0=Math.hypot(a.x-b.x,a.y-b.y),d1;
+    var dx=(e.clientX-pt.x),dy=(e.clientY-pt.y);
+    pt.x=e.clientX;pt.y=e.clientY;
+    d1=Math.hypot(cv._ptr[ids[0]].x-cv._ptr[ids[1]].x,cv._ptr[ids[0]].y-cv._ptr[ids[1]].y);
+    if(d0>0&&d1>0)P3.t.r=Math.max(2,Math.min(400,P3.t.r*d0/d1));
+    var T=window.THREE,s=Math.sin;
+    var fwd={x:Math.cos(P3.t.th),z:Math.sin(P3.t.th)};
+    var rt={x:-Math.sin(P3.t.th),z:Math.cos(P3.t.th)};
+    P3.t.cx-=(rt.x*dx+fwd.x*dy)*P3.t.r*0.001;P3.t.cz-=(rt.z*dx+fwd.z*dy)*P3.t.r*0.001;
+    return;
+  }else return;
+  pt.x=e.clientX;pt.y=e.clientY;
+}
+function pl3DUp(e){var cv=e.target;if(cv._ptr)delete cv._ptr[e.pointerId];if(!cv._ptr||!Object.keys(cv._ptr).length)P3.dragging=false}
+function pl3DWheel(e){e.preventDefault();P3.t.r=Math.max(2,Math.min(400,P3.t.r*(e.deltaY>0?1.12:0.89)))}
 document.addEventListener("keydown",function(e){ // Entrée dans un champ de saisie du module Plans = bouton ✓ Appliquer correspondant
   if(e.key!=="Enter")return;
   var tg=(e.target&&e.target.tagName)||"";
