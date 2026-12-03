@@ -665,6 +665,7 @@ del{opacity:.55}
       <div id="pl-op-au-w"><label>Hauteur au-dessus (cm)</label><input type="text" id="pl-op-au" inputmode="decimal"></div>
       <div style="grid-column:span 3"><label>Remarque</label><input type="text" id="pl-op-rem" placeholder="ex : démontable, sens d'ouverture…"></div>
       <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plOpApply()">✓ Appliquer</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plOpPosOn()">📍 Position précise</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plOpDel()">🗑️ Supprimer</button></div>
     </div>
     <div id="pl-objedit" class="row3 noprint" style="display:none;margin-top:10px">
@@ -678,6 +679,7 @@ del{opacity:.55}
       <div id="pl-pv-ny-w" style="display:none"><label>Nb de rangées (Y)</label><input type="number" id="pl-pv-ny" min="1" max="50" inputmode="numeric"></div>
       <div id="pl-tilt-w" style="display:none"><label>Inclinaison toiture (°)</label><input type="text" id="pl-obj-tilt" inputmode="decimal"></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plObjRot()">↻ Pivoter 90°</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-obj-posbtn" onclick="plObjPosOn()">📍 Position précise</button></div>
       <div><label>État</label><div style="display:flex;align-items:center;gap:6px;padding-top:4px"><input type="checkbox" id="pl-obj-nw" style="width:auto;margin:0"><span style="font-size:.85rem">À installer</span></div></div>
       <div><label>Orientation (degrés)</label><input type="text" id="pl-obj-rot" inputmode="decimal"></div>
       <div style="grid-column:span 3"><label>Remarque</label><input type="text" id="pl-obj-rem"></div>
@@ -727,7 +729,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v35 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v36 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1698,6 +1700,22 @@ function plRender(){
     var mg=(PL.scale>0?PL.margin/PL.scale:8);if(obb&&(o.x<obb.x0-mg||o.x>obb.x1+mg||o.y<obb.y0-mg||o.y>obb.y1+mg))return; // page pièce : objets de la zone + marge extérieure
     h+=plObjSVG(o,oi);
   });
+  if(PL.posObj&&PL.objSel>=0&&PL.objs[PL.objSel]){ // tâche C : balises des 4 coins de l'objet
+    plObjCorners(PL.objs[PL.objSel]).forEach(function(c,k){
+      var on=PL.posObj.corner===k;
+      h+="<circle cx='"+c.x+"' cy='"+c.y+"' r='8' fill='"+(on?"#f5b800":"#fff")+"' stroke='#f5b800' stroke-width='2'/>";
+      h+="<text x='"+c.x+"' y='"+(c.y+2.8)+"' text-anchor='middle' font-size='8' font-weight='700' fill='"+(on?"#fff":"#b8860b")+"' pointer-events='none'>"+(k+1)+"</text>";
+    });
+    h+="<text x='"+(vb.x+8)+"' y='"+(vb.y+30)+"' font-size='9' fill='#b8860b'>📍 Position précise : "+(PL.posObj.stage===1?"touchez le coin de l'objet à placer sur la référence.":"touchez le coin de MUR de référence, puis saisissez le décalage X/Y en cm.")+"</text>";
+  }
+  if(PL.posOp&&PL.opSel>=0&&(plR().ops||[])[PL.opSel]){ // tâche D : les 2 coins du mur de référence
+    var Rq=plR(),opq=Rq.ops[PL.opSel],gsq=plSegsOf(Rq)[opq.w];
+    if(gsq){[Rq.pts[gsq[0]],Rq.pts[gsq[1]]].forEach(function(c,k){
+      h+="<circle cx='"+c.x+"' cy='"+c.y+"' r='8' fill='#fff' stroke='#f5b800' stroke-width='2'/>";
+      h+="<text x='"+c.x+"' y='"+(c.y+2.8)+"' text-anchor='middle' font-size='8' font-weight='700' fill='#b8860b' pointer-events='none'>"+(k===0?"A":"B")+"</text>";
+    });
+    h+="<text x='"+(vb.x+8)+"' y='"+(vb.y+30)+"' font-size='9' fill='#b8860b'>📍 Position précise : touchez le coin de mur (A ou B) servant de référence, puis la distance du bord de l'ouverture en cm.</text>";}
+  }
   if(!anyPts)h+="<text x='"+(vb.x+vb.w/2)+"' y='"+(vb.y+vb.h/2)+"' text-anchor='middle' fill='#8aa0ab' font-size='13'>Mode ✏️ : touchez ici pour poser le premier angle de la pièce</text>";
   h+="</g>";
   s.innerHTML=h;
@@ -1712,7 +1730,7 @@ function plRender(){
   $("pl-info").textContent=n?R.name+" · "+PL.rooms.length+(PL.rooms.length>1?" pièces":" pièce")+" · "+(R.closed?"contour fermé":"contour ouvert")+" · HsP "+(R.h?fmt(R.h,2)+" m":"non saisie")+" · "+(PL.scale>0?"échelle définie ✓":"échelle non définie : mode 📏, touchez un mur, tapez sa longueur réelle."):"";
   $("pl-close").style.display=(n>=3&&!R.closed)?"block":"none";
 }
-function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;if(m!=="line"){PL.penL=null;PL.hoverL=null}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");["sel","draw","move","room","len","cut","door","pan","obj","line"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();plRender()}
+function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;PL.posOp=null;if(m!=="line"){PL.penL=null;PL.hoverL=null}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");["sel","draw","move","room","len","cut","door","pan","obj","line"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();plRender()}
 ["sel","draw","move","room","len","cut","door","pan","obj","line"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.addEventListener("click",function(){plMode(k)})});
 function plToggleOrtho(){PL.ortho=!PL.ortho;plOrthoBtn();plRender()}
 function plOrthoBtn(){$("pl-m-ortho").classList.toggle("on",PL.ortho);$("pl-m-ortho").textContent=PL.ortho?"🧲 90° ON":"🧲 90° OFF"}
@@ -1794,6 +1812,8 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     return;
   }
   e.preventDefault();var p=plXY(e.clientX,e.clientY),R=plR(),n=R.pts.length,i;
+  if(PL.posObj){plObjPosPick(p);return} // tâche C : saisie position précise objet prioritaire
+  if(PL.posOp){plOpPosPick(p);return} // tâche D : saisie position précise ouverture prioritaire
   if(PL.mode==="pan"){ // déplacement de la vue
     PL.panning={x0:e.clientX,y0:e.clientY,vb:{x:PL.vb.x,y:PL.vb.y,w:PL.vb.w,h:PL.vb.h}};return;
   }
@@ -2030,6 +2050,60 @@ function plRampCalc(){
       out.textContent="✓ Angle = "+Math.round(A*10)/10+"° (cos = "+(L/R).toFixed(3)+"). Dénivelé ≈ "+Math.round(Math.sqrt(R*R-L*L))+" cm.";
     }
   }catch(e){out.textContent="✗ "+e.message}
+}
+// --- Tâches C & D : position précise (objets puis ouvertures) ---
+function plObjCorners(o){ // 4 coins du rectangle tourné de l'objet (unités plan)
+  var wu=(o.w||1)/PL.scale/2,hu=(o.h||1)/PL.scale/2,a=(o.rot||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+  return [[-wu,-hu],[wu,-hu],[wu,hu],[-wu,hu]].map(function(q){return{x:o.x+q[0]*c-q[1]*s,y:o.y+q[0]*s+q[1]*c}});
+}
+function plObjPosOn(){ // tâche C : balises aux 4 coins de l'objet sélectionné
+  if(PL.objSel<0||!PL.objs[PL.objSel]){alert("Sélectionnez d'abord un objet (mode 📦, touchez l'objet).");return}
+  PL.posObj=(PL.posObj&&PL.posObj.stage===1)?null:{stage:1,corner:null};plRender();
+}
+function plCm(v){var n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:0}
+function plObjPosPick(p){
+  var o=PL.objs[PL.objSel];if(!o){PL.posObj=null;plRender();return true}
+  if(PL.posObj.stage===1){ // 1) coin de l'objet à poser sur la référence
+    var cs=plObjCorners(o),best=-1,bd=plRad(16);
+    cs.forEach(function(c,k){var d=plDist(p,c);if(d<bd){bd=d;best=k}});
+    if(best<0)return true;
+    PL.posObj={stage:2,corner:best};plRender();return true;
+  }
+  if(PL.posObj.stage===2){ // 2) coin de mur (référence) puis décalage X/Y en cm
+    var ref=plVertSnap(p,-1,-1)||{x:p.x,y:p.y};
+    var sx=prompt("Position précise :\nDécalage horizontal X depuis le coin de mur, en cm.\nDroite = positif, gauche = négatif :","0");
+    if(sx===null)return true;
+    var sy=prompt("Décalage vertical Y, en cm.\nVers le HAUT = positif, vers le bas = négatif :","0");
+    if(sy===null)return true;
+    plPush();
+    var c2=plObjCorners(o)[PL.posObj.corner];
+    var tx=ref.x+plCm(sx)/100/PL.scale,ty=ref.y-plCm(sy)/100/PL.scale;
+    o.x=Math.round((o.x+tx-c2.x)*10)/10;o.y=Math.round((o.y+ty-c2.y)*10)/10;
+    PL.posObj=null;plRender();return true;
+  }
+  return true;
+}
+function plOpPosOn(){ // tâche D : position précise d'une porte/fenêtre (référence = un coin du mur)
+  if(PL.opSel<0||!(plR().ops||[])[PL.opSel]){alert("Sélectionnez d'abord une porte/fenêtre (mode 🚪, touchez l'ouverture).");return}
+  PL.posOp=(PL.posOp&&PL.posOp.stage===1)?null:{stage:1};plRender();
+}
+function plOpPosPick(p){
+  var R=plR(),op=(R.ops||[])[PL.opSel];
+  if(!op){PL.posOp=null;plRender();return true}
+  var segs=plSegsOf(R),g=segs[op.w];
+  if(!g){PL.posOp=null;plRender();return true}
+  var A=R.pts[g[0]],B=R.pts[g[1]],Lu=plDist(A,B);if(Lu<0.01)return true;
+  var pick=plVertSnap(p,-1,-1),end=null;
+  if(pick){if(plDist({x:pick.x,y:pick.y},A)<plRad(16))end="A";else if(plDist({x:pick.x,y:pick.y},B)<plRad(16))end="B"}
+  if(!end){alert("Touchez un COIN du mur qui porte l'ouverture (l'une des deux extrémités du mur) : ça définit le côté de référence.");return true}
+  var d=prompt("Distance du coin "+(end==="A"?"de DÉPART":"d'ARRIVÉE")+" au bord de début de l'ouverture, en cm :","");
+  if(d===null)return true;
+  var dc=plCm(d);if(dc<0){alert("Valeur invalide.");return true}
+  plPush();
+  var na=end==="A"?dc/100:Lu-dc/100-op.l; // op.a est en mètres le long du mur
+  op.a=Math.max(0,Math.min(Lu*PL.scale-op.l,na));
+  plSyncTwin(PL.active,op,false);
+  PL.posOp=null;plShowOp();$("pl-opbox").style.display="grid";plRender();return true;
 }
 ["pointerup","pointercancel"].forEach(function(ev){
   $("pl-svg").addEventListener(ev,function(e){delete plPtrs[e.pointerId]});
