@@ -773,7 +773,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v53 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v54 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -2007,7 +2007,7 @@ function plRender(){
   $("pl-info").textContent=n?R.name+" · "+PL.rooms.length+(PL.rooms.length>1?" pièces":" pièce")+" · "+(R.closed?"contour fermé":"contour ouvert")+" · HsP "+(R.h?fmt(R.h,2)+" m":"non saisie")+" · "+(PL.scale>0?"échelle définie ✓":"échelle non définie : mode 📏, touchez un mur, tapez sa longueur réelle."):"";
   $("pl-close").style.display=(n>=3&&!R.closed)?"block":"none";
 }
-function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;PL.posOp=null;if(m!=="line"){PL.penL=null;PL.hoverL=null}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plRampHide();$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");["sel","draw","move","room","len","cut","door","pan","obj","line"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();plRender()}
+function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;PL.posOp=null;PL.panning=null;PL.pinch=null;PL.roomDrag=null;PL.objDrag=null;PL.lineDrag=null;PL._lex=-1;if(PL.drag>=0)PL.drag=-1;PL.snapped=false;plPtrs={};if(m!=="line"){PL.penL=null;PL.hoverL=null}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plRampHide();$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");["sel","draw","move","room","len","cut","door","pan","obj","line"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();plRender()}
 ["sel","draw","move","room","len","cut","door","pan","obj","line"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.addEventListener("click",function(){plMode(k)})});
 function plToggleOrtho(){PL.ortho=!PL.ortho;plOrthoBtn();plRender()}
 function plOrthoBtn(){$("pl-m-ortho").classList.toggle("on",PL.ortho);$("pl-m-ortho").textContent=PL.ortho?"🧲 90° ON":"🧲 90° OFF"}
@@ -2088,6 +2088,12 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     PL.drag=-1;PL.panning=null;PL.hover=null;PL.snapped=false;
     return;
   }
+  // ceinture de sécurité tactile : un geste précédent peut être resté collé (événement perdu/annulé) → tout nouveau toucher repart d'un état propre
+  if(PL.panning){PL.panning=null}
+  if(PL.roomDrag){PL.roomDrag=null;plSyncAllTwins()}
+  if(PL.objDrag){PL.objDrag=null}
+  if(PL.drag>=0){PL.drag=-1;PL.snapped=false}
+  if(PL.lineDrag){PL.lineDrag=null;PL._lex=-1}
   e.preventDefault();var p=plXY(e.clientX,e.clientY),R=plR(),n=R.pts.length,i;
   if(PL.posObj){plObjPosPick(p);return} // tâche C : saisie position précise objet prioritaire
   if(PL.posOp){plOpPosPick(p);return} // tâche D : saisie position précise ouverture prioritaire
@@ -2511,16 +2517,16 @@ function climTable(){
     "<div><div class='lab'>Ratio moyen</div><div class='val'>"+(vT>0?fmt(pwT/vT,0)+" W/m³":"-")+"</div></div>";
 }
 function climDel(i){CLIM.rows.splice(i,1);climTable()}
-["pointerup","pointercancel"].forEach(function(ev){
+["pointerup","pointercancel"].forEach(function(ev){ // pointercancel inclus : en tactile le navigateur peut reprendre la main (paume, bord d'écran, notification) SANS pointerup → sans ça les états de geste restaient collés pour toujours
   $("pl-svg").addEventListener(ev,function(e){delete plPtrs[e.pointerId]});
-});
-window.addEventListener("pointerup",function(){
-  if(Object.keys(plPtrs).length<2)PL.pinch=null;
-  PL.panning=null;
-  if(PL.lineDrag){PL.lineDrag=null;PL._lex=-1;plRender()}
-  if(PL.objDrag){PL.objDrag=null;plRender()}
-  if(PL.roomDrag){PL.roomDrag=null;plSyncAllTwins();plRender()}
-  if(PL.drag>=0){PL.drag=-1;PL.snapped=false;plRender()}
+  window.addEventListener(ev,function(){
+    if(Object.keys(plPtrs).length<2)PL.pinch=null;
+    PL.panning=null;
+    if(PL.lineDrag){PL.lineDrag=null;PL._lex=-1;plRender()}
+    if(PL.objDrag){PL.objDrag=null;plRender()}
+    if(PL.roomDrag){PL.roomDrag=null;plSyncAllTwins();plRender()}
+    if(PL.drag>=0){PL.drag=-1;PL.snapped=false;plRender()}
+  });
 });
 $("pl-svg").addEventListener("pointerleave",function(){if(PL.hover||PL.hoverL){PL.hover=null;PL.hoverL=null;plRender()}});
 function plSharedIdx(){ // sommet de la pièce active collé à un sommet d'une autre pièce
