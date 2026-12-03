@@ -656,7 +656,8 @@ del{opacity:.55}
       <div><label>Longueur à plat (cm)</label><input type="text" id="pl-ramp-flat" inputmode="decimal" placeholder="ex 350"></div>
       <div><label>Sur le rampant (cm)</label><input type="text" id="pl-ramp-slope" inputmode="decimal" placeholder="ex 412"></div>
       <div><label>Angle toiture (°)</label><input type="text" id="pl-ramp-ang" inputmode="decimal" placeholder="ex 32"></div>
-      <div style="grid-column:span 3"><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plRampCalc()">🧮 Calculer la valeur manquante</button></div>
+      <div style="grid-column:span 2"><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plRampCalc()">🧮 Calculer la valeur manquante</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plRampToggle()">✖ Masquer</button></div>
       <div style="grid-column:span 3" class="hint" id="pl-ramp-out">Saisir 2 des 3 valeurs (plat, rampant, angle) : la 3e se calcule. Utile pour les objets toiture : rampant = plat ÷ cos(angle).</div>
     </div>
     <div id="pl-opbox" class="row3 noprint" style="display:none;margin-top:10px">
@@ -699,6 +700,7 @@ del{opacity:.55}
       <div><button class="minor" style="width:100%" onclick="plClear()">🗑️ Effacer</button></div>
     </div>
     <button class="primary noprint" style="margin-top:10px" onclick="plPrint()">🖨️ Imprimer le plan</button>
+    <label class="noprint" style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:.9rem;cursor:pointer"><input type="checkbox" id="pl-print-cotes" style="width:auto;margin:0"> Imprimer les cotes de position (éléments placés via 📍)</label>
     <div class="row noprint" style="margin-top:12px">
       <div><button class="minor" style="width:100%" onclick="prjSave()">💾 Sauver le projet</button></div>
       <div><button class="minor" style="width:100%" onclick="loadPlList()">📂 Charger un plan</button></div>
@@ -750,7 +752,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v37 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v41 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1723,13 +1725,28 @@ function plRender(){
     var mg=(PL.scale>0?PL.margin/PL.scale:8);if(obb&&(o.x<obb.x0-mg||o.x>obb.x1+mg||o.y<obb.y0-mg||o.y>obb.y1+mg))return; // page pièce : objets de la zone + marge extérieure
     h+=plObjSVG(o,oi);
   });
+  if(PL.cotes){ // tâche G : cotes des éléments positionnés via 📍 (impression)
+    PL.objs.forEach(function(o){if(!o||!o.pos||(o.fl||0)!==(PL.floor||0))return;
+      var u=o.pos,L1=u.d1/100/PL.scale,L2=u.d2/100/PL.scale;
+      var p1={x:u.rx+u.ux*L1,y:u.ry+u.uy*L1},p2={x:p1.x+u.nx*L2,y:p1.y+u.ny*L2};
+      h+=plCoteSVG(u.rx,u.ry,p1.x,p1.y,Math.round(u.d1)+" cm");
+      h+=plCoteSVG(p1.x,p1.y,p2.x,p2.y,Math.round(u.d2)+" cm");
+    });
+    var Rq2=plR();(Rq2.ops||[]).forEach(function(op){if(!op||!op.posd)return;var gs2=plSegsOf(Rq2)[op.w];if(!gs2)return;
+      var A2=Rq2.pts[gs2[0]],B2=Rq2.pts[gs2[1]],Lw=plDist(A2,B2);if(Lw<0.01||!(PL.scale>0))return;
+      var ux2=(B2.x-A2.x)/Lw,uy2=(B2.y-A2.y)/Lw;
+      var a2m=(op.posd.end==="A"?op.posd.d/100:Lw*PL.scale-op.posd.d/100-op.l); // position du bord de début le long du mur, en mètres
+      var S2={x:A2.x+ux2*a2m/PL.scale,y:A2.y+uy2*a2m/PL.scale};
+      h+=plCoteSVG(op.posd.end==="A"?A2.x:B2.x,op.posd.end==="A"?A2.y:B2.y,S2.x,S2.y,Math.round(op.posd.d)+" cm");
+    });
+  }
   if(PL.posObj&&PL.objSel>=0&&PL.objs[PL.objSel]){ // tâche C : balises des 4 coins de l'objet
     plObjCorners(PL.objs[PL.objSel]).forEach(function(c,k){
       var on=PL.posObj.corner===k;
       h+="<circle cx='"+c.x+"' cy='"+c.y+"' r='8' fill='"+(on?"#f5b800":"#fff")+"' stroke='#f5b800' stroke-width='2'/>";
       h+="<text x='"+c.x+"' y='"+(c.y+2.8)+"' text-anchor='middle' font-size='8' font-weight='700' fill='"+(on?"#fff":"#b8860b")+"' pointer-events='none'>"+(k+1)+"</text>";
     });
-    h+="<text x='"+(vb.x+8)+"' y='"+(vb.y+30)+"' font-size='9' fill='#b8860b'>📍 Position précise : "+(PL.posObj.stage===1?"touchez le coin de l'objet à placer sur la référence.":"touchez le coin de MUR de référence, puis saisissez le décalage X/Y en cm.")+"</text>";
+    h+="<text x='"+(vb.x+8)+"' y='"+(vb.y+30)+"' font-size='9' fill='#b8860b'>📍 Position précise : "+(PL.posObj.stage===1?"touchez le coin NUMÉROTÉ de l'objet à placer.":"touchez le coin de MUR de référence : les distances demandées seront le long du mur et perpendiculairement (intérieur = positif).")+"</text>";
   }
   if(PL.posOp&&PL.opSel>=0&&(plR().ops||[])[PL.opSel]){ // tâche D : les 2 coins du mur de référence
     var Rq=plR(),opq=Rq.ops[PL.opSel],gsq=plSegsOf(Rq)[opq.w];
@@ -1753,7 +1770,7 @@ function plRender(){
   $("pl-info").textContent=n?R.name+" · "+PL.rooms.length+(PL.rooms.length>1?" pièces":" pièce")+" · "+(R.closed?"contour fermé":"contour ouvert")+" · HsP "+(R.h?fmt(R.h,2)+" m":"non saisie")+" · "+(PL.scale>0?"échelle définie ✓":"échelle non définie : mode 📏, touchez un mur, tapez sa longueur réelle."):"";
   $("pl-close").style.display=(n>=3&&!R.closed)?"block":"none";
 }
-function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;PL.posOp=null;if(m!=="line"){PL.penL=null;PL.hoverL=null}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");["sel","draw","move","room","len","cut","door","pan","obj","line"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();plRender()}
+function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;PL.posOp=null;if(m!=="line"){PL.penL=null;PL.hoverL=null}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plRampHide();$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");["sel","draw","move","room","len","cut","door","pan","obj","line"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();plRender()}
 ["sel","draw","move","room","len","cut","door","pan","obj","line"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.addEventListener("click",function(){plMode(k)})});
 function plToggleOrtho(){PL.ortho=!PL.ortho;plOrthoBtn();plRender()}
 function plOrthoBtn(){$("pl-m-ortho").classList.toggle("on",PL.ortho);$("pl-m-ortho").textContent=PL.ortho?"🧲 90° ON":"🧲 90° OFF"}
@@ -1918,7 +1935,7 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     PL.objSel=PL.objs.length-1;plObjShowEdit();plRender();return;
   }
   if(PL.mode==="room"){ // 🧩 : glisser la pièce entière où qu'on la tienne (magnétisme sur les coins des autres pièces)
-    if(R.closed&&n>2&&plInside(R,p)){plPush();PL.roomDrag={start:p,orig:JSON.parse(JSON.stringify(R.pts))};return}
+    if(R.closed&&n>2&&plInside(R,p)){plRoomDragStart(R,p);return}
     PL.panning={x0:e.clientX,y0:e.clientY,vb:{x:PL.vb.x,y:PL.vb.y,w:PL.vb.w,h:PL.vb.h}};return;
   }
   if(PL.mode==="move"){
@@ -1931,7 +1948,7 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     if(best>=0){plPush();PL.drag=best;R.locks=[];plRender();return}
     var segsM=plSegs(),wm=-1,wbm=plRad(15); // saisir un mur = déplacer toute la pièce
     segsM.forEach(function(g,idx){var dd=plPtSegDist(p,R.pts[g[0]],R.pts[g[1]]);if(dd<wbm){wbm=dd;wm=idx}});
-    if(wm>=0){plPush();PL.roomDrag={start:p,orig:JSON.parse(JSON.stringify(R.pts))};return}
+    if(wm>=0){plRoomDragStart(R,p);return}
     var lbI=-1,lbD=plRad(10); // saisir un trait (corps) = le déplacer en entier
     (PL.lines||[]).forEach(function(ln,li){if(!ln)return;var dd=plPtSegDist(p,ln.a,ln.b);if(dd<lbD){lbD=dd;lbI=li}});
     if(lbI>=0){plPush();var ln2=PL.lines[lbI];PL.lineDrag={i:lbI,k:null,start:p,orig:{a:{x:ln2.a.x,y:ln2.a.y},b:{x:ln2.b.x,y:ln2.b.y}}};PL._lex=lbI;plRender();return}
@@ -1983,7 +2000,7 @@ $("pl-svg").addEventListener("pointermove",function(e){
            y:PL.panning.vb.y-(e.clientY-PL.panning.y0)/r2.height*PL.panning.vb.h,
            w:PL.panning.vb.w,h:PL.panning.vb.h};plRender();return}
   e.preventDefault();var p=plXY(e.clientX,e.clientY),R=plR(),n=R.pts.length;
-  if(PL.objDrag&&PL.objs[PL.objDrag.i]){PL.objs[PL.objDrag.i].x=Math.round(p.x*10)/10;PL.objs[PL.objDrag.i].y=Math.round(p.y*10)/10;plRender();return}
+  if(PL.objDrag&&PL.objs[PL.objDrag.i]){PL.objs[PL.objDrag.i].x=Math.round(p.x*10)/10;PL.objs[PL.objDrag.i].y=Math.round(p.y*10)/10;PL.objs[PL.objDrag.i].pos=null;plRender();return}
   if(PL.roomDrag){ // pièce entière suivie du doigt, aimantée sur les sommets des autres pièces
     var delta={x:p.x-PL.roomDrag.start.x,y:p.y-PL.roomDrag.start.y};
     var fix=null,bestD=plRad(16);
@@ -1997,6 +2014,9 @@ $("pl-svg").addEventListener("pointermove",function(e){
     });
     if(fix)delta=fix;
     R.pts=PL.roomDrag.orig.map(function(q){return{x:Math.round((q.x+delta.x)*10)/10,y:Math.round((q.y+delta.y)*10)/10}});
+    (PL.roomDrag.oObjs||[]).forEach(function(q){var o=PL.objs[q.i];if(!o)return;
+      o.x=Math.round((q.ox+delta.x)*10)/10;o.y=Math.round((q.oy+delta.y)*10)/10;
+      if(o.pos&&plInside({pts:PL.roomDrag.orig,closed:true},{x:o.pos.rx,y:o.pos.ry})){o.pos.rx+=delta.x;o.pos.ry+=delta.y}}); // tâche H : les objets suivent la pièce (cotes de référence aussi)
     plRender();return;
   }
   if(PL.lineDrag&&PL.lines[PL.lineDrag.i]){ // déplacement d'un trait : extrémité (aimantée) ou trait entier
@@ -2047,7 +2067,15 @@ $("pl-svg").addEventListener("pointermove",function(e){
   }
 });
 // --- Tâche B : calcul longueur projetée (à plat / rampant / angle) ---
-function plRampToggle(){var b=$("pl-rampbox");b.style.display=(b.style.display==="none"||!b.style.display)?"block":"none"}
+function plRoomDragStart(R,p){ // tâche H : glisser la pièce entière, objets situés DANS la pièce compris
+  plPush();
+  var oObjs=[];
+  PL.objs.forEach(function(o,oi){if(!o||(o.fl||0)!==(R.fl||0))return;
+    if(plInside(R,{x:o.x,y:o.y}))oObjs.push({i:oi,ox:o.x,oy:o.y})});
+  PL.roomDrag={start:p,orig:JSON.parse(JSON.stringify(R.pts)),oObjs:oObjs};
+}
+function plRampToggle(){var b=$("pl-rampbox"),on=(b.style.display==="none"||!b.style.display);b.style.display=on?"block":"none";var bt=$("pl-m-ramp");if(bt){bt.classList.toggle("on",on);bt.textContent=on?"📐₂ Masquer rampant":"📐₂ Longueur rampant"}}
+function plRampHide(){var b=$("pl-rampbox");if(b)b.style.display="none";var bt=$("pl-m-ramp");if(bt){bt.classList.remove("on");bt.textContent="📐₂ Longueur rampant"}}
 function plNum(v){var n=parseFloat(String(v||"").replace(",","."));return isFinite(n)?n:null}
 function plRampCalc(){
   var L=plNum($("pl-ramp-flat").value),R=plNum($("pl-ramp-slope").value),A=plNum($("pl-ramp-ang").value),out=$("pl-ramp-out"),r1=Math.PI/180;
@@ -2092,19 +2120,61 @@ function plObjPosPick(p){
     if(best<0)return true;
     PL.posObj={stage:2,corner:best};plRender();return true;
   }
-  if(PL.posObj.stage===2){ // 2) coin de mur (référence) puis décalage X/Y en cm
+  if(PL.posObj.stage===2){ // 2) coin de mur (référence) puis distances PARALLÈLE et PERPENDICULAIRE au mur (rapport v36)
     var ref=plVertSnap(p,-1,-1)||{x:p.x,y:p.y};
-    var sx=prompt("Position précise :\nDécalage horizontal X depuis le coin de mur, en cm.\nDroite = positif, gauche = négatif :","0");
-    if(sx===null)return true;
-    var sy=prompt("Décalage vertical Y, en cm.\nVers le HAUT = positif, vers le bas = négatif :","0");
-    if(sy===null)return true;
+    var wl=plWallAt(ref,p); // mur de référence le plus proche du coin touché (angle du mur)
+    var cN=PL.posObj.corner+1;
+    if(!wl){ // pas de mur trouvé : repli sur l'ancien mode X/Y du plan
+      var sx=prompt("Position précise (coin "+cN+" de l'objet) :\nAucun mur trouvé près du point touché.\nDécalage horizontal X depuis ce point, en cm. Droite = positif :","0");
+      if(sx===null)return true;
+      var sy=prompt("Décalage vertical Y, en cm. Vers le HAUT = positif :","0");
+      if(sy===null)return true;
+      plPush();
+      var c2=plObjCorners(o)[PL.posObj.corner];
+      var tx=ref.x+plCm(sx)/100/PL.scale,ty=ref.y-plCm(sy)/100/PL.scale;
+      o.x=Math.round((o.x+tx-c2.x)*10)/10;o.y=Math.round((o.y+ty-c2.y)*10)/10;
+      o.pos={rx:ref.x,ry:ref.y,ux:1,uy:0,nx:0,ny:-1,d1:plCm(sx),d2:plCm(sy),corner:PL.posObj.corner};
+      PL.posObj=null;plRender();return true;
+    }
+    var s1=prompt("Position précise (coin "+cN+" de l'objet) :\nMur de référence trouvé (angle "+Math.round(wl.ang*180/Math.PI)+"°).\nDistance LE LONG du mur depuis le coin, en cm.\nPositif = vers l'autre extrémité du mur, négatif = en sens inverse :","0");
+    if(s1===null)return true;
+    var s2=prompt("Distance PERPENDICULAIRE au mur, en cm.\nPositif = vers l'INTÉRIEUR de la pièce du mur, négatif = vers l'extérieur :","0");
+    if(s2===null)return true;
     plPush();
-    var c2=plObjCorners(o)[PL.posObj.corner];
-    var tx=ref.x+plCm(sx)/100/PL.scale,ty=ref.y-plCm(sy)/100/PL.scale;
-    o.x=Math.round((o.x+tx-c2.x)*10)/10;o.y=Math.round((o.y+ty-c2.y)*10)/10;
+    var c3=plObjCorners(o)[PL.posObj.corner];
+    var L1=plCm(s1)/100/PL.scale,L2=plCm(s2)/100/PL.scale;
+    var tx2=ref.x+wl.ux*L1+wl.nx*L2*wl.ins,ty2=ref.y+wl.uy*L1+wl.ny*L2*wl.ins;
+    o.x=Math.round((o.x+tx2-c3.x)*10)/10;o.y=Math.round((o.y+ty2-c3.y)*10)/10;
+    o.pos={rx:ref.x,ry:ref.y,ux:wl.ux,uy:wl.uy,nx:wl.nx*wl.ins,ny:wl.ny*wl.ins,d1:plCm(s1),d2:plCm(s2),corner:PL.posObj.corner}; // mémorisé pour l'impression des cotes (tâche G)
     PL.posObj=null;plRender();return true;
   }
   return true;
+}
+function plWallAt(ref,p){ // cherche le mur (segment) dont une extrémité est le coin de référence : donne sa direction et le côté intérieur  var best=null,bd=1e9,tol=plRad(14);
+  PL.rooms.forEach(function(R,ri){
+    if(!R.closed)return;var flr=(R.fl||0);if(flr!==(PL.floor||0)&&flr!==PL.ghost)return;
+    var segs=plSegsOf(R);
+    segs.forEach(function(g){
+      [0,1].forEach(function(k){
+        var V=R.pts[g[k]],W=R.pts[g[1-k]];
+        if(plDist(V,ref)>tol)return;
+        var dd=plPtSegDist(p,V,W); // parmi les murs touchant ce coin, on prend le plus proche du doigt
+        if(dd<bd){bd=dd;best={room:ri,ax:V.x,ay:V.y,bx:W.x,by:W.y}}
+      });
+    });
+  });
+  if(!best)return null;
+  var dx=best.bx-best.ax,dy=best.by-best.ay,L=Math.hypot(dx,dy);if(L<0.001)return null;
+  var ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
+  var R2=PL.rooms[best.room],cx=0,cy=0;(R2.pts||[]).forEach(function(q){cx+=q.x;cy+=q.y});cx/=R2.pts.length;cy/=R2.pts.length;
+  var ins=((cx-best.ax)*nx+(cy-best.ay)*ny)>=0?1:-1; // côté intérieur de la pièce
+  return{ux:ux,uy:uy,nx:nx,ny:ny,ins:ins,ang:Math.atan2(dy,dx),rx:best.ax,ry:best.ay};
+}
+function plCoteSVG(x1,y1,x2,y2,lab){ // tâche G : cote pointillée avec label, pour l'impression
+  var mx=(x1+x2)/2,my=(y1+y2)/2;
+  return "<line x1='"+x1+"' y1='"+y1+"' x2='"+x2+"' y2='"+y2+"' stroke='#b8860b' stroke-width='1.4' stroke-dasharray='5 3'/>"
+   +"<circle cx='"+x1+"' cy='"+y1+"' r='2.4' fill='#b8860b'/><circle cx='"+x2+"' cy='"+y2+"' r='2.4' fill='#b8860b'/>"
+   +"<text x='"+mx+"' y='"+(my-3)+"' text-anchor='middle' font-size='8' font-weight='600' fill='#b8860b'>"+plEsc(lab)+"</text>";
 }
 function plOpPosOn(){ // tâche D : position précise d'une porte/fenêtre (référence = un coin du mur)
   if(PL.opSel<0||!(plR().ops||[])[PL.opSel]){alert("Sélectionnez d'abord une porte/fenêtre (mode 🚪, touchez l'ouverture).");return}
@@ -2125,6 +2195,7 @@ function plOpPosPick(p){
   plPush();
   var na=end==="A"?dc/100:Lu-dc/100-op.l; // op.a est en mètres le long du mur
   op.a=Math.max(0,Math.min(Lu*PL.scale-op.l,na));
+  op.posd={end:end,d:dc}; // mémorisé pour l'impression des cotes (tâche G)
   plSyncTwin(PL.active,op,false);
   PL.posOp=null;plShowOp();$("pl-opbox").style.display="grid";plRender();return true;
 }
@@ -2234,7 +2305,7 @@ var lm=plDist(R.pts[g[0]],R.pts[g[1]])*PL.scale;
 var hwl=(R.closed&&PL.wt>0)?PL.wt/2:0; // position saisie = depuis le coin interieur -> stockee sur l'axe (+ demi-epaisseur)
 plPush();
 op.l=Math.min(L,Math.max(0.1,lm-0.07));
-op.a=Math.max(0,Math.min(A+hwl,lm-op.l-0.02));
+op.a=Math.max(0,Math.min(A+hwl,lm-op.l-0.02));op.posd=null; // position saisie à la main : cote "position précise" obsolète
 var hv=function(id){var v=parseFloat($(id).value);return(!isNaN(v)&&v>0)?v/100:null}; // saisie en cm
 op.hy=hv("pl-op-hy");op.al=hv("pl-op-al");op.au=hv("pl-op-au");
 op.rem=$("pl-op-rem").value.trim();
@@ -2436,6 +2507,7 @@ function plCommonStd(rooms){ // même échelle 1:N pour toutes les pages par pi�
   return N?{w:0.19*N/PL.scale,N:N}:null;
 }
 function plPrint(){
+  PL.cotes=($("pl-print-cotes")&&$("pl-print-cotes").checked)?1:0; // tâche G : cotes de position à l'impression
   var nom=($("pl-nom").value||"Plan").trim();
   var closedAll=[];PL.rooms.forEach(function(R){if(R.closed&&R.pts.length>=3)closedAll.push(R)});
   var html="";
@@ -2465,6 +2537,7 @@ function plPrint(){
       +'<div class="psvg">'+snap+'</div>'+(objsR.length?'<div style="margin-top:8px">'+plObjTableHTML(objsR)+'</div>':'')
       +((R.ops||[]).length?'<div style="margin-top:8px">'+plOpTableHTML(R)+'</div>':'')+'</div>';
   });
+  PL.cotes=0;
   var d=document.createElement("div");d.id="pl-print";d.innerHTML=html;document.body.appendChild(d);
   document.body.classList.add("pc-plan");window.print();
   setTimeout(function(){document.body.classList.remove("pc-plan");if(d.parentNode)d.parentNode.removeChild(d)},800);
