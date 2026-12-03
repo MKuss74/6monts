@@ -576,6 +576,9 @@ del{opacity:.55}
       <div><label>Étage</label><select id="pl-floorsel"></select></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plAddFloor()">+ Étage</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plRenFloor()">✎ Nom</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Insérer un étage VIDE en dessous de l'étage courant (le contenu dessiné monte d'un niveau)" onclick="plInsFloorBelow()">+ Dessous</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Déplacer l'étage courant d'un niveau vers le haut" onclick="plMoveFloor(1)">▲</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Déplacer l'étage courant d'un niveau vers le bas" onclick="plMoveFloor(-1)">▼</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plDelFloor()">🗑️</button></div>
     </div>
     <div class="row noprint" style="margin-top:8px;grid-template-columns:2fr 1fr 1fr 1fr">
@@ -774,7 +777,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v56 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v57 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -2073,14 +2076,39 @@ function plSelFloor(){var v=parseInt($("pl-floorsel").value);if(isNaN(v))return;
 function plAddFloor(){plPush();PL.floors.push({name:"Étage "+PL.floors.length});PL.floor=PL.floors.length-1;
   var R=plNewRoom();PL.rooms.push(R);PL.active=PL.rooms.length-1;PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.lineSel=-1;
   $("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plSetGhost(true);plRefreshFloors();plRefreshRooms();plFit()}
+function plInsFloorBelow(){ // insère un étage VIDE en dessous de l'étage courant : le contenu déjà dessiné monte d'un niveau
+  plPush();
+  var fl=PL.floor||0;
+  PL.floors.splice(fl,0,{name:"Étage "+fl});
+  PL.rooms.forEach(function(r){if((r.fl||0)>=fl)r.fl=(r.fl||0)+1}); // réindexation : tout ce qui est au-dessus monte
+  PL.objs.forEach(function(o){if((o.fl||0)>=fl)o.fl=(o.fl||0)+1});
+  PL.floors.forEach(function(F,fi){if(/^Étage \d+$/.test(F.name||""))F.name="Étage "+fi}); // renumérotation des noms auto
+  PL.floor=fl;PL.pen=-1;PL.penL=null;PL.sel=-1;PL.drag=-1;PL.opSel=-1;PL.lineSel=-1;PL.objSel=-1;
+  var R=plNewRoom();PL.rooms.push(R);PL.active=PL.rooms.length-1; // invariant : au moins une pièce par étage
+  $("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";
+  plSetGhost(true);plRefreshFloors();plRefreshRooms();plFit();
+  alert("Étage vide inséré en dessous (« "+PL.floors[fl].name+" ») : le contenu déjà dessiné est maintenant un niveau plus haut. Vous pouvez dessiner le niveau inférieur.");
+}
+function plMoveFloor(dir){ // déplace l'étage courant d'un niveau dans la pile (haut/bas) ; les pièces/objets suivent
+  var fl=PL.floor||0,nf=fl+dir;
+  if(nf<0||nf>=PL.floors.length)return;
+  plPush();
+  var F=PL.floors[fl];PL.floors[fl]=PL.floors[nf];PL.floors[nf]=F;
+  PL.rooms.forEach(function(r){var f=r.fl||0;if(f===fl)r.fl=nf;else if(f===nf)r.fl=fl});
+  PL.objs.forEach(function(o){var f=o.fl||0;if(f===fl)o.fl=nf;else if(f===nf)o.fl=fl});
+  PL.floors.forEach(function(F2,fi){if(/^Étage \d+$/.test(F2.name||""))F2.name="Étage "+fi});
+  PL.floor=nf;
+  plRefreshFloors();plRefreshRooms();plSetGhost(true);plFit();
+}
 function plRenFloor(){var v=PL.floor||0;if(!PL.floors[v])return;var n=prompt("Nom de l'étage :",PL.floors[v].name);
   if(n){PL.floors[v].name=n;plRefreshFloors();plRender()}}
 function plDelFloor(){
   if(PL.floors.length<=1){alert("Impossible de supprimer le dernier étage.");return}
-  var fl=PL.floor||0,nb=plRoomsOf(fl).length;
-  if(nb){alert("Cet étage contient encore "+nb+" pièce(s). Supprimez-les d'abord.");return}
+  var fl=PL.floor||0,rs=plRoomsOf(fl),drawing=rs.some(function(r){return r.pts.length>2||r.closed||((r.ops||[]).length)});
+  if(drawing){alert("Cet étage contient encore du contenu. Supprimez les pièces d'abord.");return} // pièces vierges (invariant) : supprimées avec l'étage
   if(!confirm("Supprimer « "+PL.floors[fl].name+" » ?"))return;
   plPush();PL.floors.splice(fl,1);
+  PL.rooms=PL.rooms.filter(function(r){return (r.fl||0)!==fl}); // enlève les pièces vierges de l'étage supprimé
   PL.rooms.forEach(function(r){if((r.fl||0)>fl)r.fl=(r.fl||0)-1}); // réindexation des pièces
   PL.objs.forEach(function(o){if((o.fl||0)>fl)o.fl=(o.fl||0)-1});
   PL.floor=Math.max(0,fl-1);PL.ghost=null;$("pl-ghost").value="0";
