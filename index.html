@@ -697,6 +697,7 @@ del{opacity:.55}
       <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-obj-posbtn" onclick="plObjPosOn()">📍 Position précise</button></div>
       <div><label>État</label><div style="display:flex;align-items:center;gap:6px;padding-top:4px"><input type="checkbox" id="pl-obj-nw" style="width:auto;margin:0"><span style="font-size:.85rem">À installer</span></div></div>
       <div><label>Orientation (degrés)</label><input type="text" id="pl-obj-rot" inputmode="decimal"></div>
+      <div id="pl-stair-w" style="display:none"><label>Sens de l'escalier (3D)</label><select id="pl-stair-dir" style="width:100%"><option value="up">Monte : part de cet étage</option><option value="down">Descend : arrive à cet étage (de dessous)</option></select></div>
       <div style="grid-column:span 3"><label>Remarque</label><input type="text" id="pl-obj-rem"></div>
       <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plObjApply()">✓ Appliquer</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plObjDel()">🗑️ Supprimer</button></div>
@@ -773,7 +774,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v54 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v55 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1499,6 +1500,8 @@ function plObjShowEdit(){var o=PL.objs[PL.objSel];
   $("pl-obj-rem").value=o.rem||"";
   $("pl-obj-rot").value=Math.round(o.rot||0);
   $("pl-obj-nw").checked=!!o.nw;
+  $("pl-stair-w").style.display=(o.t==="stair")?"block":"none";
+  $("pl-stair-dir").value=(o.dir==="down")?"down":"up";
   var isRad=o.t==="rad",isPv=o.t==="pv",isTilt=(o.t==="pv"||o.t==="velux"||o.t==="chim");
   $("pl-obj-h-w").style.display=(isRad||isPv)?"none":"block";
   if(isPv)$("pl-obj-w").parentNode.style.display="none";else $("pl-obj-w").parentNode.style.display="block";
@@ -1519,6 +1522,7 @@ function plObjApply(){var o=PL.objs[PL.objSel];if(!o)return;plPush();
   o.nw=$("pl-obj-nw").checked;
   var rot=parseFloat($("pl-obj-rot").value);
   if(!isNaN(rot))o.rot=((rot%360)+360)%360;
+  if(o.t==="stair")o.dir=($("pl-stair-dir").value==="down")?"down":"up";
   if(o.t==="rad"){ // profondeur imposee par le type + hauteur (pour la puissance)
     o.rt=$("pl-radtype").value||"22";
     o.h=(RAD_TYPES[o.rt]||RAD_TYPES["22"]).d;
@@ -1620,19 +1624,37 @@ function pl3DLoad(cb){ // charge three.js une seule fois (internet requis au 1er
   document.head.appendChild(s);
 }
 function pl3DData(){ // géométrie PURE (testable sans Three.js) : étage courant, unités = MÈTRES. Murs = boîtes découpées par les ouvertures (même logique que le futur export IFC)
-  var out={boxes:[],slabs:[],objs:[],ok:false};
+  var out={boxes:[],slabs:[],objs:[],stairs:[],ok:false};
   if(!(PL.scale>0))return out;
-  PL.rooms.forEach(function(R){
+  PL.rooms.forEach(function(R){R._3dholes=null}); // réinitialisé à chaque construction
+  // escaliers réels + trous de trémie (l'empreinte de l'escalier découpe la dalle de la pièce qui le contient)
+  (PL.objs||[]).forEach(function(o){
+    if(!o||(o.fl||0)!==(PL.floor||0)||o.t!=="stair")return;
+    var rm=null;
+    PL.rooms.forEach(function(R){if(!rm&&R.closed&&R.pts.length>2&&(R.fl||0)===(PL.floor||0)&&plInside(R,{x:o.x,y:o.y}))rm=R});
+    var H=(rm&&rm.h&&rm.h>0)?rm.h:2.5;
+    var w=(o.w||0.9),d=(o.h||2.6),rot=(o.rot||0)*Math.PI/180;
+    var hw=w/2/PL.scale,hd=d/2/PL.scale; // demi-empreinte en unités plan
+    var cos=Math.cos(rot),sin=Math.sin(rot);
+    var rect=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(function(c){return {x:o.x+c[0]*cos-c[1]*sin,y:o.y+c[0]*sin+c[1]*cos}}); // coins dans le sens de la marche (du départ vers l'arrivée)
+    var rmM=rect.map(function(p){return {x:p.x*PL.scale,y:p.y*PL.scale}});
+    out.stairs.push({rect:rmM,w:w,d:d,rot:rot,dir:(o.dir==="down"?"down":"up"),H:H});
+    if(rm){rm._3dholes=(rm._3dholes||[]);rm._3dholes.push(rmM)}
+  });
+  PL.rooms.forEach(function(R,ri){
     if((R.fl||0)!==(PL.floor||0)||!R.closed||R.pts.length<3)return;
     var h=(R.h&&R.h>0)?R.h:2.5;
-    out.slabs.push({pts:R.pts.map(function(p){return {x:p.x*PL.scale,y:p.y*PL.scale}}),h:h});
+    out.slabs.push({pts:R.pts.map(function(p){return {x:p.x*PL.scale,y:p.y*PL.scale}}),h:h,holes:R._3dholes||[]});
     plSegsOf(R).forEach(function(g,w){
       var A=R.pts[g[0]],B=R.pts[g[1]];
       var ax=A.x*PL.scale,ay=A.y*PL.scale,bx=B.x*PL.scale,by=B.y*PL.scale;
       var L=Math.hypot(bx-ax,by-ay);if(L<0.01)return;
       var th=plWt(R,w)||0.2;
       var ang=Math.atan2(by-ay,bx-ax);
-      var ops=(R.ops||[]).filter(function(o){return o&&o.w===w}).sort(function(a,b){return a.a-b.a});
+      var ops=(R.ops||[]).filter(function(o){return o&&o.w===w}).map(function(o){return {a:o.a,l:o.l,al:o.al,hy:o.hy}});
+      var sh=plSharedWall(ri,w); // mur mitoyen : fusionner les ouvertures de la pièce voisine (sa version du mur ne doit pas masquer les découpes)
+      if(sh){var Rj=PL.rooms[sh.rj];if(Rj)(Rj.ops||[]).forEach(function(o){if(o&&o.w===sh.wj)ops.push({a:(sh.eps>0)?(o.a-sh.shift):(sh.shift-o.a-o.l),l:o.l,al:o.al,hy:o.hy})})}
+      ops.sort(function(a,b){return a.a-b.a});
       var c=0; // curseur le long de l'axe du mur
       ops.forEach(function(o){
         var u0=Math.max(0,Math.min(L,o.a)),u1=Math.max(0,Math.min(L,(o.a||0)+(o.l||0)));
@@ -1647,7 +1669,7 @@ function pl3DData(){ // géométrie PURE (testable sans Three.js) : étage coura
     });
   });
   (PL.objs||[]).forEach(function(o){
-    if(!o||(o.fl||0)!==(PL.floor||0))return;
+    if(!o||(o.fl||0)!==(PL.floor||0)||o.t==="stair")return;
     var cat=OBJ_CAT[o.t]||"div";
     out.objs.push({x:o.x*PL.scale,y:o.y*PL.scale,w:(o.w||0.6),h:(o.h||0.6),rot:(o.rot||0)*Math.PI/180,col:(cat==="chaud"?"#c0504d":(cat==="elec"?"#2f6f9f":(cat==="toit"?"#7a8b94":"#5f7c8a")))});
   });
@@ -1686,8 +1708,30 @@ function pl3DRender(){
   });
   dat.slabs.forEach(function(s){
     var sh=new T.Shape();s.pts.forEach(function(p,i){if(i===0)sh.moveTo(p.x,p.y);else sh.lineTo(p.x,p.y)});sh.closePath();
+    (s.holes||[]).forEach(function(hl){ // trémie : trous de la dalle (empreinte des escaliers), enroulement opposé au contour
+      var hp=new T.Path();hl.forEach(function(p,i){if(i===0)hp.moveTo(p.x,p.y);else hp.lineTo(p.x,p.y)});hp.closePath();
+      if(T.ShapeUtils.isClockWise(sh.getPoints())===T.ShapeUtils.isClockWise(hp.getPoints()))hl.slice().reverse().forEach(function(p,i){if(i===0)hp.moveTo(p.x,p.y);else hp.lineTo(p.x,p.y)});
+      sh.holes.push(hp);
+    });
     var g=new T.ShapeGeometry(sh);
-    var m=new T.Mesh(g,slabM);m.rotation.x=-Math.PI/2;m.position.y=0.001;sc.add(m);
+    var m=new T.Mesh(g,slabM);m.rotation.x=Math.PI/2;m.position.y=0.001;sc.add(m); // rotation +π/2 : plan (x,y) → monde (x,·,y) sans miroir (l'ancien −π/2 reflétait la dalle : « le dessous était dessus »)
+  });
+  var stairM=new T.MeshLambertMaterial({color:0xb09a7a}),stairE=new T.LineBasicMaterial({color:0x6b5a42});
+  dat.stairs.forEach(function(st){ // escalier : marches pleines le long de la profondeur ; « up » = part de cet étage (0 → H), « down » = arrive de dessous (−H → 0)
+    var n=Math.max(2,Math.min(18,Math.round(st.H/0.18))),dz=st.H/n,dd=st.d/n;
+    var cos=Math.cos(st.rot),sin=Math.sin(st.rot);
+    var cx=(st.rect[0].x+st.rect[2].x)/2,cy=(st.rect[0].y+st.rect[2].y)/2; // centre de l'empreinte
+    for(var i=0;i<n;i++){
+      var s0=-st.d/2+i*dd,s1=s0+dd,mid=(s0+s1)/2; // du départ (bas de l'empreinte) vers l'arrivée
+      var z0,z1;
+      if(st.dir==="down"){z0=-st.H;z1=(i+1)*dz-st.H}
+      else{z0=0;z1=(i+1)*dz}
+      var m=new T.Mesh(new T.BoxGeometry(dd,z1-z0,st.w),stairM);
+      m.position.set(cx-mid*sin,(z0+z1)/2,cy+mid*cos); // rot = sens de la montée dans le plan
+      m.rotation.y=-st.rot;
+      sc.add(m);
+      var eg=new T.LineSegments(new T.EdgesGeometry(m.geometry),stairE);eg.position.copy(m.position);eg.rotation.copy(m.rotation);sc.add(eg);
+    }
   });
   dat.objs.forEach(function(o){
     var m=new T.Mesh(new T.BoxGeometry(o.w,Math.max(0.4,o.h),o.h),new T.MeshLambertMaterial({color:o.col}));
@@ -2736,7 +2780,7 @@ function applyPlanData(d){
   $("pl-nom").value=d.name||"";
   if(d.rooms){PL.rooms=d.rooms}
   else PL.rooms=[{name:"Pièce 1",pts:d.pts||[],closed:!!d.closed,locks:d.locks||[]}]; // anciens plans mono-pièce
-  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0}});PL.objSel=-1;
+  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0,dir:(o.dir==="down")?"down":undefined}});PL.objSel=-1;
   PL.floors=(d.floors&&d.floors.length)?d.floors:[{name:"Étage 0"}];PL.floor=Math.max(0,Math.min(typeof d.floor==="number"?d.floor:0,PL.floors.length-1));PL.ghost=null;$("pl-ghost").value="0";$("pl-floorsel")&&plRefreshFloors();
   PL.lines=(d.lines||[]).filter(function(l){return l&&l.a&&l.b&&isFinite(l.a.x)&&isFinite(l.b.x)}).map(function(l){return{a:{x:l.a.x,y:l.a.y},b:{x:l.b.x,y:l.b.y},dash:l.dash?1:0}});PL.lineSel=-1;PL.penL=null;PL.hoverL=null;
   PL.wt=d.wt||0.2;$("pl-wt").value=Math.round(PL.wt*100);PL.margin=(typeof d.margin==="number")?d.margin:0.5;$("pl-margin").value=Math.round(PL.margin*100);
