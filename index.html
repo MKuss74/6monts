@@ -762,7 +762,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v49 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v50 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1575,13 +1575,35 @@ function plWallSnap(p){ // tâche Magicplan : aimant sur les MURS existants (aut
   PL.rooms.forEach(function(Rm,ri){if(ri===PL.active)return;
     var fl=(Rm.fl||0);if(fl!==(PL.floor||0)&&fl!==PL.ghost)return;
     if(!Rm.pts||Rm.pts.length<2)return;
-    plSegsOf(Rm).forEach(function(g){var a=Rm.pts[g[0]],b=Rm.pts[g[1]];
+    plSegsOf(Rm).forEach(function(g,gi){var a=Rm.pts[g[0]],b=Rm.pts[g[1]];
       var L=plDist(a,b);if(L<0.01)return;
       var t=((p.x-a.x)*(b.x-a.x)+(p.y-a.y)*(b.y-a.y))/(L*L);t=Math.max(0,Math.min(1,t));
       var q={x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)};
-      var d=plDist(p,q);if(d<bd){bd=d;best={x:Math.round(q.x*10)/10,y:Math.round(q.y*10)/10}}})});
+      var d=plDist(p,q);if(d<bd){bd=d;best={x:Math.round(q.x*10)/10,y:Math.round(q.y*10)/10,wr:ri,wg:gi}}})});
   return best;
 }
+function plWallHas(wr,wg,p0){ // le point p0 est-il posé sur ce mur ? (Magicplan : fermer la pièce en revenant sur le mur qui porte son 1er point)
+  var Rm=PL.rooms[wr];if(!Rm||!Rm.pts)return false;
+  var g=plSegsOf(Rm)[wg];if(!g)return false;
+  var a=Rm.pts[g[0]],b=Rm.pts[g[1]],L=plDist(a,b);if(L<0.01)return false;
+  var t=((p0.x-a.x)*(b.x-a.x)+(p0.y-a.y)*(b.y-a.y))/(L*L);
+  if(t<-0.02||t>1.02)return false;
+  return plDist(p0,{x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)})<0.25;
+}
+document.addEventListener("keydown",function(e){ // Entrée dans un champ de saisie du module Plans = bouton ✓ Appliquer correspondant
+  if(e.key!=="Enter")return;
+  var tg=(e.target&&e.target.tagName)||"";
+  if(tg!=="INPUT"&&tg!=="SELECT")return; // pas sur un bouton (sinon double action : le navigateur déclenche déjà son click)
+  var id=(e.target&&e.target.id)||"";
+  var fn=null;
+  if(id==="pl-len"||id==="pl-wtw")fn=plApplyLen;
+  else if(/^pl-op(w|a|-hy|-al|-au|-rem)/.test(id))fn=plOpApply;
+  else if(/^pl-(obj|rad|pv)/.test(id))fn=plObjApply;
+  else if(/^pl-ramp-/.test(id))fn=plRampCalc;
+  else if(id==="pl-hsp-in")fn=plHspOk;
+  if(!fn)return;
+  e.preventDefault();fn();
+});
 function plPush(){ // historique pour l'annulation
   PL.history.push({rooms:JSON.parse(JSON.stringify(PL.rooms)),objs:JSON.parse(JSON.stringify(PL.objs)),lines:JSON.parse(JSON.stringify(PL.lines||[])),floors:JSON.parse(JSON.stringify(PL.floors||[{name:"Étage 0"}])),active:PL.active,scale:PL.scale,pen:PL.pen,floor:PL.floor||0});
   if(PL.history.length>60)PL.history.shift();
@@ -1769,11 +1791,13 @@ function plRender(){
       }
     });
     if(!PL.printAll)Rm.pts.forEach(function(p,idx){h+="<circle cx='"+p.x+"' cy='"+p.y+"' r='"+(act?5.5:3)+"' fill='"+(act?(PL.drag===idx?"#f5b800":(bandG>0?"#fff":"#16324f")):(bandG>0?"#fff":"#9db4c0"))+"' stroke='"+(act?"#16324f":"#9db4c0")+"' stroke-width='"+(act?2:1)+"'/>"});
-    if(PL.showNames&&Rm.closed&&m>=3){ // nom au centre (impression)
+    if(Rm.closed&&m>=3){ // nom au centre : à l'écran en petit gris clair (peut gêner ?) ; en grand à l'impression
       var cx2=0,cy2=0,ar2=0,j2;
       for(j2=0;j2<m;j2++){var q1=Rm.pts[j2],q2=Rm.pts[(j2+1)%m],cr=q1.x*q2.y-q2.x*q1.y;ar2+=cr;cx2+=(q1.x+q2.x)*cr;cy2+=(q1.y+q2.y)*cr}
       if(Math.abs(ar2)>0.001){cx2/=3*ar2;cy2/=3*ar2}else{cx2=0;cy2=0;for(j2=0;j2<m;j2++){cx2+=Rm.pts[j2].x;cy2+=Rm.pts[j2].y}cx2/=m;cy2/=m}
-      h+="<text x='"+cx2+"' y='"+(cy2+4)+"' text-anchor='middle' font-size='"+Math.max(8,PL.vb.w/46)+"' font-weight='700' fill='#16324f' fill-opacity='.75' pointer-events='none'>"+plEsc(Rm.name)+"</text>";
+      h+=PL.showNames
+        ?"<text x='"+cx2+"' y='"+(cy2+4)+"' text-anchor='middle' font-size='"+Math.max(8,PL.vb.w/46)+"' font-weight='700' fill='#16324f' fill-opacity='.75' pointer-events='none'>"+plEsc(Rm.name)+"</text>"
+        :"<text x='"+cx2+"' y='"+(cy2+2.5)+"' text-anchor='middle' font-size='7' font-style='italic' fill='#9fb0ba' pointer-events='none'>"+plEsc(Rm.name)+"</text>";
     }
   });
   if(PL.pen>=0&&R.pts[PL.pen]&&!R.closed)h+="<circle cx='"+R.pts[PL.pen].x+"' cy='"+R.pts[PL.pen].y+"' r='10' fill='none' stroke='#f5b800' stroke-width='2'/>";
@@ -1950,7 +1974,13 @@ $("pl-svg").addEventListener("pointerdown",function(e){
       p={x:v.x,y:v.y}; // sommet d'une autre pièce : simple aimantation, sans changer de pièce active
     }
     else{
-      var wv=plWallSnap(p);if(wv){p={x:wv.x,y:wv.y}} // aimant mur voisin : s'appuyer sur un mur existant n'importe où
+      var wv=plWallSnap(p);
+      if(wv){
+        if(!R.closed&&n>=3&&plWallHas(wv.wr,wv.wg,R.pts[0])){ // tâche Magicplan : le tap retombe sur le mur qui porte le 1er point → il devient le dernier sommet ET ferme la pièce (le mur mitoyen complète le contour)
+          plPush();R.pts.push({x:wv.x,y:wv.y});(R.locks=R.locks||[]).push(false);R.closed=true;PL.pen=-1;PL.hover=null;plHspShow();plRender();return
+        }
+        p={x:wv.x,y:wv.y}
+      } // aimant mur voisin : s'appuyer sur un mur existant n'importe où
       else if(PL.ortho&&PL.pen>=0&&R.pts[PL.pen]){
         p=plSnap(p,R.pts[PL.pen]);
         if(n>=2){var p0=R.pts[0];
