@@ -567,7 +567,7 @@ del{opacity:.55}
 <section id="s-plans">
   <div class="card">
     <h2>📐 Plan de pièce</h2>
-    <p class="hint">Plusieurs étages par plan : ➕ Étage, renommable (ex. RdC, Étage, Toiture) ; chaque étage a ses pièces (➕ Pièce, touchez un sommet existant pour y rattacher la nouvelle, aimanté). « Transparence » : dessinez en pointillé l'étage au-dessus ou en dessous par-dessus votre étage, le magnétisme s'y applique aussi. Pincez à 2 doigts pour zoomer, ou boutons ＋/－/⤢ ; bouton ✥ (à côté du zoom) : glissez pour déplacer le plan ; sur PC/Mac, un clic maintenu sur la molette fait la même chose. ✏️ Tracer : un sommet touché (cerclé doré) devient le départ. 📏 Cote : la 1re mesure met le plan à l'échelle ; cotations verrouillées sur badge doré, libres en gris fin ; 🔓 Libérer déverrouille. ✂️ Mur : supprime le mur touché. ➖ Trait : annotation libre (pas un mur) — 1er tap = départ, 2e = arrivée, enchaînable ; type du trait (plein ou pointillé) sous les boutons ; longueur modifiable via 👉 puis « Longueur réelle » (échelle requise) ; effaçable via ✂️. ↺ Annuler défait la dernière action.</p>
+    <p class="hint">Plusieurs étages par plan : ➕ Étage, renommable (ex. RdC, Étage, Toiture) ; chaque étage a ses pièces (➕ Pièce, touchez un sommet existant pour y rattacher la nouvelle, aimanté). « Transparence » : dessinez en pointillé l'étage au-dessus ou en dessous par-dessus votre étage, le magnétisme s'y applique aussi. Pincez à 2 doigts pour zoomer, ou boutons ＋/－/⤢ ; bouton ✥ (à côté du zoom) : glissez pour déplacer le plan ; sur PC/Mac, un clic maintenu sur la molette fait la même chose. ✏️ Tracer : un sommet touché (cerclé doré) devient le départ. Une fois la pièce fermée, le tap suivant crée automatiquement la pièce suivante (plus besoin de ➕ Pièce) ; appuyez-vous sur un mur ou un sommet d'une pièce existante (aimanté n'importe où le long du mur) pour dessiner une pièce mitoyenne sans retracer le mur partagé. 📏 Cote : la 1re mesure met le plan à l'échelle ; cotations verrouillées sur badge doré, libres en gris fin ; 🔓 Libérer déverrouille. ✂️ Mur : supprime le mur touché. ➖ Trait : annotation libre (pas un mur) — 1er tap = départ, 2e = arrivée, enchaînable ; type du trait (plein ou pointillé) sous les boutons ; longueur modifiable via 👉 puis « Longueur réelle » (échelle requise) ; effaçable via ✂️. ↺ Annuler défait la dernière action.</p>
     <div class="row">
       <div><label>Nom du plan</label><input type="text" id="pl-nom" placeholder="ex. Cave, Garage, Séjour..."></div>
       <div><div class="kpi"><div><div class="lab">Surface (pièce active)</div><div class="val" id="pl-area">-</div></div><div><div class="lab">Volume</div><div class="val" id="pl-per">-</div></div><div><div class="lab">Hauteur sous plafond</div><div class="val" id="pl-hkpi">-</div></div></div></div>
@@ -762,7 +762,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v47 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v48 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1570,6 +1570,18 @@ function plVertSnap(p,exR,exI){ // magnétisme : sommets de l'étage courant + t
       var d=plDist(p,q);if(d<bd){bd=d;best={x:q.x,y:q.y,ri:-2,idx:-1}}})});
   return best;
 }
+function plWallSnap(p){ // tâche Magicplan : aimant sur les MURS existants (autres pièces, étage courant + ghost) — point le plus proche du segment, n'importe où le long du mur
+  var best=null,bd=plRad(10);
+  PL.rooms.forEach(function(Rm,ri){if(ri===PL.active)return;
+    var fl=(Rm.fl||0);if(fl!==(PL.floor||0)&&fl!==PL.ghost)return;
+    if(!Rm.pts||Rm.pts.length<2)return;
+    plSegsOf(Rm).forEach(function(g){var a=Rm.pts[g[0]],b=Rm.pts[g[1]];
+      var L=plDist(a,b);if(L<0.01)return;
+      var t=((p.x-a.x)*(b.x-a.x)+(p.y-a.y)*(b.y-a.y))/(L*L);t=Math.max(0,Math.min(1,t));
+      var q={x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)};
+      var d=plDist(p,q);if(d<bd){bd=d;best={x:Math.round(q.x*10)/10,y:Math.round(q.y*10)/10}}})});
+  return best;
+}
 function plPush(){ // historique pour l'annulation
   PL.history.push({rooms:JSON.parse(JSON.stringify(PL.rooms)),objs:JSON.parse(JSON.stringify(PL.objs)),lines:JSON.parse(JSON.stringify(PL.lines||[])),floors:JSON.parse(JSON.stringify(PL.floors||[{name:"Étage 0"}])),active:PL.active,scale:PL.scale,pen:PL.pen,floor:PL.floor||0});
   if(PL.history.length>60)PL.history.shift();
@@ -1925,17 +1937,26 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     plShowLineLen();plRender();return;
   }
   if(PL.mode==="draw"){
+    if(R.closed){ // tâche Magicplan : pièce active fermée → un tap crée AUTOMATIQUEMENT la pièce suivante et y pose le 1er point
+      plPush();
+      PL.rooms.push(plNewRoom());PL.active=PL.rooms.length-1;PL.pen=-1;PL.sel=-1;PL.opSel=-1;
+      $("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";
+      plRefreshRooms();R=plR();n=R.pts.length;
+    }
     if(!R.closed&&n>=3&&plDist(p,R.pts[0])<plRad(24)){plPush();R.closed=true;PL.pen=-1;PL.hover=null;plHspShow();plRender();return}
     var v=plVertSnap(p,-1,-1);
     if(v){
       if(v.ri===PL.active){PL.pen=v.idx;PL.hover=null;plRender();return} // sommet de la pièce active : départ du tracé
       p={x:v.x,y:v.y}; // sommet d'une autre pièce : simple aimantation, sans changer de pièce active
     }
-    else if(PL.ortho&&PL.pen>=0&&R.pts[PL.pen]){
-      p=plSnap(p,R.pts[PL.pen]);
-      if(n>=2){var p0=R.pts[0];
-        if(Math.abs(p.x-p0.x)<plRad(12))p.x=p0.x;
-        if(Math.abs(p.y-p0.y)<plRad(12))p.y=p0.y;}
+    else{
+      var wv=plWallSnap(p);if(wv){p={x:wv.x,y:wv.y}} // aimant mur voisin : s'appuyer sur un mur existant n'importe où
+      else if(PL.ortho&&PL.pen>=0&&R.pts[PL.pen]){
+        p=plSnap(p,R.pts[PL.pen]);
+        if(n>=2){var p0=R.pts[0];
+          if(Math.abs(p.x-p0.x)<plRad(12))p.x=p0.x;
+          if(Math.abs(p.y-p0.y)<plRad(12))p.y=p0.y;}
+      }
     }
     plPush();
     var pos=PL.pen+1,nb=R.pts.length;
@@ -2115,7 +2136,8 @@ $("pl-svg").addEventListener("pointermove",function(e){
   if(PL.mode==="draw"&&PL.pen>=0){
     var v2=plVertSnap(p,-1,-1),sn=false;
     if(v2){p={x:v2.x,y:v2.y};sn=true}
-    else if(PL.ortho){var q2=plSnap(p,R.pts[PL.pen]);p={x:q2.x,y:q2.y};sn=q2.s}
+    else{var w2=plWallSnap(p);if(w2){p={x:w2.x,y:w2.y};sn=true}
+      else if(PL.ortho){var q2=plSnap(p,R.pts[PL.pen]);p={x:q2.x,y:q2.y};sn=q2.s}}
     PL.hover={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,s:sn};
     plRender();
   }
