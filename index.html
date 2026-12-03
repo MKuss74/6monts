@@ -648,6 +648,13 @@ del{opacity:.55}
       <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plApplyLen()">✓ Appliquer</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%;display:none" id="pl-unlock" onclick="plUnlock()">🔓 Libérer</button></div>
     </div>
+    <div id="pl-rampbox" class="row3 noprint" style="display:none;margin-top:10px">
+      <div><label>Longueur à plat (cm)</label><input type="text" id="pl-ramp-flat" inputmode="decimal" placeholder="ex 350"></div>
+      <div><label>Sur le rampant (cm)</label><input type="text" id="pl-ramp-slope" inputmode="decimal" placeholder="ex 412"></div>
+      <div><label>Angle toiture (°)</label><input type="text" id="pl-ramp-ang" inputmode="decimal" placeholder="ex 32"></div>
+      <div style="grid-column:span 3"><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plRampCalc()">🧮 Calculer la valeur manquante</button></div>
+      <div style="grid-column:span 3" class="hint" id="pl-ramp-out">Saisir 2 des 3 valeurs (plat, rampant, angle) : la 3e se calcule. Utile pour les objets toiture : rampant = plat ÷ cos(angle).</div>
+    </div>
     <div id="pl-opbox" class="row3 noprint" style="display:none;margin-top:10px">
       <div><label>Type</label><button class="minor" id="pl-opt" style="width:100%" onclick="plOpType()">🚪 Porte</button></div>
       <div><label>Largeur</label><input type="text" id="pl-opw" inputmode="decimal"></div>
@@ -678,8 +685,9 @@ del{opacity:.55}
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plObjDel()">🗑️ Supprimer</button></div>
     </div>
     <div id="pl-info" class="hint" style="margin-top:8px"></div>
-    <div class="row noprint" style="margin-top:10px;grid-template-columns:repeat(4,1fr)">
+    <div class="row noprint" style="margin-top:10px;grid-template-columns:repeat(5,1fr)">
       <div><button class="pl-mode on" id="pl-m-ortho" style="width:100%">🧲 90° ON</button></div>
+      <div><button class="minor" id="pl-m-ramp" style="width:100%" onclick="plRampToggle()">📐₂ Longueur rampant</button></div>
       <div><button class="minor" id="pl-close" style="width:100%;display:none" onclick="plClose()">✅ Fermer</button></div>
       <div><button class="minor" style="width:100%" onclick="plUndo()">↺ Annuler</button></div>
       <div><button class="minor" style="width:100%" onclick="plClear()">🗑️ Effacer</button></div>
@@ -719,7 +727,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v34 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v35 · 03/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Boiler ECS"],["s-plans","📐 Plans"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1995,6 +2003,34 @@ $("pl-svg").addEventListener("pointermove",function(e){
     plRender();
   }
 });
+// --- Tâche B : calcul longueur projetée (à plat / rampant / angle) ---
+function plRampToggle(){var b=$("pl-rampbox");b.style.display=(b.style.display==="none"||!b.style.display)?"block":"none"}
+function plNum(v){var n=parseFloat(String(v||"").replace(",","."));return isFinite(n)?n:null}
+function plRampCalc(){
+  var L=plNum($("pl-ramp-flat").value),R=plNum($("pl-ramp-slope").value),A=plNum($("pl-ramp-ang").value),out=$("pl-ramp-out"),r1=Math.PI/180;
+  var nb=[L,R,A].filter(function(v){return v!==null}).length;
+  if(nb!==2){out.textContent="✗ Saisir exactement 2 des 3 valeurs (actuellement : "+nb+").";return}
+  if(L!==null&&L<=0||R!==null&&R<=0){out.textContent="✗ Les longueurs doivent être positives.";return}
+  try{
+    if(L===null){ // rampant + angle → plat
+      if(A===null||A<=-90||A>=90)throw new Error("angle invalide (0 à 89.9°)");
+      if(R<L)throw new Error("impossible : rampant plus court que le plat");
+      L=R*Math.cos(A*r1);
+      $("pl-ramp-flat").value=Math.round(L*10)/10;
+      out.textContent="✓ À plat = "+Math.round(L*10)/10+" cm (rampant "+R+" × cos "+A+"°). Dénivelé ≈ "+Math.round(R*Math.sin(A*r1))+" cm.";
+    }else if(R===null){ // plat + angle → rampant
+      if(A===null||A<=-90||A>=90)throw new Error("angle invalide (0 à 89.9°)");
+      R=L/Math.cos(A*r1);
+      $("pl-ramp-slope").value=Math.round(R*10)/10;
+      out.textContent="✓ Rampant = "+Math.round(R*10)/10+" cm (plat "+L+" ÷ cos "+A+"°). Dénivelé ≈ "+Math.round(L*Math.tan(A*r1))+" cm.";
+    }else{ // plat + rampant → angle
+      if(R<L)throw new Error("impossible : rampant ("+R+") plus court que le plat ("+L+")");
+      A=Math.acos(L/R)/r1;
+      $("pl-ramp-ang").value=Math.round(A*10)/10;
+      out.textContent="✓ Angle = "+Math.round(A*10)/10+"° (cos = "+(L/R).toFixed(3)+"). Dénivelé ≈ "+Math.round(Math.sqrt(R*R-L*L))+" cm.";
+    }
+  }catch(e){out.textContent="✗ "+e.message}
+}
 ["pointerup","pointercancel"].forEach(function(ev){
   $("pl-svg").addEventListener(ev,function(e){delete plPtrs[e.pointerId]});
 });
