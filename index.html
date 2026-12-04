@@ -794,7 +794,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v79 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v80 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1532,10 +1532,15 @@ function plObjSVG(o,oi,gcol){ // dessin centré sur (0,0), en unites du plan (gc
     h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
     h+="<line x1='"+x0+"' y1='"+y0+"' x2='"+(x0+wu)+"' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='1'/>";
     h+="<line x1='"+(x0+wu)+"' y1='"+y0+"' x2='"+x0+"' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='1'/>";
-  }else{ // chaudière (defaut) : corps + bruleur
+  }else if(o.t==="fuel"){ // citerne mazout (v80) : capsule horizontale + axe + trou d'homme au-dessus
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='"+(hu/2)+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<line x1='0' y1='"+y0+"' x2='0' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='.8' stroke-dasharray='2 2'/>";
+    h+="<circle cx='"+(x0+wu/2)+"' cy='"+y0+"' r='"+(Math.min(wu,hu)*0.16)+"' fill='#fff' stroke='"+col+"' stroke-width='1'/>";
+  }else{ // chaudière mazout (v80) : corps + échangeur + brûleur en bas + conduit fumée
     h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
-    h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)*0.22+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
-    h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)*0.08+"' fill='"+col+"'/>";
+    h+="<circle cx='0' cy='"+(y0+hu*0.38)+"' r='"+(Math.min(wu,hu)*0.24)+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+    h+="<rect x='"+(x0+wu*0.28)+"' y='"+(y0+hu*0.66)+"' width='"+(wu*0.44)+"' height='"+(hu*0.26)+"' fill='"+col+"'/>";
+    h+="<line x1='0' y1='"+y0+"' x2='0' y2='"+(y0-hu*0.22)+"' stroke='"+col+"' stroke-width='2'/>";
   }
   var mt=PL._om?PL._om.get(o):null; // numero si doublons du meme type
   if(mt&&mt.num){
