@@ -694,7 +694,7 @@ del{opacity:.55}
       <div id="pl-op-swing-w"><label>Sens d'ouverture</label><button class="minor" id="pl-op-swing" style="width:100%" onclick="plOpSwing()">Intérieur · Gauche</button></div>
       <div id="pl-op-hy-w"><label>Hauteur (cm)</label><input type="text" id="pl-op-hy" inputmode="decimal"></div>
       <div id="pl-op-al-w"><label>Hauteur sous allège (cm)</label><input type="text" id="pl-op-al" inputmode="decimal"></div>
-      <div id="pl-op-au-w"><label>Hauteur au-dessus (cm)</label><input type="text" id="pl-op-au" inputmode="decimal"></div>
+      <div><label>Dimensions</label><div style="display:flex;align-items:center;gap:6px;padding-top:4px"><input type="checkbox" id="pl-op-dim" style="width:auto;margin:0"><span style="font-size:.85rem">Vérifiées ✓</span></div></div>
       <div style="grid-column:span 3"><label>Remarque</label><input type="text" id="pl-op-rem" placeholder="ex : démontable, sens d'ouverture…"></div>
       <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plOpApply()">✓ Appliquer</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plOpPosOn()">📍 Position précise</button></div>
@@ -794,7 +794,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v77 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v78 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1405,7 +1405,7 @@ function plSyncTwin(ri,op,del){ // ouverture jumelle dans la pièce voisine (mur
   var swA=plInside(A,{x:mB.x+nB.x*3,y:mB.y+nB.y*3})?1:-1; // cote de la piece d'origine
   if(!tw){B.ops=B.ops||[];tw={w:sh.wj,a:a2,l:op.l,t:op.t,twid:op.id,sw:swA};B.ops.push(tw)}else{tw.a=a2;tw.l=op.l;tw.t=op.t;tw.sw=swA}
   tw.t=op.t; // jumelle du même type ; à l'écran un seul battant (le jumeau), à l'impression la porte apparaît dans les deux pièces
-  tw.hy=op.hy;tw.al=op.al;tw.au=op.au; // fenêtre : mêmes hauteurs des deux côtés du mur
+  tw.hy=op.hy;tw.al=op.al;tw.dim=op.dim; // fenêtre : mêmes hauteurs et état « vérifié » des deux côtés du mur
   tw.swing=op.swing; // porte : même sens d'ouverture des deux côtés
 }
 var RAD_TYPES={ // profondeur (m) et puissance W/m2 frontal a dT50 (75/65/20) par type de radiateur compact
@@ -1879,7 +1879,7 @@ document.addEventListener("keydown",function(e){ // Entrée dans un champ de sai
   var id=(e.target&&e.target.id)||"";
   var fn=null;
   if(id==="pl-len"||id==="pl-wtw")fn=plApplyLen;
-  else if(/^pl-op(w|a|-hy|-al|-au|-rem)/.test(id))fn=plOpApply;
+  else if(/^pl-op(w|a|-hy|-al|-rem)/.test(id))fn=plOpApply;
   else if(/^pl-(obj|rad|pv)/.test(id))fn=plObjApply;
   else if(/^pl-ramp-/.test(id))fn=plRampCalc;
   else if(id==="pl-hsp-in")fn=plHspOk;
@@ -1901,11 +1901,14 @@ function plOpNums(){ // numero unique par ouverture (jumelle = meme numero que l
     if(!(k in m))m[k]=++n;op.n=m[k]})});
   return m}
 function plOpTableHTML(R){var r="";
+  var nov=[]; // v78 : récap des ouvertures aux dimensions non vérifiées (rien ne disparaît en silence)
   (R.ops||[]).forEach(function(op){if(!op)return;
     var t=op.t==="door"?"Porte":(op.t==="win"?"Fenêtre":"Ouverture");
     var cm=function(v){return v!=null?Math.round(v*100):""};
-    r+="<tr><td>"+(op.n||"")+"</td><td>"+t+"</td><td>"+Math.round(op.l*100)+"</td><td>"+cm(op.hy)+"</td><td>"+cm(op.al)+"</td><td>"+cm(op.au)+"</td><td>"+plEsc(op.rem||"")+"</td></tr>"});
-  return "<table><tr><th>N°</th><th>Type</th><th>Largeur (cm)</th><th>Hauteur (cm)</th><th>Allège (cm)</th><th>Au-dessus (cm)</th><th>Remarque</th></tr>"+r+"</table>"}
+    if(!op.dim)nov.push(t+" n°"+(op.n||""));
+    r+="<tr><td>"+(op.n||"")+"</td><td>"+t+"</td>"+(op.dim?("<td>"+Math.round(op.l*100)+"</td><td>"+cm(op.hy)+"</td><td>"+cm(op.al)+"</td>"):("<td colspan='3'><i style='opacity:.6'>à vérifier</i></td>"))+"<td>"+plEsc(op.rem||"")+"</td></tr>"});
+  if(nov.length)r+="<tr><td colspan='6' style='opacity:.65;font-style:italic'>Dimensions non vérifiées : "+plEsc(nov.join(", "))+"</td></tr>";
+  return "<table><tr><th>N°</th><th>Type</th><th>Largeur (cm)</th><th>Hauteur (cm)</th><th>Allège (cm)</th><th>Remarque</th></tr>"+r+"</table>"}
 function plRender(){
   var s=$("pl-svg"),h="",vb=PL.vb,i,R=plR(),n=R.pts.length;
   plOpNums();
@@ -2769,10 +2772,10 @@ var isWin=op.t==="win";
 $("pl-op-swing-w").style.display=(op.t==="door")?"block":"none";
 $("pl-op-swing").textContent=PL_SWING[op.swing||0];
 $("pl-op-hy-w").style.display=(isWin||op.t==="door")?"block":"none";
-["pl-op-al-w","pl-op-au-w"].forEach(function(id){$(id).style.display=isWin?"block":"none"});
+["pl-op-al-w"].forEach(function(id){$(id).style.display=isWin?"block":"none"});
 $("pl-op-hy").value=op.hy!=null?Math.round(op.hy*100):"";
 $("pl-op-al").value=op.al!=null?Math.round(op.al*100):"";
-$("pl-op-au").value=op.au!=null?Math.round(op.au*100):"";
+$("pl-op-dim").checked=!!op.dim; // v78 : dimensions vérifiées
 $("pl-op-rem").value=op.rem||""}
 function plOpApply(){var R=plR(),op=(R.ops||[])[PL.opSel];if(!op)return;
 var L=plParseLen($("pl-opw").value),A=plParseLen($("pl-opa").value);
@@ -2781,10 +2784,15 @@ var g=plSegs()[op.w];if(!g){plOpDel();return}
 var lm=plDist(R.pts[g[0]],R.pts[g[1]])*PL.scale;
 var hwl=(R.closed)?plWt(R,op.w)/2:0; // position saisie = depuis le coin interieur -> stockee sur l'axe (+ demi-epaisseur du mur)
 plPush();
+var dimMod=Math.abs(Math.round(L*100)-Math.round(op.l*100))>0.5; // v78 : dimensions vérifiées (auto-coché seulement si une valeur CHANGE)
 op.l=Math.min(L,Math.max(0.1,lm-0.07));
 op.a=Math.max(0,Math.min(A+hwl,lm-op.l-0.02));op.posd=null; // position saisie à la main : cote "position précise" obsolète
 var hv=function(id){var v=parseFloat($(id).value);return(!isNaN(v)&&v>0)?v/100:null}; // saisie en cm
-op.hy=hv("pl-op-hy");op.al=hv("pl-op-al");op.au=hv("pl-op-au");
+var hyv=hv("pl-op-hy"),alv=hv("pl-op-al");
+if((hyv!=null?Math.round(hyv*100):null)!==(op.hy!=null?Math.round(op.hy*100):null))dimMod=true;
+if((alv!=null?Math.round(alv*100):null)!==(op.al!=null?Math.round(op.al*100):null))dimMod=true;
+op.hy=hyv;op.al=alv;
+op.dim=!!($("pl-op-dim").checked||dimMod);
 op.rem=$("pl-op-rem").value.trim();
 plSyncTwin(PL.active,op,false);plShowOp();plRender()}
 var PL_SWING=["Intérieur · Gauche","Intérieur · Droite","Extérieur · Gauche","Extérieur · Droite"];
@@ -3606,3 +3614,4 @@ if(PRJ.name&&$("prj-name"))$("prj-name").value=PRJ.name;prjBanner();prjListRefre
 </script>
 </body>
 </html>
+
