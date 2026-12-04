@@ -57,7 +57,9 @@ body.pc-boiler #s-home{display:none!important}}
 .rep td{border:1px solid #d7dee3;padding:2px 8px}
 .rep td:first-child{color:#16324f;width:55%}
 .rep td.repwide{background:#f2f6f9;font-weight:400}
-@media print{body.pc-boiler #s-boiler .card{display:none!important}body.pc-boiler #bo-report{display:block!important}body.pc-boiler #s-boiler{padding-top:0}}
+.repfull{grid-column:1/-1}
+@media print{.rep,.repfull{break-inside:avoid}.repfull tr,.repfull td{break-inside:avoid}}
+@media print{body.pc-boiler #s-boiler .card{display:none!important}body.pc-boiler #bo-report{display:block!important}body.pc-boiler #s-boiler{padding-top:0}header{position:static!important}}
 .chk label{display:flex;align-items:center;gap:5px;font-weight:600;color:var(--accent)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(min-width:900px){.row{grid-template-columns:repeat(3,1fr)}.row>div:only-child{grid-column:1/-1}}
@@ -786,7 +788,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v72 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v73 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -3423,13 +3425,15 @@ function thReport(){
 function boReport(){
   var h="";
   boGroups().forEach(function(g){
-    h+="<table class='rep'><tr><th colspan='2'>"+g.t+"</th></tr>";
-    g.rows.forEach(function(r){
-      if(r[2]){ // tâche L : remarques sur toute la largeur
-        h+="<tr><td colspan='2' class='repwide'><b>"+r[0]+" :</b> "+plEsc(String(r[1])).replace(/\n/g,"<br>")+"</td></tr>";
-      }else h+="<tr><td>"+r[0]+"</td><td>"+plEsc(String(r[1])).replace(/\n/g,"<br>")+"</td></tr>";
+    var norm=g.rows.filter(function(r){return !r[2]}),wide=g.rows.filter(function(r){return r[2]});
+    if(norm.length){ // tableau classique (2 colonnes de la grille)
+      h+="<table class='rep'><tr><th colspan='2'>"+g.t+"</th></tr>";
+      norm.forEach(function(r){h+="<tr><td>"+r[0]+"</td><td>"+plEsc(String(r[1])).replace(/\n/g,"<br>")+"</td></tr>"});
+      h+="</table>";
+    }
+    wide.forEach(function(r){ // v73 : remarques en bloc PLEINE LARGEUR (toute la page, jamais coupée en 2 colonnes)
+      h+="<table class='rep repfull'><tr><th colspan='2'>"+r[0]+" · "+g.t+"</th></tr><tr><td class='repwide'>"+plEsc(String(r[1])).replace(/\n/g,"<br>")+"</td></tr></table>";
     });
-    h+="</table>";
   });
   $("bo-report").innerHTML="<div class='repwrap'>"+h+"</div>";
 }
