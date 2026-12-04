@@ -58,6 +58,8 @@ body.pc-boiler #s-home{display:none!important}}
 .rep td:first-child{color:#16324f;width:55%}
 .rep td.repwide{background:#f2f6f9;font-weight:400}
 .repfull{grid-column:1/-1}
+.rep-c1{grid-column:1}
+.rep-c2{grid-column:2}
 @media print{.rep,.repfull{break-inside:avoid}.repfull tr,.repfull td{break-inside:avoid}}
 @media print{body.pc-boiler #s-boiler .card{display:none!important}body.pc-boiler #bo-report{display:block!important}body.pc-boiler #s-boiler{padding-top:0}header{position:static!important}}
 .chk label{display:flex;align-items:center;gap:5px;font-weight:600;color:var(--accent)}
@@ -461,7 +463,7 @@ del{opacity:.55}
       </select></div>
     </div>
     <div class="row">
-      <div style="grid-column:1/-1"><label>Motif du remplacement (fuite, panne, entartrage, capacité...)</label><textarea id="bo-motif" rows="2" style="min-height:0"></textarea></div>
+      <div style="grid-column:1/-1"><label>Motif remplacement / contexte :</label><textarea id="bo-motif" rows="2" style="min-height:0" placeholder="Fuite, panne, entartrage, capacité, complément de mazout pour PV..."></textarea></div>
     </div>
     <div class="row">
       <div><label>Nombre d'utilisateurs</label><input type="number" id="bo-users" min="1" step="1"></div>
@@ -480,7 +482,6 @@ del{opacity:.55}
       <div><label>cm</label><input type="number" id="bo-hsp-cm"></div>
     </div>
     <div class="row">
-      <div><label>Remarques</label><textarea id="bo-rem"></textarea></div>
     </div>
   </div>
 
@@ -789,7 +790,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v75 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v76 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1140,7 +1141,7 @@ function prjMods(d){ // détection automatique des modules utilisés
   var c=d.chauf||{};
   m.chauf=!!((c._rows&&c._rows.length)||["p-nom","p-adr","g-L","g-W","g-h","g-n","c-dj","f-qte"].some(function(k){var v=String(c[k]==null?"":c[k]).trim();if(!v)return false;var d=String((typeof DEFV!=="undefined"&&DEFV[k])||"").trim();return !d||v!==d})); // pas de faux positif : les champs g-*/f-qte ont des valeurs par défaut
   var b=d.boiler||{};
-  m.boiler=!!["bo-users","bo-concerne","bo-date","bo-type","bo-motif","bo-rem","bo-rem-pl","bo-rem-thd","bo-air"].some(function(k){return b[k]&&String(b[k]).trim()!==""});
+  m.boiler=!!["bo-users","bo-concerne","bo-date","bo-type","bo-motif","bo-rem-pl","bo-rem-thd","bo-air"].some(function(k){return b[k]&&String(b[k]).trim()!==""});
   var p=d.plan||{};
   m.plan=!!(p&&((p.rooms&&p.rooms.some(function(r){return r.pts&&r.pts.length>1}))||(p.objs&&p.objs.length)||(p.lines&&p.lines.length)||p.scale>0));
   m.clim=!!((d.clim&&d.clim.rows&&d.clim.rows.length));
@@ -3370,7 +3371,7 @@ function boGroups(){
     var r=rows.filter(function(q){return q[1]});
     if(r.length)G.push({t:t,rows:r});
   }
-  sec("1 · Contexte",[["Projet",PRJ.name||""],["Adresse",(PRJ.adr||"").replace(/\n/g," · ")],["Date",val("bo-date")],["Objet",val("bo-concerne")],["Motif du remplacement",val("bo-motif"),1],["Nb utilisateurs",val("bo-users")],["Volume indicatif",($("bo-volhint")||{}).textContent||""],["Capacité existante (L)",val("bo-capexist")],["Modèle existant",val("bo-modele")],["Situation",val("bo-situation")],["Accès / escalier",val("bo-acces")],["Hauteur sous plafond",val("bo-hsp")+(val("bo-hsp-cm")?" ("+val("bo-hsp-cm")+" cm)":"")],["Remarques",val("bo-rem"),1]]);
+  sec("1 · Contexte",[["Motif remplacement / contexte",val("bo-motif"),1],["Projet",PRJ.name||""],["Adresse",(PRJ.adr||"").replace(/\n/g," · ")],["Date",val("bo-date")],["Objet",val("bo-concerne")],["Nb utilisateurs",val("bo-users")],["Volume indicatif",($("bo-volhint")||{}).textContent||""],["Capacité existante (L)",val("bo-capexist")],["Modèle existant",val("bo-modele")],["Situation",val("bo-situation")],["Accès / escalier",val("bo-acces")],["Hauteur sous plafond",val("bo-hsp")+(val("bo-hsp-cm")?" ("+val("bo-hsp-cm")+" cm)":"")]]);
   sec("2 · Démontage & manutention",[["Vidange par",val("bo-vidange")],["Risque surpoids (calcaire)",val("bo-calcaire")],["Situation",val("bo-situation")],["Accès",val("bo-acces")],["Matériel",val("bo-mattos")],["Temps estimé",val("bo-tps")],["Sols / protection",val("bo-sols")]]);
   var sec3=[["Type",val("bo-type")],["Volume (L)",val("bo-volume")],["Format",val("bo-forme")],["Emplacement",val("bo-empl")+(val("bo-empl")==="Autre (préciser)"?" : "+val("bo-empl-a"):"")],["Alimentation",val("bo-alim")],["Application",val("bo-applic")],["Socle / trépied",val("bo-socle")]];
   sec("2 · Nouveau boiler",sec3);
@@ -3433,19 +3434,30 @@ function thReport(){
   });
   $("th-report").innerHTML=h+"</div>";
 }
-function boReport(){
+function boReport(){ // v76 : mise en page 1 page — Motif en haut pleine largeur, Contexte G + Démontage D,
+  // Nouveau boiler G + Thd D, Plomberie scindée en 2 tableaux côte à côte
+  var esc=function(v){return plEsc(String(v)).replace(/\n/g,"<br>")};
+  function tbl(cls,t,rows){return "<table class='rep "+cls+"'><tr><th colspan='2'>"+t+"</th></tr>"+rows.map(function(r){return "<tr><td>"+r[0]+"</td><td>"+esc(r[1])+"</td></tr>"}).join("")+"</table>"}
+  function full(t,v){return "<table class='rep repfull'><tr><th colspan='2'>"+t+"</th></tr><tr><td class='repwide'>"+esc(v)+"</td></tr></table>"}
+  var G=boGroups(),find=function(k){return G.filter(function(g){return g.t.indexOf(k)>=0})};
+  var ctx=find("Contexte")[0]||{rows:[]},dem=find("Démontage")[0],nb=find("Nouveau boiler")[0],thd=find("thermodynamique")[0],pl=find("Plomberie")[0];
+  var motif=null,ctxNorm=[];
+  ctx.rows.forEach(function(r){if(r[2]&&!motif)motif=r;else ctxNorm.push(r)});
   var h="";
-  boGroups().forEach(function(g){
-    var norm=g.rows.filter(function(r){return !r[2]}),wide=g.rows.filter(function(r){return r[2]});
-    if(norm.length){ // tableau classique (2 colonnes de la grille)
-      h+="<table class='rep'><tr><th colspan='2'>"+g.t+"</th></tr>";
-      norm.forEach(function(r){h+="<tr><td>"+r[0]+"</td><td>"+plEsc(String(r[1])).replace(/\n/g,"<br>")+"</td></tr>"});
-      h+="</table>";
-    }
-    wide.forEach(function(r){ // v73 : remarques en bloc PLEINE LARGEUR (toute la page, jamais coupée en 2 colonnes)
-      h+="<table class='rep repfull'><tr><th colspan='2'>"+r[0]+" · "+g.t+"</th></tr><tr><td class='repwide'>"+plEsc(String(r[1])).replace(/\n/g,"<br>")+"</td></tr></table>";
-    });
-  });
+  if(motif)h+=full("Motif remplacement / contexte",motif[1]); // tout en haut, pleine largeur
+  if(ctxNorm.length)h+=tbl("rep-c1",ctx.t,ctxNorm);
+  if(dem)h+=tbl("rep-c2",dem.t,dem.rows);
+  if(nb)h+=tbl("rep-c1",nb.t,nb.rows);
+  if(thd)h+=tbl("rep-c2",thd.t,thd.rows);
+  if(pl){
+    var plN=pl.rows.filter(function(r){return !r[2]}),plW=pl.rows.filter(function(r){return r[2]});
+    if(plN.length>8){ // scinder en 2 tableaux pour tout faire rentrer sur une page
+      var half=Math.ceil(plN.length/2);
+      h+=tbl("rep-c1",pl.t,plN.slice(0,half));
+      h+=tbl("rep-c2",pl.t+" (suite)",plN.slice(half));
+    }else if(plN.length)h+=tbl("rep-c1",pl.t,plN);
+    plW.forEach(function(r){h+="<table class='rep repfull'><tr><th colspan='2'>"+r[0]+" · "+pl.t+"</th></tr><tr><td class='repwide'>"+esc(r[1])+"</td></tr></table>"});
+  }
   $("bo-report").innerHTML="<div class='repwrap'>"+h+"</div>";
 }
 function sharePDF(pdf,fname,title,text){
