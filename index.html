@@ -709,6 +709,7 @@ del{opacity:.55}
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plObjRot()">↻ Pivoter 90°</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-obj-posbtn" onclick="plObjPosOn()">📍 Position précise</button></div>
       <div><label>État</label><div style="display:flex;align-items:center;gap:6px;padding-top:4px"><input type="checkbox" id="pl-obj-nw" style="width:auto;margin:0"><span style="font-size:.85rem">À installer</span></div></div>
+      <div><label>Dimensions</label><div style="display:flex;align-items:center;gap:6px;padding-top:4px"><input type="checkbox" id="pl-obj-dim" style="width:auto;margin:0"><span style="font-size:.85rem">Vérifiées ✓</span></div></div>
       <div><label>Orientation (degrés)</label><input type="text" id="pl-obj-rot" inputmode="decimal"></div>
       <div id="pl-stair-w" style="display:none"><label>Sens de l'escalier (3D)</label><select id="pl-stair-dir" style="width:100%"><option value="up">Monte : part de cet étage</option><option value="down">Descend : arrive à cet étage (de dessous)</option></select></div>
       <div style="grid-column:span 3"><label>Remarque</label><input type="text" id="pl-obj-rem"></div>
@@ -788,7 +789,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v74 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v75 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1546,6 +1547,7 @@ function plObjShowEdit(){var o=PL.objs[PL.objSel];
   $("pl-obj-rem").value=o.rem||"";
   $("pl-obj-rot").value=Math.round(o.rot||0);
   $("pl-obj-nw").checked=!!o.nw;
+  $("pl-obj-dim").checked=!!o.dim;
   $("pl-stair-w").style.display=(o.t==="stair")?"block":"none";
   $("pl-stair-dir").value=(o.dir==="down")?"down":"up";
   var isRad=o.t==="rad",isPv=o.t==="pv",isTilt=(o.t==="pv"||o.t==="velux"||o.t==="chim");
@@ -1563,9 +1565,12 @@ function plObjShowEdit(){var o=PL.objs[PL.objSel];
   if(isRad){$("pl-radtype").value=o.rt||"22";$("pl-radh").value=o.hh?Math.round(o.hh*100):""}
   $("pl-objedit").style.display="grid"}
 function plObjApply(){var o=PL.objs[PL.objSel];if(!o)return;plPush();
+  var dimMod=false,dimChk=$("pl-obj-dim").checked; // v75 : dimensions vérifiées (auto-coché seulement si la valeur CHANGE)
+  var pw0=Math.round(o.w*100),ph0=Math.round(o.h*100),phh0=(typeof o.hh==="number")?Math.round(o.hh*100):null;
   var w=parseFloat($("pl-obj-w").value),h=parseFloat($("pl-obj-h").value);
-  if(!isNaN(w)&&w>5&&w<1000)o.w=w/100;
-  if(!isNaN(h)&&h>5&&h<1000)o.h=h/100;
+  if(!isNaN(w)&&w>5&&w<1000){if(Math.abs(w-pw0)>0.5)dimMod=true;o.w=w/100}
+  if(!isNaN(h)&&h>5&&h<1000){if(Math.abs(h-ph0)>0.5)dimMod=true;o.h=h/100}
+  o.dim=!!(dimChk||dimMod);
   o.rem=$("pl-obj-rem").value.trim();
   o.nw=$("pl-obj-nw").checked;
   var rot=parseFloat($("pl-obj-rot").value);
@@ -1580,6 +1585,7 @@ function plObjApply(){var o=PL.objs[PL.objSel];if(!o)return;plPush();
     o.h=(RAD_TYPES[o.rt]||RAD_TYPES["22"]).d;
     var hh2=parseFloat($("pl-radh").value);
     o.hh=(!isNaN(hh2)&&hh2>5&&hh2<3000)?hh2/100:null;
+    if(o.hh&&(phh0===null||Math.abs(hh2-phh0)>0.5))o.dim=true; // hauteur CHANGÉE à la main : dimensions vérifiées
   }
   if(o.t==="pv"){ // champ PV : panneau 115x178, o.h = rangées x (h pente) x cos(inclinaison)
     o.ori=$("pl-pv-ori").value==="l"?"l":"p";
@@ -1588,10 +1594,11 @@ function plObjApply(){var o=PL.objs[PL.objSel];if(!o)return;plPush();
     var tl=parseFloat($("pl-obj-tilt").value);o.tilt=(!isNaN(tl)&&tl>=0&&tl<89)?tl:35;
     var pw2=(o.ori==="p")?1.15:1.78,ph2=(o.ori==="p")?1.78:1.15;
     o.w=o.nx*pw2;o.h=o.ny*ph2*Math.cos(o.tilt*Math.PI/180);
+    o.dim=true; // dimensions constructeur des panneaux (bibliothèque) : fiables
   }
   if(o.t==="velux"||o.t==="chim"){ // largeur saisie = dimension dans la pente -> aplatie par cos(inclinaison)
     var tl2=parseFloat($("pl-obj-tilt").value);o.tilt=(!isNaN(tl2)&&tl2>=0&&tl2<90)?tl2:0;
-    if(!isNaN(h)&&h>5&&h<1000)o.hs=h/100;
+    if(!isNaN(h)&&h>5&&h<1000){if(!dimMod){var hs0=(typeof o.hs==="number")?Math.round(o.hs*100):ph0;if(Math.abs(h-hs0)>0.5)o.dim=true}o.hs=h/100}
     if(!o.hs)o.hs=o.h;
     o.h=o.hs*Math.cos(o.tilt*Math.PI/180);
   }
@@ -1605,7 +1612,10 @@ function plObjTableHTML(objs){var r="";
     if(o.t==="rad")n="Radiateur T"+(o.rt||"22");
     var pp=plRadPower(o);
     var dim=(o.t==="rad")?(Math.round(o.w*100)+(o.hh?(" x h"+Math.round(o.hh*100)):"")+" cm"):((o.t==="pv")?(o.nx+"×"+o.ny+" panneaux"+(o.tilt?" · "+o.tilt+"°":"")+" · à plat "+Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm"):((o.t==="velux"||o.t==="chim")?(Math.round(o.w*100)+" × "+Math.round((o.hs||o.h)*100)+" cm"+(o.tilt?" · "+o.tilt+"°":"")):((o.t==="fuel")?(Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm · h 135 cm"+(o.cap?(" · "+o.cap+" L"):"")):(Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm"))));
-    r+="<tr><td>"+(m.num||"-")+"</td><td>"+plEsc(n)+"</td><td>"+dim+"</td><td>"+(pp?fmt(pp.p50,0)+" W · "+fmt(pp.p20,0)+" W":"-")+"</td><td>"+(o.nw?"<span style='color:#1e9e50;font-weight:600'>À installer</span>":"En place")+"</td><td>"+plEsc(o.rem||"")+"</td></tr>"});
+    r+="<tr><td>"+(m.num||"-")+"</td><td>"+plEsc(n)+"</td><td>"+((o.dim||o.t==="ann"||o.t==="north")?dim:"<i style='opacity:.6'>à vérifier</i>")+"</td><td>"+(pp?fmt(pp.p50,0)+" W · "+fmt(pp.p20,0)+" W":"-")+"</td><td>"+(o.nw?"<span style='color:#1e9e50;font-weight:600'>À installer</span>":"En place")+"</td><td>"+plEsc(o.rem||"")+"</td></tr>"});
+  var nov=[]; // v75 : récap des objets aux dimensions non vérifiées (rien ne disparaît en silence)
+  objs.forEach(function(o){if(!o.dim&&o.t!=="ann"&&o.t!=="north"){var m2=om.get(o)||{};var nm=(o.t==="rad")?("Radiateur T"+(o.rt||"22")):(PL_OBJS[o.t]?PL_OBJS[o.t].n:o.t);nov.push(nm+(m2.num?" n°"+m2.num:""))}});
+  if(nov.length)r+="<tr><td colspan='6' style='opacity:.65;font-style:italic'>Dimensions non vérifiées : "+plEsc(nov.join(", "))+"</td></tr>";
   return "<table><tr><th>N°</th><th>Objet</th><th>Dimensions</th><th>Puissance 75/65 · 45/35</th><th>État</th><th>Remarque</th></tr>"+r+"</table>"}
 function plObjMeta(){ // Map objet -> {num (doublons), letter (annotations A, B, C…)}
   var cnt={},idx={},om=new Map(),annC=0;
@@ -2886,7 +2896,7 @@ function applyPlanData(d){
   $("pl-nom").value=d.name||"";
   if(d.rooms){PL.rooms=d.rooms}
   else PL.rooms=[{name:"Pièce 1",pts:d.pts||[],closed:!!d.closed,locks:d.locks||[]}]; // anciens plans mono-pièce
-  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0,dir:(o.dir==="down")?"down":undefined,cap:(o.t==="fuel"&&o.cap)?o.cap:undefined}});PL.objSel=-1;
+  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0,dir:(o.dir==="down")?"down":undefined,cap:(o.t==="fuel"&&o.cap)?o.cap:undefined,dim:(o.dim===false||o.dim===true)?o.dim:undefined}});PL.objSel=-1;
   PL.floors=(d.floors&&d.floors.length)?d.floors:[{name:"Étage 0"}];PL.floor=Math.max(0,Math.min(typeof d.floor==="number"?d.floor:0,PL.floors.length-1));PL.ghost=null;$("pl-ghost").value="0";$("pl-floorsel")&&plRefreshFloors();
   PL.lines=(d.lines||[]).filter(function(l){return l&&l.a&&l.b&&isFinite(l.a.x)&&isFinite(l.b.x)}).map(function(l){return{a:{x:l.a.x,y:l.a.y},b:{x:l.b.x,y:l.b.y},dash:l.dash?1:0}});PL.lineSel=-1;PL.penL=null;PL.hoverL=null;
   PL.wt=d.wt||0.2;$("pl-wt").value=Math.round(PL.wt*100);PL.margin=(typeof d.margin==="number")?d.margin:0.5;$("pl-margin").value=Math.round(PL.margin*100);
