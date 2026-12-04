@@ -149,7 +149,7 @@ del{opacity:.55}
     <div class="row" style="margin-top:6px">
       <div><button class="minor" style="width:100%" onclick="prjExport()">📤 Exporter CE projet (fichier)</button></div>
       <div><button class="minor" style="width:100%" onclick="$('imp-prj').click()">📥 Charger un projet (fichier)</button><input type="file" id="imp-prj" accept=".json,application/json" style="display:none" onchange="prjImport(this)"></div>
-      <div><button class="minor" style="width:100%" onclick="prjReset()">🧹 Tout effacer</button></div>
+      <div><button class="minor" style="width:100%" onclick="prjReset()">➕ Nouveau projet</button></div>
     </div>
     <div style="margin-top:10px"><input id="prj-search" placeholder="🔎 Rechercher un projet..." style="width:100%;box-sizing:border-box" oninput="prjListRefresh(this.value)"></div>
     <div id="prj-list"></div>
@@ -786,7 +786,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v70 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v71 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1226,9 +1226,21 @@ function prjImport(inp){ // charge un fichier projet local : devient le projet c
   };
   r.readAsText(f);
 }
-function prjReset(){ // tâche I : effacer toutes les valeurs du projet en cours (les sauvegardes restent intactes)
-  if(confirm("Voulez-vous sauvegarder le projet avant d'effacer ?"))prjSave();
-  if(!confirm("Effacer TOUTES les valeurs saisies (besoin thermique, boiler, plans, clim) ?\nLes projets sauvegardés ne sont PAS supprimés."))return;
+function prjBackupAuto(){ // v71 : backup automatique SILENCIEUX du projet en cours (avant nouveau projet), sans rien écraser
+  var data=prjDataCollect(),m=prjMods(data);
+  if(!PRJ.name&&!m.chauf&&!m.boiler&&!m.plan&&!m.clim&&!String(data.adr||"").trim())return null; // rien à backuper
+  var d=new Date(),p=function(n){return ("0"+n).slice(-2)};
+  var base=(PRJ.name||"Sans nom")+" (backup "+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes())+")";
+  var all=prjAll(),n=base,i=2;
+  while(all[n])n=base+" ("+(i++)+")"; // jamais d'écrasement de backup
+  all[n]={name:n,updated:Date.now(),data:data};
+  try{localStorage.setItem("prj-list",JSON.stringify(all))}catch(e){return null}
+  prjListRefresh();
+  return n;
+}
+function prjReset(){ // v71 : bouton « Nouveau projet » : backup auto PUIS effacement, plus de perte possible
+  var bk=prjBackupAuto();
+  if(!confirm("Créer un NOUVEAU projet ?\n\n"+(bk?("✔ Backup automatique créé : « "+bk+" »"):"(aucune donnée à backuper)")+"\n\nLes saisies en cours seront effacées (besoin thermique, boiler, plans, clim).\nToutes les sauvegardes et backups sont conservés."))return;
   document.querySelectorAll("input,select,textarea").forEach(function(el){
     if(!el.id||el.type==="file"||el.id==="imp-prj"||el.id==="prj-name"||el.id==="prj-search"||el.id==="pl-ghost"||el.id==="pl-floorsel")return;
     var def=DEFV[el.id];
@@ -1255,7 +1267,9 @@ function prjReset(){ // tâche I : effacer toutes les valeurs du projet en cours
   if($("prj-name"))$("prj-name").value="";
   if($("prj-adr"))$("prj-adr").value="";
   prjBanner();prjListRefresh();
-  alert("Projet effacé ✓ (les valeurs par défaut sont rétablies, les sauvegardes sont conservées)");
+  var nn=prompt("Nom du nouveau projet (vide = choisir plus tard) :","");
+  if(nn&&nn.trim()){PRJ.name=nn.trim();localStorage.setItem("prj-cur",PRJ.name);if($("prj-name"))$("prj-name").value=PRJ.name;prjBanner();prjListRefresh()}
+  alert("Nouveau projet ✓\n"+(bk?("Backup de l'ancien projet : « "+bk+" » (liste de l'accueil)"):"(aucune donnée à backuper)"));
 }
 
 // --- Module Boiler ECS (indépendant) ---
