@@ -794,7 +794,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v78 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v79 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -3313,6 +3313,40 @@ function buildTablesPDF(G,meta){
     streams[pi]+=(col||"0 0 0")+" rg\nBT /F"+(bold?"4":"3")+" "+size+" Tf "+x+" "+yy+" Td ("+pdfEsc(pdfLatin1(txt))+") Tj ET\n";
   }
   G.forEach(function(g){
+    if(g.t.indexOf("Plomberie")>=0){ // v79 : mêmes 2 colonnes que l'impression (gagne en hauteur, la remarque remonte)
+      var norm=g.rows.filter(function(r){return !r[2]}),rems=g.rows.filter(function(r){return r[2]});
+      var need=22+Math.ceil(norm.length/2)*13+10;
+      if(y-need<48)np();
+      streams[pi]+="0.086 0.196 0.310 rg "+x0+" "+(y-14)+" "+cw+" 16 re f\n";
+      T(x0+6,y-9,10,true,"1 1 1",g.t);
+      y-=22;
+      var half=Math.ceil(norm.length/2),colW=(cw-12)/2,ymin=y;
+      [0,1].forEach(function(c){
+        var yy=y,colX=x0+c*(colW+12),lx=colX+6;
+        norm.slice(c*half,(c+1)*half).forEach(function(r){
+          T(lx,yy,9,true,"0.086 0.196 0.310",r[0]+" :");
+          var vx=lx+Math.round((String(r[0]).length+2)*4.8);
+          var cap=Math.max(8,Math.floor((colX+colW-6-vx)/4.8));
+          var vs=pdfWrap(String(r[1]),cap);
+          vs.forEach(function(v,i){T(vx,yy-i*12,9,false,"0 0 0",v)});
+          yy-=Math.max(1,vs.length)*12;
+          streams[pi]+="0.85 0.85 0.85 RG 0.5 w "+colX+" "+(yy+3)+" m "+(colX+colW)+" "+(yy+3)+" l S\n";
+          yy-=1;
+        });
+        if(yy<ymin)ymin=yy;
+      });
+      y=ymin;
+      rems.forEach(function(r){ // remarques pleine largeur, comme avant
+        var vs=pdfWrap(String(r[1]),95),need2=vs.length*12+14;
+        if(y-need2<48)np();
+        streams[pi]+="0.96 0.96 0.94 rg "+x0+" "+(y-10)+" "+cw+" "+(need2-4)+" re f\n";
+        T(x0+6,y-1,9,true,"0.086 0.196 0.310",r[0]+" :");
+        vs.forEach(function(v,i){T(x0+6,y-13-i*12,9,false,"0 0 0",v)});
+        y-=need2;
+      });
+      y-=9;
+      return;
+    }
     var rowsH=0;
     g.rows.forEach(function(r){rowsH+=Math.max(1,pdfWrap(String(r[1]),r[2]?95:42).length)*12+(r[2]?14:0);});
     var need=22+rowsH+10;
@@ -3462,10 +3496,10 @@ function boReport(){ // v77 : flux en bloc avec lignes .reprow (l'imprimante fra
   if(nb||thd)h+="<div class='reprow'>"+(nb?tbl(nb.t,nb.rows):"")+(thd?tbl(thd.t,thd.rows):"")+"</div>";
   if(pl){
     var plN=pl.rows.filter(function(r){return !r[2]}),plW=pl.rows.filter(function(r){return r[2]});
-    if(plN.length>8){ // scinder en 2 tableaux côte à côte pour tout faire rentrer sur une page
+    if(plN.length){ // v79 : TOUJOURS 2 colonnes (même avec peu de lignes) pour gagner en hauteur
       var half=Math.ceil(plN.length/2);
-      h+="<div class='reprow'>"+tbl(pl.t,plN.slice(0,half))+tbl(pl.t+" (suite)",plN.slice(half))+"</div>";
-    }else if(plN.length)h+=tbl(pl.t,plN);
+      h+="<div class='reprow'>"+tbl(pl.t,plN.slice(0,half))+(plN.length>half?tbl(pl.t+" (suite)",plN.slice(half)):"")+"</div>";
+    }
     plW.forEach(function(r){h+="<table class='rep repfull'><tr><th colspan='2'>"+r[0]+" · "+pl.t+"</th></tr><tr><td class='repwide'>"+esc(r[1])+"</td></tr></table>"});
   }
   $("bo-report").innerHTML="<div class='repwrap2'>"+h+"</div>";
