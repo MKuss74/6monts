@@ -55,11 +55,15 @@ body.pc-boiler #s-home{display:none!important}}
 .rep{width:100%;border-collapse:collapse;font-size:.78rem}
 .rep th{background:#16324f;color:#fff;text-align:left;padding:3px 8px;font-size:.8rem}
 .rep td{border:1px solid #d7dee3;padding:2px 8px}
-.rep td:first-child{color:#16324f;width:55%}
+.rep td:first-child{color:#16324f;width:38%}
 .rep td.repwide{background:#f2f6f9;font-weight:400}
 .repfull{grid-column:1/-1}
 .rep-c1{grid-column:1}
 .rep-c2{grid-column:2}
+.repwrap2{display:block}
+.repwrap2 .rep,.repwrap2 .repfull{width:100%;margin-bottom:10px}
+.repwrap2 .reprow .rep{margin-bottom:0}
+.reprow{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;margin-bottom:10px}
 @media print{.rep,.repfull{break-inside:avoid}.repfull tr,.repfull td{break-inside:avoid}}
 @media print{body.pc-boiler #s-boiler .card{display:none!important}body.pc-boiler #bo-report{display:block!important}body.pc-boiler #s-boiler{padding-top:0}header{position:static!important}}
 .chk label{display:flex;align-items:center;gap:5px;font-weight:600;color:var(--accent)}
@@ -790,7 +794,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v76 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v77 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -3434,10 +3438,11 @@ function thReport(){
   });
   $("th-report").innerHTML=h+"</div>";
 }
-function boReport(){ // v76 : mise en page 1 page — Motif en haut pleine largeur, Contexte G + Démontage D,
+function boReport(){ // v77 : flux en bloc avec lignes .reprow (l'imprimante fragmente ENTRE les lignes,
+  // plus de saut de toute la grille en page 2) — Motif en haut pleine largeur, Contexte G + Démontage D,
   // Nouveau boiler G + Thd D, Plomberie scindée en 2 tableaux côte à côte
   var esc=function(v){return plEsc(String(v)).replace(/\n/g,"<br>")};
-  function tbl(cls,t,rows){return "<table class='rep "+cls+"'><tr><th colspan='2'>"+t+"</th></tr>"+rows.map(function(r){return "<tr><td>"+r[0]+"</td><td>"+esc(r[1])+"</td></tr>"}).join("")+"</table>"}
+  function tbl(t,rows){return "<table class='rep'><tr><th colspan='2'>"+t+"</th></tr>"+rows.map(function(r){return "<tr><td>"+r[0]+"</td><td>"+esc(r[1])+"</td></tr>"}).join("")+"</table>"}
   function full(t,v){return "<table class='rep repfull'><tr><th colspan='2'>"+t+"</th></tr><tr><td class='repwide'>"+esc(v)+"</td></tr></table>"}
   var G=boGroups(),find=function(k){return G.filter(function(g){return g.t.indexOf(k)>=0})};
   var ctx=find("Contexte")[0]||{rows:[]},dem=find("Démontage")[0],nb=find("Nouveau boiler")[0],thd=find("thermodynamique")[0],pl=find("Plomberie")[0];
@@ -3445,20 +3450,17 @@ function boReport(){ // v76 : mise en page 1 page — Motif en haut pleine large
   ctx.rows.forEach(function(r){if(r[2]&&!motif)motif=r;else ctxNorm.push(r)});
   var h="";
   if(motif)h+=full("Motif remplacement / contexte",motif[1]); // tout en haut, pleine largeur
-  if(ctxNorm.length)h+=tbl("rep-c1",ctx.t,ctxNorm);
-  if(dem)h+=tbl("rep-c2",dem.t,dem.rows);
-  if(nb)h+=tbl("rep-c1",nb.t,nb.rows);
-  if(thd)h+=tbl("rep-c2",thd.t,thd.rows);
+  if(ctxNorm.length||dem)h+="<div class='reprow'>"+(ctxNorm.length?tbl(ctx.t,ctxNorm):"")+(dem?tbl(dem.t,dem.rows):"")+"</div>";
+  if(nb||thd)h+="<div class='reprow'>"+(nb?tbl(nb.t,nb.rows):"")+(thd?tbl(thd.t,thd.rows):"")+"</div>";
   if(pl){
     var plN=pl.rows.filter(function(r){return !r[2]}),plW=pl.rows.filter(function(r){return r[2]});
-    if(plN.length>8){ // scinder en 2 tableaux pour tout faire rentrer sur une page
+    if(plN.length>8){ // scinder en 2 tableaux côte à côte pour tout faire rentrer sur une page
       var half=Math.ceil(plN.length/2);
-      h+=tbl("rep-c1",pl.t,plN.slice(0,half));
-      h+=tbl("rep-c2",pl.t+" (suite)",plN.slice(half));
-    }else if(plN.length)h+=tbl("rep-c1",pl.t,plN);
+      h+="<div class='reprow'>"+tbl(pl.t,plN.slice(0,half))+tbl(pl.t+" (suite)",plN.slice(half))+"</div>";
+    }else if(plN.length)h+=tbl(pl.t,plN);
     plW.forEach(function(r){h+="<table class='rep repfull'><tr><th colspan='2'>"+r[0]+" · "+pl.t+"</th></tr><tr><td class='repwide'>"+esc(r[1])+"</td></tr></table>"});
   }
-  $("bo-report").innerHTML="<div class='repwrap'>"+h+"</div>";
+  $("bo-report").innerHTML="<div class='repwrap2'>"+h+"</div>";
 }
 function sharePDF(pdf,fname,title,text){
   var bytes=new Uint8Array(pdf.length);
