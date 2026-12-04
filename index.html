@@ -631,7 +631,9 @@ del{opacity:.55}
             <div><button class="pl-mode" id="pl-lb-1" style="width:100%" onclick="plLineType(1)">┄<span> Trait pointillé</span></button></div>
           </div>
         </div>
-        <div id="pl-pipebar" class="noprint" style="display:none;margin-top:8px">
+      </div>
+    </div>
+    <div id="pl-pipebar" class="noprint" style="display:none;margin-top:8px">
           <div class="row3 noprint" style="grid-template-columns:repeat(3,1fr)">
             <div><button class="pl-mode" id="pl-net-ef" style="width:100%;color:#2f6f9f" onclick="plSetNet('ef')">🔵 EF</button></div>
             <div><button class="pl-mode" id="pl-net-ec" style="width:100%;color:#c0504d" onclick="plSetNet('ec')">🔴 EC</button></div>
@@ -645,8 +647,6 @@ del{opacity:.55}
           </div>
           <p class="hint" style="margin:6px 0 0">Tap = points du tronçon (aimanté sur les tuyaux existants → Té). Tronçon sélectionné : tap sur un point → le supprimer ; tap sur un segment → insérer un point. Ø &gt; 55 mm : double trait.</p>
         </div>
-      </div>
-    </div>
     <div id="pl-objbar" class="noprint" style="display:none;margin-top:10px">
     <div class="row3" style="grid-template-columns:repeat(4,1fr)">
       <div><button class="pl-mode" id="pl-cat-chaud" style="width:100%" onclick="plSetObjCat('chaud')">🔥 Chauffage</button></div>
@@ -809,7 +809,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v83 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v84 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
