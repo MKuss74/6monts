@@ -794,7 +794,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v81 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v82 · 04/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1532,15 +1532,14 @@ function plObjSVG(o,oi,gcol){ // dessin centré sur (0,0), en unites du plan (gc
     h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
     h+="<line x1='"+x0+"' y1='"+y0+"' x2='"+(x0+wu)+"' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='1'/>";
     h+="<line x1='"+(x0+wu)+"' y1='"+y0+"' x2='"+x0+"' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='1'/>";
-  }else if(o.t==="fuel"){ // citerne mazout (v81) : capsule horizontale + texte « citerne » au milieu
+  }else if(o.t==="fuel"){ // citerne mazout (v82) : capsule horizontale + texte « citerne » très petit au milieu
     h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='"+(hu/2)+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
-    var fs2=Math.min(wu,hu)*0.38;
+    var fs2=Math.min(wu,hu)*0.18;
     h+="<text x='0' y='"+(fs2*0.34)+"' text-anchor='middle' font-size='"+fs2+"' font-weight='600' fill='"+col+"' pointer-events='none'>citerne</text>";
-  }else{ // chaudière mazout (v81) : grand rectangle + cercle à l'arrière + petit carré brûleur devant (relié par un trait)
+  }else{ // chaudière mazout (v82) : grand rectangle + cercle à l'arrière + carré brûleur COLLÉ au bord avant (largeur = 1/2 chaudière)
     h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
     h+="<circle cx='0' cy='"+(y0+hu*0.22)+"' r='"+(wu*0.17)+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
-    h+="<line x1='0' y1='"+(y0+hu)+"' x2='0' y2='"+(y0+hu*1.08)+"' stroke='"+col+"' stroke-width='1'/>";
-    h+="<rect x='"+(-wu*0.125)+"' y='"+(y0+hu*1.08)+"' width='"+(wu*0.25)+"' height='"+(wu*0.25)+"' fill='"+col+"'/>";
+    h+="<rect x='"+(-wu*0.25)+"' y='"+(y0+hu)+"' width='"+(wu*0.5)+"' height='"+(wu*0.5)+"' fill='#fff' stroke='"+col+"' stroke-width='1.4'/>";
   }
   var mt=PL._om?PL._om.get(o):null; // numero si doublons du meme type
   if(mt&&mt.num){
