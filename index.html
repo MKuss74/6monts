@@ -352,23 +352,28 @@ del{opacity:.55}
   <div class="card">
     <h2>Méthode C - Consommation réelle de combustible</h2>
     <div class="row">
-      <div><label>Combustible</label><select id="f-type">
+      <div><label>Combustible principal</label><select id="f-type">
         <option value="gaz">Gaz naturel (m³)</option>
         <option value="mazout">Mazout (litres)</option>
         <option value="pellets">Pellets (kg)</option>
+        <option value="buches">Bûches (stères)</option>
         <option value="propane">Propane (litres)</option>
         <option value="elec">Électricité (kWh)</option>
       </select></div>
       <div><label>Consommation annuelle</label><input type="number" id="f-qte" value="2000" min="0" step="1"></div>
     </div>
     <div class="row">
-      <div><label>Type de chaudière</label><select id="f-chaud">
-        <option value="0.95">Gaz condensation</option>
-        <option value="0.80">Gaz HR classique</option>
-        <option value="0.92">Mazout condensation</option>
-        <option value="0.75">Mazout HR classique</option>
-        <option value="0.60">Vieille chaudière (avant 1990)</option>
-        <option value="0.85">Poêle/chaudière pellets</option>
+      <div><label>Appareil principal (rendement)</label><select id="f-chaud">
+        <option value="0.95">Gaz condensation (95 %)</option>
+        <option value="0.80">Gaz HR classique (80 %)</option>
+        <option value="0.92">Mazout condensation (92 %)</option>
+        <option value="0.75">Mazout HR classique (75 %)</option>
+        <option value="0.60">Vieille chaudière avant 1990 (60 %)</option>
+        <option value="0.85">Poêle pellets (85 %)</option>
+        <option value="0.92">Chaudière pellets condensation (92 %)</option>
+        <option value="0.15">Bûches · feu ouvert (15 %)</option>
+        <option value="0.60">Bûches · vieille cheminée / poêle ancien (60 %)</option>
+        <option value="0.78">Bûches · insert / poêle moderne / chaudière (78 %)</option>
         <option value="1.00">Électricité (rendement ≈ 100 %)</option>
       </select></div>
       <div><label>Part chauffage (+ eau chaude ?)</label><select id="f-ecs">
@@ -377,6 +382,32 @@ del{opacity:.55}
         <option value="0.75">≈ 75 % (grosse famille / ECS solaire)</option>
       </select></div>
     </div>
+    <div class="row" style="margin-top:8px;background:#fdf3d3;border:1px solid #f5b800;border-radius:10px;padding:8px">
+      <div><label style="display:flex;align-items:center;gap:6px;margin-top:0"><input type="checkbox" id="f-2on" style="width:auto"> 2e combustible (appoint, ex. poêle à bois)</label></div>
+      <div><label>Combustible appoint</label><select id="f2-type">
+        <option value="buches" selected>Bûches (stères)</option>
+        <option value="gaz">Gaz naturel (m³)</option>
+        <option value="mazout">Mazout (litres)</option>
+        <option value="pellets">Pellets (kg)</option>
+        <option value="propane">Propane (litres)</option>
+        <option value="elec">Électricité (kWh)</option>
+      </select></div>
+      <div><label>Consommation annuelle appoint</label><input type="number" id="f2-qte" value="0" min="0" step="0.5"></div>
+      <div><label>Appareil appoint (rendement)</label><select id="f2-chaud">
+        <option value="0.15">Bûches · feu ouvert (15 %)</option>
+        <option value="0.60">Bûches · vieille cheminée / poêle ancien (60 %)</option>
+        <option value="0.78" selected>Bûches · insert / poêle moderne / chaudière (78 %)</option>
+        <option value="0.85">Poêle pellets (85 %)</option>
+        <option value="0.92">Chaudière pellets condensation (92 %)</option>
+        <option value="0.95">Gaz condensation (95 %)</option>
+        <option value="0.80">Gaz HR classique (80 %)</option>
+        <option value="0.92">Mazout condensation (92 %)</option>
+        <option value="0.75">Mazout HR classique (75 %)</option>
+        <option value="0.60">Vieille chaudière avant 1990 (60 %)</option>
+        <option value="1.00">Électricité (100 %)</option>
+      </select></div>
+    </div>
+    <p class="hint" style="margin-top:6px">2e combustible : la case ☑ détermine s'il est pris en compte dans le calcul de puissance (décochez pour tester la puissance du chauffage principal seul, par ex. poêle à bois seul ou mazout seul). La part chauffage (ECS) s'applique aux deux combustibles. PCI bûches : 1 700 kWh/stère (bois dur séché, ~20 % d'humidité).</p>
     <div class="row">
       <div><label>T° intérieure réelle vs 21 °C</label><input type="number" id="f-tint" value="20" step="0.5"></div>
       <div><label>Hiver de l'année mesurée</label><select id="f-hiver">
@@ -402,7 +433,7 @@ del{opacity:.55}
       <div><div class="lab">Puissance design</div><div class="val" id="C-P">- kW</div></div>
     </div>
     <div class="hint" id="C-detail"></div>
-    <div class="note">Principe : Q_utile = conso × PCI × rendement × part chauffage, corrigé de l'hiver et de la T° intérieure. Ensuite H(W/K) = Q × 1000 / (24 × DJU), car Q(kWh/an) = H × ΔT_moy × heures ≈ H × DJU × 24 / 1000. P = H × ΔT_design.</div>
+    <div class="note">Principe : Q_utile = conso × PCI × rendement × part chauffage, corrigé de l'hiver et de la T° intérieure — pour le principal ET l'appoint (si la case ☑ est cochée). Ensuite H(W/K) = Q × 1000 / (24 × DJU), car Q(kWh/an) = H × ΔT_moy × heures ≈ H × DJU × 24 / 1000. P = H × ΔT_design.</div>
   </div>
 </section>
 
@@ -977,7 +1008,7 @@ del{opacity:.55}
 <script>
 "use strict";
 var $=function(id){return document.getElementById(id)};
-var PCI={gaz:9.8,mazout:10,pellets:4.7,propane:6.9,elec:1};
+var PCI={gaz:9.8,mazout:10,pellets:4.7,buches:1700,propane:6.9,elec:1}; // bûches : kWh/stère (bois dur séché ~20 % humidité)
 var COMPO={
  "Mur": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé ±8 cm",0.45],["Isolé 12-14 cm",0.30],["Isolé 16-20 cm",0.24]],
  "Toiture": [["Non isolée",2.5],["Isolée ±6 cm",0.55],["Isolée ±10 cm",0.35],["Isolée 16-20 cm",0.22],["Isolée 25 cm +",0.14]],
@@ -992,7 +1023,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v94 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v95 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1200,17 +1231,24 @@ function calcB(){
 }
 
 // --- Méthode C
-function calcC(){
+function calcC(){ // v95 : 2 combustibles (principal + appoint, case ☑ pour inclure l'appoint dans la puissance)
   var t=$("f-type").value,q=parseFloat($("f-qte").value)||0,r=parseFloat($("f-chaud").value),part=parseFloat($("f-ecs").value);
   var hiv=parseFloat($("f-hiver").value),tint=parseFloat($("f-tint").value)||20;
-  var Q=q*PCI[t]*r*part*hiv*(tint/21);
+  var Q1=q*PCI[t]*r*part*hiv*(tint/21);
+  var on2=!!($("f-2on")&&$("f-2on").checked);
+  var t2=$("f2-type")?$("f2-type").value:"mazout",q2=parseFloat($("f2-qte")?$("f2-qte").value:0)||0,r2=parseFloat($("f2-chaud")?$("f2-chaud").value:0.78)||0.78;
+  var Q2=on2?q2*PCI[t2]*r2*part*hiv*(tint/21):0;
+  var Q=Q1+Q2;
   var dj=parseFloat($("c-dj").value);
   var H=Q*1000/(24*dj);
   var mult=parseFloat($("f-exp")?$("f-exp").value:"1.5")||1.5;
   var Peq=H*dT(), P=Peq*mult;
   $("C-Q").textContent=fmt(Q,0);$("C-H").textContent=fmt(H,0);
   $("C-need").textContent=fmt(Q,0);$("C-P").textContent=fmt(P/1000,1)+" kW";
-  $("C-detail").textContent="PCI "+PCI[t]+" kWh/unité × rendement "+Math.round(r*100)+"% × part "+Math.round(part*100)+"% · DJU "+dj+" · P moyenne 24h/24 = "+fmt(Peq/1000,1)+" kW · ×"+mult+" (marge design du projet) → P design = "+fmt(P/1000,1)+" kW";
+  var det="1er : "+fmt(Q1,0)+" kWh/an (PCI "+PCI[t]+" × rendement "+Math.round(r*100)+"% × part "+Math.round(part*100)+"%)";
+  if(q2>0)det+=" · appoint : "+fmt(Q2,0)+" kWh/an"+(on2?" (INCLUS dans la puissance)":" (exclu — case décochée)");
+  det+=" · DJU "+dj+" · P moyenne 24h/24 = "+fmt(Peq/1000,1)+" kW · ×"+mult+" (marge design du projet) → P design = "+fmt(P/1000,1)+" kW";
+  $("C-detail").textContent=det;
   RES.C=P;RES.Q=Q;
 }
 
@@ -1269,7 +1307,7 @@ SUBTABS.forEach(function(t){
   $("subnav").appendChild(b);
 });
 function tileGo(lbl){document.querySelectorAll("nav button").forEach(function(x){if(x.textContent.indexOf(lbl)>=0)x.click()})}
-["g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-ventSel","c-pont","f-type","f-qte","f-chaud","f-ecs","f-tint","f-hiver","f-exp","p-nom","p-adr","p-date"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
+["g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-ventSel","c-pont","f-type","f-qte","f-chaud","f-ecs","f2-type","f2-qte","f2-chaud","f-2on","f-tint","f-hiver","f-exp","p-nom","p-adr","p-date"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
 $("k-profil").addEventListener("change",applyProfil);
 $("p-date").valueAsDate=new Date();
 $("app-ver").textContent=APP_VER;
