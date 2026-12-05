@@ -66,6 +66,7 @@ body.pc-boiler #s-home{display:none!important}}
 .reprow{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;margin-bottom:10px}
 @media print{.rep,.repfull{break-inside:avoid}.repfull tr,.repfull td{break-inside:avoid}}
 @media print{body.pc-boiler #s-boiler .card{display:none!important}body.pc-boiler #bo-report{display:block!important}body.pc-boiler #s-boiler{padding-top:0}header{position:static!important}}
+@media print{body.pc-bois #s-bois .card{display:none!important}body.pc-bois #wb-report{display:block!important}body.pc-bois #s-bois{padding-top:0}}
 .chk label{display:flex;align-items:center;gap:5px;font-weight:600;color:var(--accent)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(min-width:900px){.row{grid-template-columns:repeat(3,1fr)}.row>div:only-child{grid-column:1/-1}}
@@ -132,7 +133,7 @@ del{opacity:.55}
 #pl-print .pinfo{margin:2px 0 8px;font-size:.9rem}
 #pl-print .psvg{margin-top:10px}
 @media print{body.pc-plan section{display:none!important}body.pc-plan header{display:none!important}body.pc-plan #pl-print{display:block!important}}
-@media print{nav,header button,.noprint{display:none}section{display:block!important}header{background:#fff;color:#16324f;box-shadow:none;border-bottom:2px solid #f5b800}header .sub{opacity:.7}body.pc-boiler section:not(#s-boiler){display:none!important}body.pc-chauf #s-boiler{display:none!important}body.pc-plan section:not(#s-plans){display:none!important}}
+@media print{nav,header button,.noprint{display:none}section{display:block!important}header{background:#fff;color:#16324f;box-shadow:none;border-bottom:2px solid #f5b800}header .sub{opacity:.7}body.pc-boiler section:not(#s-boiler){display:none!important}body.pc-bois section:not(#s-bois){display:none!important}body.pc-chauf #s-boiler{display:none!important}body.pc-plan section:not(#s-plans){display:none!important}}
 </style>
 </head>
 <body>
@@ -170,9 +171,9 @@ del{opacity:.55}
         <div class="ico">🔥</div><h3>Besoin thermique</h3>
         <p>Déperditions par les parois, K actuel, croisement consommation → puissance de dimensionnement</p>
       </div>
-      <div class="tile" id="tile-boiler" onclick="tileGo('Boiler')">
-        <div class="ico">🚿</div><h3>Fiche Boiler</h3>
-        <p>Fiche de relevé complète pour un devis de boiler électrique ou thermodynamique</p>
+      <div class="tile" id="tile-fiches" onclick="goFiches()">
+        <div class="ico">📋</div><h3>Fiches Chantier</h3>
+        <p>Fiches de relevé : boiler ECS/EF, chaudière bois bûche…</p>
       </div>
       <div class="tile" id="tile-plans" onclick="tileGo('Plans')">
         <div class="ico">📐</div><h3>Plans</h3>
@@ -577,6 +578,181 @@ del{opacity:.55}
   </div>
 </section>
 
+<section id="s-fiches">
+  <div class="card">
+    <h2>📋 Fiches Chantier</h2>
+    <p class="hint">Choisissez la fiche de visite correspondant à l'appareil concerné. Chaque fiche se sauvegarde avec le projet (💾) ou indépendamment, s'imprime et s'envoie en PDF.</p>
+    <div class="tiles">
+      <div class="tile" onclick="tileGo('Boiler')">
+        <div class="ico">🚿</div><h3>Fiche Boiler</h3>
+        <p>Relevé complet pour un devis de boiler électrique ou thermodynamique</p>
+      </div>
+      <div class="tile" onclick="goBois()">
+        <div class="ico">🪵</div><h3>Fiche Chaudière bois (bûche)</h3>
+        <p>Relevé chaufferie bois : appareil, conduit de fumée, ventilation, circuit, stockage</p>
+      </div>
+    </div>
+    <p class="hint" style="margin-top:10px">D'autres fiches viendront s'ajouter ici (poêles, PAC, citerne…).</p>
+  </div>
+</section>
+
+<section id="s-bois">
+  <div class="print-only bois-printhead" style="display:none">
+    <span style="display:inline-block;background:#fff;border-radius:8px;padding:3px;line-height:0;vertical-align:-12px;margin-right:8px"><svg viewBox="0 0 512 512" style="width:34px;height:34px"><circle cx="392" cy="118" r="22" fill="#16324F"/><path d="M0 400 L55 348 L100 372 L158 300 L215 352 L272 312 L332 362 L392 326 L448 360 L512 338 L512 512 L0 512 Z" fill="#F7DB8E" opacity="0.7"/><path d="M0 470 L40 396 L76 420 L112 330 L146 362 L188 272 L230 344 L272 304 L314 356 L358 318 L404 386 L456 354 L512 408 L512 512 L0 512 Z" fill="#F5B800"/><path d="M188 272 L206 306 L192 310 L208 332 L180 306 L192 300 L178 296 Z" fill="#FFFFFF" opacity="0.95"/><path d="M112 330 L126 356 L114 359 L127 374 L104 354 L115 349 L105 346 Z" fill="#FFFFFF" opacity="0.9"/><text x="256" y="470" text-anchor="middle" font-family="Segoe UI,Helvetica Neue,Arial,sans-serif" font-size="470" font-weight="800" fill="#16324F" fill-opacity="0.85">6</text></svg></span>
+    <strong style="font-size:1.15rem">6Monts · Fiche chaudière bois (bûche)</strong>
+    <div id="wb-pr-info" style="font-size:.85rem;opacity:.75;margin-top:2px"></div>
+    <div style="height:3px;background:#f5b800;margin:8px 0 14px;border-radius:2px"></div>
+  </div>
+  <div id="wb-report" style="display:none"></div>
+  <div class="row noprint" style="margin-top:4px">
+    <div><button class="minor" style="width:100%" onclick="goFiches()">⬅️ Fiches Chantier</button></div>
+  </div>
+  <div class="card">
+    <h2>1 · Contexte</h2>
+    <div class="row">
+      <div><label>Date</label><input type="date" id="wb-date"></div>
+      <div><label>Concerne</label><select id="wb-concerne"><option value=""></option>
+        <option value="rempl_bois">Remplacement d'une chaudière bois</option>
+        <option value="rempl_autre">Remplacement d'un autre combustible → passage au bois</option>
+        <option value="neuf">Installation neuve</option>
+        <option value="visite">Visite / diagnostic (sans travaux)</option>
+      </select></div>
+    </div>
+    <div class="row">
+      <div style="grid-column:1/-1"><label>Motif / contexte :</label><textarea id="wb-motif" rows="2" style="min-height:0" placeholder="Vieille chaudière, dégagement inefficace, nouvelle réglementation, prix du bois, construction…"></textarea></div>
+    </div>
+    <div class="row">
+      <div><label>Nombre de personnes (ECS)</label><input type="number" id="wb-users" min="1" step="1"></div>
+      <div><label>Surface chauffée (m²)</label><input type="number" id="wb-surface" min="0" step="1"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>2 · Installation existante</h2>
+    <div class="row">
+      <div><label>Appareil existant (marque / modèle)</label><input type="text" id="wb-modele" placeholder="ex. Orléans 40 kW…"></div>
+      <div><label>Puissance actuelle (kW)</label><input type="number" id="wb-pn-old" min="0" step="0.5"></div>
+    </div>
+    <div class="row">
+      <div><label>Année de pose</label><input type="number" id="wb-annee" min="1950" max="2100" step="1"></div>
+      <div><label>Consommation combustible (chaudière + appoint)</label><input type="text" id="wb-conso" placeholder="ex. 12 stères/an + 800 L mazout"></div>
+    </div>
+    <div class="row">
+      <div><label>Thermostat d'ambiance</label><select id="wb-thermo"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
+      <div><label>Lieu du thermostat</label><input type="text" id="wb-thermo-lieu" placeholder="séjour, couloir…"></div>
+    </div>
+    <div class="row">
+      <div><label>Thermostat filaire ?</label><select id="wb-thermo-fil"><option value=""></option><option value="oui">Oui</option><option value="non">Non (radio)</option></select></div>
+      <div><label>Distance / cheminement câblage si non filaire</label><input type="text" id="wb-thermo-cable" placeholder="ex. 8 m, passage par cave"></div>
+    </div>
+    <div class="row">
+      <div><label>Production ECS</label><select id="wb-ecs"><option value=""></option><option value="chaufferie">Dans la chaufferie (ballon/serpentin)</option><option value="separe">Séparée</option><option value="autre">Autre</option></select></div>
+      <div><label>Détails ECS (si séparée)</label><input type="text" id="wb-ecs-det" placeholder="ex. boiler électrique 200 L au 1er"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>3 · Chaufferie &amp; ventilation</h2>
+    <div class="row">
+      <div><label>Étage de la chaufferie</label><select id="wb-etage"><option value=""></option><option value="cave">Cave</option><option value="bdc">Buanderie / local technique</option><option value="rdc">Garage / RdC</option><option value="etage">Étage</option><option value="combles">Combles</option></select></div>
+      <div><label>HsP chaufferie (m)</label><input type="number" id="wb-hsp" min="0" max="10" step="0.05"></div>
+    </div>
+    <div class="row">
+      <div><label>Hauteur cheminée (m)</label><input type="number" id="wb-hchem" min="0" max="30" step="0.1"></div>
+      <div><label>Décharge dans la chaufferie ?</label><select id="wb-dech"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Lieu de décharge le plus proche (si non)</label><input type="text" id="wb-dech-lieu" placeholder="ex. égout devant façade, puisard…"></div>
+      <div><label>Largeur des portes mesurées ?</label><select id="wb-portes"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Détails des passages / accès</label><input type="text" id="wb-portes-det" placeholder="ex. porte cave 75 cm, escalier tournant"></div>
+      <div><label>Accès extérieur (remarques)</label><input type="text" id="wb-acces" placeholder="ex. ruelle pavée, tout-à-côté…"></div>
+    </div>
+    <div class="row">
+      <div><label>Ventilation basse VB présente</label><select id="wb-vb"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
+      <div><label>Ventilation haute VH présente</label><select id="wb-vh"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
+    </div>
+    <div class="kpi">
+      <div><div class="lab">Air comburant mini (VB ou VH, bois : 30 cm²/kW)</div><div class="val" id="wb-ventcalc">-</div></div>
+      <div><div class="lab">Ø conduit équivalent mini</div><div class="val" id="wb-ventdia">-</div></div>
+    </div>
+    <p class="hint">Règle chaufferie bois (P &lt; 70 kW) : 30 cm²/kW de section d'amenée d'air (grille basse VB) + évacuation haute VH de section équivalente minimum. Le calcul se base sur la puissance de la chaudière envisagée (ci-dessous) ou, à défaut, de l'installation actuelle.</p>
+    <div class="row" style="margin-top:8px;background:#fdf3d3;border:1px solid #f5b800;border-radius:10px;padding:8px">
+      <div><label>Citerne mazout à évacuer ?</label><select id="wb-cit"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
+      <div><label>Contenance</label><select id="wb-cit-cap"><option value=""></option><option value="lt3000">&lt; 3000 L</option><option value="gt3000">&gt; 3000 L</option><option value="autre">Autre</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Volume citerne (L, si &gt; 3000)</label><input type="number" id="wb-cit-vol" min="0" step="100"></div>
+      <div><label>Type citerne</label><select id="wb-cit-type"><option value=""></option><option value="acier">Acier</option><option value="pe">PE</option><option value="autre">Autre</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Lieu citerne</label><select id="wb-cit-lieu"><option value=""></option><option value="cave">Cave</option><option value="garage">Garage / RdC</option><option value="enterree">Enterrée</option><option value="autre">Autre</option></select></div>
+      <div><label>Notes citerne / neutralisation</label><input type="text" id="wb-cit-notes" placeholder="ex. dégazage + évacuation par societé agréee"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>4 · Conduit de fumée</h2>
+    <div class="row">
+      <div><label>Type de conduit</label><select id="wb-conduit"><option value=""></option><option value="mazonnee">Cheminée maçonnée (boisseaux)</option><option value="tubage">Tubage inox (rigide/flexible)</option><option value="metal">Conduit métal double paroi</option><option value="autre">Autre</option></select></div>
+      <div><label>Diamètre intérieur (mm)</label><input type="number" id="wb-conduit-d" min="0" step="10" placeholder="ex. 200"></div>
+    </div>
+    <div class="row">
+      <div><label>État apparent</label><select id="wb-conduit-etat"><option value=""></option><option value="bon">Bon</option><option value="moyen">Moyen</option><option value="mauvais">Mauvais (fissures, joints)</option><option value="inconnu">Inconnu</option></select></div>
+      <div><label>Dernier ramonage</label><input type="text" id="wb-ramonage" placeholder="ex. il y a 2 ans / inconnu"></div>
+    </div>
+    <div class="row">
+      <div><label>Dévoiement (coudes)</label><input type="text" id="wb-devoiement" placeholder="ex. 2 coudes 30° (mauvais pour le tirage bois)"></div>
+      <div><label>Dépassement de toit / tirage</label><input type="text" id="wb-tirage" placeholder="ex. 1 m au-dessus du faîtage, bon tirage"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>5 · Circuit &amp; sécurité</h2>
+    <div class="row">
+      <div><label>Ballon tampon / hydro-accumulation</label><select id="wb-tampon"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
+      <div><label>Volume du ballon tampon (L)</label><input type="number" id="wb-tampon-vol" min="0" step="10" placeholder="ex. 1000"></div>
+    </div>
+    <div class="row">
+      <div><label>Circulateur / régulation</label><input type="text" id="wb-circ" placeholder="ex. circulateur classe A, régulation climatique"></div>
+      <div><label>Vase d'expansion</label><input type="text" id="wb-vase" placeholder="ex. 35 L préssion 1.5 bar"></div>
+    </div>
+    <div class="row">
+      <div><label>Sécurités présentes</label><input type="text" id="wb-secu" placeholder="ex. STB, vanne de décharge, sonde de fumée, anti-retour"></div>
+      <div><label>Radiateurs / émetteurs</label><input type="text" id="wb-emet" placeholder="ex. 12 radiateurs fonte, plancher au RdC"></div>
+    </div>
+    <div class="row">
+      <div style="grid-column:1/-1"><label>Remarques circuit :</label><textarea id="wb-rem-circ" rows="2" style="min-height:0"></textarea></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>6 · Projet chaudière bois &amp; stockage</h2>
+    <div class="row">
+      <div><label>Puissance envisagée (kW)</label><input type="number" id="wb-pn" min="0" step="0.5" placeholder="alimente le calcul de ventilation"></div>
+      <div><label>Marque / modèle envisagé</label><input type="text" id="wb-new-modele" placeholder="ex. insert de charge, chaudière à bûches 40 kW…"></div>
+    </div>
+    <div class="row">
+      <div><label>Ballon tampon prévu (L)</label><input type="number" id="wb-new-tampon" min="0" step="10" placeholder="règle courante : 25-50 L/kW"></div>
+      <div><label>Local de stockage des bûches</label><select id="wb-bois-stock"><option value=""></option><option value="chaufferie">Dans la chaufferie</option><option value="local">Local attenant</option><option value="abri">Abri extérieur</option><option value="autre">Autre</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Bois : essence / longueur des bûches</label><input type="text" id="wb-bois-type" placeholder="ex. hêtre, 50 cm, séché 2 ans"></div>
+      <div><label>Distance / accès du stockage → chaufferie</label><input type="text" id="wb-bois-acces" placeholder="ex. 5 m à plat, porte 80 cm"></div>
+    </div>
+    <div class="row">
+      <div style="grid-column:1/-1"><label>Remarques générales :</label><textarea id="wb-rem" rows="2" style="min-height:0"></textarea></div>
+    </div>
+    <button class="primary noprint" style="margin-top:8px" onclick="printRap('bois')">🖨️ Imprimer la fiche</button>
+    <button class="minor noprint" style="margin-top:8px;margin-left:8px" onclick="emailFicheBois()">📧 PDF / Email</button>
+    <div class="row noprint" style="margin-top:12px">
+      <div><button class="minor" style="width:100%" onclick="prjSave()">💾 Sauver le projet</button></div>
+      <div><button class="minor" style="width:100%" onclick="loadBoisList()">📂 Charger une fiche</button></div>
+    </div>
+    <div class="row noprint" style="margin-top:8px">
+      <div><button class="minor" style="width:100%" onclick="exportData('wb-list','6monts-fiches-bois.json')">⬆️ Exporter tout (JSON)</button></div>
+      <div><button class="minor" style="width:100%" onclick="$('imp-wb').click()">⬇️ Importer (JSON)</button><input type="file" id="imp-wb" accept=".json,application/json" style="display:none" onchange="importData('wb-list',this,loadBoisList)"></div>
+    </div>
+    <div id="wb-list"></div>
+  </div>
+</section>
+
 <section id="s-plans">
   <div class="card">
     <h2>📐 Plan de pièce</h2>
@@ -816,7 +992,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v93 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v94 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1161,20 +1337,22 @@ if($("prj-adr"))$("prj-adr").value=PRJ.adr;
 function prjAll(){try{return JSON.parse(localStorage.getItem("prj-list")||"{}")}catch(e){return{}}}
 function prjSet(){localStorage.setItem("prj-list",JSON.stringify(prjAll()))}
 function prjBanner(){var el=$("prj-banner");if(!el)return;el.style.display=PRJ.name?"inline-block":"none";el.textContent="📁 "+PRJ.name;el.title=PRJ.name||""}
-function prjDataCollect(){return{chauf:currentProjData(),boiler:boData(),plan:plData(),clim:climData(),adr:PRJ.adr,_app:APP_VER}}
+function prjDataCollect(){return{chauf:currentProjData(),boiler:boData(),bois:wbData(),plan:plData(),clim:climData(),adr:PRJ.adr,_app:APP_VER}}
 function prjMods(d){ // détection automatique des modules utilisés
-  var m={chauf:false,boiler:false,plan:false,clim:false};if(!d)return m;
+  var m={chauf:false,boiler:false,bois:false,plan:false,clim:false};if(!d)return m;
   var c=d.chauf||{};
   m.chauf=!!((c._rows&&c._rows.length)||["p-nom","p-adr","g-L","g-W","g-h","g-n","c-dj","f-qte"].some(function(k){var v=String(c[k]==null?"":c[k]).trim();if(!v)return false;var d=String((typeof DEFV!=="undefined"&&DEFV[k])||"").trim();return !d||v!==d})); // pas de faux positif : les champs g-*/f-qte ont des valeurs par défaut
   var b=d.boiler||{};
   m.boiler=!!["bo-users","bo-concerne","bo-date","bo-type","bo-motif","bo-rem-pl","bo-rem-thd","bo-air"].some(function(k){return b[k]&&String(b[k]).trim()!==""});
+  var w=d.bois||{};
+  m.bois=!!["wb-date","wb-concerne","wb-motif","wb-modele","wb-pn-old","wb-conso","wb-ecs","wb-etage","wb-hchem","wb-pn","wb-rem","wb-cit"].some(function(k){return w[k]&&String(w[k]).trim()!==""});
   var p=d.plan||{};
   m.plan=!!(p&&((p.rooms&&p.rooms.some(function(r){return r.pts&&r.pts.length>1}))||(p.objs&&p.objs.length)||(p.lines&&p.lines.length)||p.scale>0));
   m.clim=!!((d.clim&&d.clim.rows&&d.clim.rows.length));
   return m;
 }
 function prjHiTiles(m){ // contour jaune des tuiles des modules utilisés
-  [["chauf","tile-chauf"],["boiler","tile-boiler"],["plan","tile-plans"],["clim","tile-clim"]].forEach(function(t){
+  [["chauf","tile-chauf"],["boiler","tile-fiches"],["bois","tile-fiches"],["plan","tile-plans"],["clim","tile-clim"]].forEach(function(t){
     var el=$(t[1]);if(el)el.classList.toggle("used",!!(m&&m[t[0]]))});
 }
 function prjStart(){ // nommer / renommer le projet courant
@@ -1191,7 +1369,7 @@ function prjSave(){ // sauvegarde TOUS les modules dans le projet courant
     var all=prjAll();all[PRJ.name]={name:PRJ.name,updated:Date.now(),data:prjDataCollect()};
     localStorage.setItem("prj-list",JSON.stringify(all));
     prjBanner();prjListRefresh();
-    var m=prjMods(all[PRJ.name].data),u=[];if(m.chauf)u.push("besoin thermique");if(m.boiler)u.push("boiler");if(m.plan)u.push("plans");
+    var m=prjMods(all[PRJ.name].data),u=[];if(m.chauf)u.push("besoin thermique");if(m.boiler)u.push("boiler");if(m.bois)u.push("chaudière bois");if(m.plan)u.push("plans");
     alert("Projet « "+PRJ.name+" » sauvegardé ✓ ("+(u.length?u.join(" + "):"aucun module rempli")+")");
   }catch(e){alert("Sauvegarde impossible : "+e.message)}
 }
@@ -1202,6 +1380,7 @@ function prjLoad(name){
   PRJ.adr=(dt.adr!=null)?String(dt.adr):"";localStorage.setItem("prj-adr",PRJ.adr);if($("prj-adr"))$("prj-adr").value=PRJ.adr;
   if(dt.chauf)applyProjData(dt.chauf);
   if(dt.boiler)applyBoilerData(dt.boiler);
+  if(dt.bois)applyBoisData(dt.bois);
   if(dt.plan)applyPlanData(dt.plan);
   if(dt.clim)climApplyData(dt.clim);
   d.updated=Date.now();all[name]=d;localStorage.setItem("prj-list",JSON.stringify(all)); // dernier utilisé en premier
@@ -1304,16 +1483,16 @@ function prjReset(){ // v71 : bouton « Nouveau projet » : backup auto PUIS eff
 
 // --- Module Boiler ECS (indépendant) ---
 function isoDate(v){var d=v?new Date(v+"T12:00:00"):new Date();var p=function(n){return ("0"+n).slice(-2)};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
-function printFileName(m){ // tâche M : NOM DU PROJET-6Monts-MODULE-AAAA-MM-JJ (v74 : aussi module Plans)
-  var mod=(m==="boiler")?"Fiche boiler":(m==="chauf"?"Rapport besoin thermique":(m==="plan"?"Plan":"Module"));
-  var dv=(m==="boiler")?($("bo-date")&&$("bo-date").value):((m==="chauf")?($("p-date")&&$("p-date").value):"");
+function printFileName(m){ // tâche M : NOM DU PROJET-6Monts-MODULE-AAAA-MM-JJ (v74 : aussi module Plans, v94 : fiche bois)
+  var mod=(m==="boiler")?"Fiche boiler":(m==="bois")?"Fiche chaudière bois":(m==="chauf"?"Rapport besoin thermique":(m==="plan"?"Plan":"Module"));
+  var dv=(m==="boiler")?($("bo-date")&&$("bo-date").value):((m==="bois")?($("wb-date")&&$("wb-date").value):((m==="chauf")?($("p-date")&&$("p-date").value):""));
   var nom=(PRJ&&PRJ.name?String(PRJ.name):"Projet").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()||"Projet";
   return nom+"-6Monts-"+mod+"-"+isoDate(dv);
 }
-function printRap(m){if(m==="boiler")boReport();if(m==="chauf")thReport();document.body.classList.add(m==="boiler"?"pc-boiler":"pc-chauf");
+function printRap(m){if(m==="boiler")boReport();if(m==="chauf")thReport();if(m==="bois")boisReport();document.body.classList.add(m==="boiler"?"pc-boiler":(m==="bois"?"pc-bois":"pc-chauf"));
   var t=document.title;try{document.title=printFileName(m)}catch(e){}
   window.print();
-  setTimeout(function(){document.body.classList.remove("pc-boiler","pc-chauf");try{document.title=t}catch(e){}},800)}
+  setTimeout(function(){document.body.classList.remove("pc-boiler","pc-chauf","pc-bois");try{document.title=t}catch(e){}},800)}
 function boCalc(){
   var n=parseInt($("bo-users").value)||0;
   $("bo-volhint").textContent=n?("élec ≈ "+Math.min(300,Math.max(100,Math.ceil(n/2)*100))+" L · thermodyn. ≈ "+(n<=3?150:(n<=5?200:250))+" L"):"-";
@@ -1375,6 +1554,112 @@ function delBoiler(n){
   if(!confirm("Supprimer la fiche "+n+" ?"))return;
   var all=JSON.parse(localStorage.getItem("bo-list")||"{}");delete all[n];localStorage.setItem("bo-list",JSON.stringify(all));loadBoList();
 }
+// --- Module Fiches Chantier + Chaudière bois (bûche) (v94) ---
+function goFiches(){ // page Fiches Chantier (tuile de l'accueil)
+  document.querySelectorAll("nav button").forEach(function(x){x.classList.remove("active")});
+  document.querySelectorAll("section").forEach(function(s){s.classList.remove("active")});
+  var s=$("s-fiches");if(s)s.classList.add("active");
+  window.scrollTo(0,0);
+}
+function goBois(){ // ouvrir la fiche chaudière bois
+  document.querySelectorAll("nav button").forEach(function(x){x.classList.remove("active")});
+  document.querySelectorAll("section").forEach(function(s){s.classList.remove("active")});
+  var s=$("s-bois");if(s)s.classList.add("active");
+  window.scrollTo(0,0);
+}
+function wbCalc(){ // calculs et affichages conditionnels de la fiche bois
+  $("wb-thermo-lieu").parentNode.style.display=$("wb-thermo").value==="oui"?"block":"none";
+  $("wb-thermo-fil").parentNode.style.display=$("wb-thermo").value==="oui"?"block":"none";
+  $("wb-thermo-cable").parentNode.style.display=($("wb-thermo").value==="oui"&&$("wb-thermo-fil").value==="non")?"block":"none";
+  $("wb-ecs-det").parentNode.style.display=$("wb-ecs").value==="separe"?"block":"none";
+  $("wb-dech-lieu").parentNode.style.display=$("wb-dech").value==="non"?"block":"none";
+  $("wb-cit-vol").parentNode.style.display=$("wb-cit").value==="oui"?"block":"none";
+  $("wb-cit-type").parentNode.style.display=$("wb-cit").value==="oui"?"block":"none";
+  $("wb-cit-lieu").parentNode.style.display=$("wb-cit").value==="oui"?"block":"none";
+  $("wb-cit-notes").parentNode.style.display=$("wb-cit").value==="oui"?"block":"none";
+  // ventilation bois : 30 cm²/kW sur la puissance envisagée (à défaut : actuelle)
+  var pn=parseFloat($("wb-pn").value)||parseFloat($("wb-pn-old").value)||0;
+  if(pn>0){
+    var A=30*pn; // cm² (règle bois)
+    var dia=Math.sqrt(400*A/Math.PI); // mm (A mm² = A cm² × 100)
+    $("wb-ventcalc").textContent=Math.round(A)+" cm² ("+(Math.round(A)/100).toFixed(2).replace(".",",")+" m²) pour "+pn+" kW";
+    $("wb-ventdia").textContent="Ø "+Math.ceil(dia/10)*10+" mm ou carré "+Math.round(Math.sqrt(A)*10)+" × "+Math.round(Math.sqrt(A)*10)+" mm";
+  }else{$("wb-ventcalc").textContent="-";$("wb-ventdia").textContent="-"}
+  $("wb-pr-info").textContent="Projet : "+(PRJ.name||"-")+"   |   Adresse : "+((PRJ.adr||"").replace(/\n/g," · ")||"-")+"   |   Date : "+($("wb-date").value||"-");
+}
+function wbData(){var d={};document.querySelectorAll("#s-bois input,#s-bois select,#s-bois textarea").forEach(function(el){if(!el.id)return;d[el.id]=el.type==="checkbox"?el.checked:el.value});return d}
+function saveBois(){
+  var name=((PRJ.name||"fiche")+" · "+($("wb-date").value||"")).trim();
+  try{var all=JSON.parse(localStorage.getItem("wb-list")||"{}");all[name]=wbData();localStorage.setItem("wb-list",JSON.stringify(all));loadBoisList()}catch(e){alert("Sauvegarde impossible : "+e.message)}
+}
+function loadBoisList(){
+  var all={};try{all=JSON.parse(localStorage.getItem("wb-list")||"{}")}catch(e){all={}}
+  var host=$("wb-list");host.innerHTML="";
+  var names=Object.keys(all);
+  if(!names.length){host.innerHTML="<p class='hint'>Aucune fiche chaudière bois sauvegardée. Remplissez la fiche puis 💾 Sauver le projet, ou utilisez ⬆️ Exporter.</p>";return}
+  var h3=document.createElement("h3");h3.textContent="Fiches chaudière bois sauvées";host.appendChild(h3);
+  names.forEach(function(n){
+    var div=document.createElement("div");div.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0";
+    var span=document.createElement("span");span.style.cssText="flex:1;font-size:.82rem";span.textContent=n;
+    var b1=document.createElement("button");b1.className="minor";b1.style.margin="0";b1.textContent="Ouvrir";
+    b1.addEventListener("click",function(){loadBois(n)});
+    var b2=document.createElement("button");b2.className="minor";b2.style.margin="0";b2.textContent="X";
+    b2.addEventListener("click",function(){delBois(n)});
+    div.appendChild(span);div.appendChild(b1);div.appendChild(b2);host.appendChild(div);
+  });
+}
+function loadBois(n){
+  var all=JSON.parse(localStorage.getItem("wb-list")||"{}"),d=all[n];if(!d)return;
+  applyBoisData(d);
+}
+function applyBoisData(d){
+  Object.keys(d).forEach(function(k){var el=$(k);if(!el)return;if(el.type==="checkbox")el.checked=d[k];else el.value=d[k]});
+  wbCalc();
+}
+function delBois(n){
+  if(!confirm("Supprimer la fiche "+n+" ?"))return;
+  var all=JSON.parse(localStorage.getItem("wb-list")||"{}");delete all[n];localStorage.setItem("wb-list",JSON.stringify(all));loadBoisList();
+}
+function wbGroups(){ // sections de la fiche bois pour impression et PDF
+  var G=[];
+  function val(id){
+    var el=$(id);if(!el)return "";
+    if(el.type==="checkbox")return el.checked?"✓":"";
+    return el.tagName==="SELECT"?el.options[el.selectedIndex].text:el.value;
+  }
+  function sec(t,rows){
+    var r=rows.filter(function(q){return q[1]});
+    if(r.length)G.push({t:t,rows:r});
+  }
+  sec("1 · Contexte",[["Motif / contexte",val("wb-motif"),1],["Projet",PRJ.name||""],["Adresse",(PRJ.adr||"").replace(/\n/g," · ")],["Date",val("wb-date")],["Concerne",val("wb-concerne")],["Nb personnes (ECS)",val("wb-users")],["Surface chauffée (m²)",val("wb-surface")]]);
+  sec("2 · Installation existante",[["Appareil existant",val("wb-modele")],["Puissance actuelle (kW)",val("wb-pn-old")],["Année",val("wb-annee")],["Consommation (chaudière + appoint)",val("wb-conso"),1],["Thermostat",val("wb-thermo")+(val("wb-thermo-lieu")?" (lieu : "+val("wb-thermo-lieu")+")":"")+(val("wb-thermo-fil")?" · "+val("wb-thermo-fil"):"")],["Câblage thermostat",val("wb-thermo-cable")],["Production ECS",val("wb-ecs")+(val("wb-ecs-det")?" : "+val("wb-ecs-det"):"")],["Nb personnes ECS",val("wb-users")]]);
+  sec("3 · Chaufferie & ventilation",[["Étage",val("wb-etage")],["HsP (m)",val("wb-hsp")],["Hauteur cheminée (m)",val("wb-hchem")],["Décharge dans la chaufferie",val("wb-dech")],["Lieu de décharge",val("wb-dech-lieu")],["Largeur portes mesurées",val("wb-portes")+(val("wb-portes-det")?" : "+val("wb-portes-det"):"")],["Accès extérieur",val("wb-acces")],["VB basse",val("wb-vb")],["VH haute",val("wb-vh")],["Air comburant mini",($("wb-ventcalc")||{}).textContent||""],["Ø équivalent mini",($("wb-ventdia")||{}).textContent||""],["Citerne à évacuer",val("wb-cit")],["Contenance",val("wb-cit-cap")],["Volume (L)",val("wb-cit-vol")],["Type",val("wb-cit-type")],["Lieu",val("wb-cit-lieu")],["Notes citerne",val("wb-cit-notes")]]);
+  sec("4 · Conduit de fumée",[["Type",val("wb-conduit")],["Ø intérieur (mm)",val("wb-conduit-d")],["État",val("wb-conduit-etat")],["Dernier ramonage",val("wb-ramonage")],["Dévoiement",val("wb-devoiement")],["Dépassement / tirage",val("wb-tirage")]]);
+  sec("5 · Circuit & sécurité",[["Ballon tampon",val("wb-tampon")],["Volume tampon (L)",val("wb-tampon-vol")],["Circulateur / régulation",val("wb-circ")],["Vase d'expansion",val("wb-vase")],["Sécurités",val("wb-secu")],["Émetteurs",val("wb-emet")],["Remarques",val("wb-rem-circ"),1]]);
+  sec("6 · Projet & stockage",[["Puissance envisagée (kW)",val("wb-pn")],["Marque / modèle envisagé",val("wb-new-modele")],["Ballon tampon prévu (L)",val("wb-new-tampon")],["Stockage bûches",val("wb-bois-stock")],["Bois / bûches",val("wb-bois-type")],["Accès stockage",val("wb-bois-acces")],["Remarques",val("wb-rem"),1]]);
+  return G;
+}
+function boisReport(){ // flux d'impression (même mise en page que la fiche boiler)
+  var esc=function(v){return plEsc(String(v)).replace(/\n/g,"<br>")};
+  var G=wbGroups();
+  var h="<div class='print-only' style='display:none'>"+LOGO_INLINE+"<strong style='font-size:1.15rem'>6Monts · Fiche chaudière bois (bûche)</strong>"+
+    "<div style='font-size:.85rem;opacity:.75;margin-top:2px'>Projet : "+(PRJ.name||"-")+"   |   Adresse : "+((PRJ.adr||"").replace(/\n/g," · ")||"-")+"   |   Date : "+($("wb-date").value||"-")+"</div>"+
+    "<div style='height:3px;background:#f5b800;margin:8px 0 14px;border-radius:2px'></div></div><div class='repwrap2'>";
+  G.forEach(function(g){
+    h+="<table class='rep repfull'><tr><th colspan='2'>"+g.t+"</th></tr>";
+    g.rows.forEach(function(r){h+="<tr><td class='repwide'>"+esc(r[0])+"</td><td>"+esc(r[1])+"</td></tr>"});
+    h+="</table>";
+  });
+  $("wb-report").innerHTML=h+"</div>";
+}
+function emailFicheBois(){
+  var meta={title:"6Monts · Fiche chaudière bois",sub:"Projet : "+(PRJ.name||"-")+"   |   Adresse : "+((PRJ.adr||"").replace(/\n/g," · ")||"-")+"   |   Date : "+($("wb-date").value||"-")};
+  var pdf=buildTablesPDF(wbGroups(),meta);
+  var fname=printFileName("bois")+".pdf";
+  sharePDF(pdf,fname,"Fiche chaudière bois","Fiche de relevé chaudière bois 6Monts");
+}
+["wb-pn","wb-pn-old","wb-thermo","wb-thermo-fil","wb-ecs","wb-dech","wb-cit","wb-date"].forEach(function(id){var el=$(id);if(el){el.addEventListener("input",wbCalc);el.addEventListener("change",wbCalc)}});
+loadBoisList();
 // --- Module Plans (dessin de pièce à l'échelle) ---
 var PL={rooms:[],active:0,scale:0,mode:"draw",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeD:20,pipeH:0.5,net:"ef",pipeOnly:false,penP:null,hoverP:null,curPipe:-1};
 var plPtrs={};
@@ -3883,7 +4168,7 @@ function emailRapTh(){
 }
 function mergeImported(imported){
   var n=0;
-  ["vc-list","bo-list","pl-list","prj-list"].forEach(function(k){
+  ["vc-list","bo-list","wb-list","pl-list","prj-list"].forEach(function(k){
     var imp=imported[k];if(!imp)return;
     var all=JSON.parse(localStorage.getItem(k)||"{}");
     Object.keys(imp).forEach(function(p){all[p]=imp[p];n++});
@@ -3906,11 +4191,11 @@ function gTokRequest(ok,err){
   tc.requestAccessToken({prompt:""});
 }
 function allCounts(all){ // nombre d'éléments par module dans un jeu de données (sauvegarde/restauration)
-  return ["vc-list","bo-list","pl-list","prj-list"].map(function(k){return Object.keys((all&&all[k])||{}).length});
+  return ["vc-list","bo-list","wb-list","pl-list","prj-list"].map(function(k){return Object.keys((all&&all[k])||{}).length});
 }
 function allData(){
   var all={_app:APP_VER};
-  ["vc-list","bo-list","pl-list","prj-list"].forEach(function(k){all[k]=JSON.parse(localStorage.getItem(k)||"{}")});
+  ["vc-list","bo-list","wb-list","pl-list","prj-list"].forEach(function(k){all[k]=JSON.parse(localStorage.getItem(k)||"{}")});
   return all;
 }
 function gDriveSave(){
@@ -3928,7 +4213,7 @@ function gDriveSave(){
       var url=id?"https://www.googleapis.com/upload/drive/v3/files/"+id+"?uploadType=multipart":"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
       fetch(url,{method:id?"PATCH":"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"multipart/related; boundary="+b},body:parts})
       .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})
-      .then(function(){var c=allCounts(all);alert("Sauvegardé sur Drive ✓ · "+c[3]+" projet(s), "+c[0]+" projet(s) chauffage, "+c[1]+" fiche(s) boiler, "+c[2]+" plan(s) · "+all._app+(c[0]+c[1]+c[2]+c[3]===0?"\n⚠️ ATTENTION : 0 élément sauvegardé !":""))})
+      .then(function(){var c=allCounts(all);alert("Sauvegardé sur Drive ✓ · "+c[3]+" projet(s), "+c[0]+" projet(s) chauffage, "+c[1]+" fiche(s) boiler, "+c[4]+" fiche(s) bois, "+c[2]+" plan(s) · "+all._app+(c[0]+c[1]+c[2]+c[3]+c[4]===0?"\n⚠️ ATTENTION : 0 élément sauvegardé !":""))})
       .catch(function(e){alert("Échec sauvegarde Drive : "+e.message)});
     })
     .catch(function(e){alert("Échec accès Drive : "+e.message)});
@@ -3948,8 +4233,8 @@ function gDriveRestore(){
         var imported=JSON.parse(txt);
         var c=allCounts(imported);
         var n=mergeImported(imported);
-        loadList();loadBoList();loadPlList();prjListRefresh();
-        alert("Restauré depuis Drive ✓ : "+n+" élément(s) fusionné(s)\nSauvegarde du "+when+" ("+(imported._app||"?")+") · contient "+c[3]+" projet(s), "+c[0]+" projet(s) chauffage, "+c[1]+" fiche(s) boiler, "+c[2]+" plan(s)");
+        loadList();loadBoList();loadBoisList();loadPlList();prjListRefresh();
+        alert("Restauré depuis Drive ✓ : "+n+" élément(s) fusionné(s)\nSauvegarde du "+when+" ("+(imported._app||"?")+") · contient "+c[3]+" projet(s), "+c[0]+" projet(s) chauffage, "+c[1]+" fiche(s) boiler, "+c[4]+" fiche(s) bois, "+c[2]+" plan(s)");
       });
     })
     .catch(function(e){alert("Échec restauration Drive : "+e.message)});
@@ -3967,8 +4252,8 @@ function importAll(inp){
   r.onload=function(){
     try{
       var n=mergeImported(JSON.parse(r.result));
-      loadList();loadBoList();loadPlList();prjListRefresh();
-      alert("Import complet : "+n+" élément(s) ajouté(s)/mis à jour ✓ (projets + chauffage + boiler + plans)");
+      loadList();loadBoList();loadBoisList();loadPlList();prjListRefresh();
+      alert("Import complet : "+n+" élément(s) ajouté(s)/mis à jour ✓ (projets + chauffage + fiches + plans)");
     }catch(e){alert("Fichier invalide : "+e.message)}
     inp.value="";
   };
