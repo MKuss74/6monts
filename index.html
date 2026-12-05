@@ -580,7 +580,7 @@ del{opacity:.55}
 <section id="s-plans">
   <div class="card">
     <h2>📐 Plan de pièce</h2>
-    <p class="hint">Plusieurs étages par plan : ➕ Étage, renommable (ex. RdC, Étage, Toiture) ; chaque étage a ses pièces (➕ Pièce, touchez un sommet existant pour y rattacher la nouvelle, aimanté). « Transparence » : dessinez en pointillé l'étage au-dessus ou en dessous par-dessus votre étage, le magnétisme s'y applique aussi. Pincez à 2 doigts pour zoomer, ou boutons ＋/－/⤢ ; bouton ✥ (à côté du zoom) : glissez pour déplacer le plan ; sur PC/Mac, un clic maintenu sur la molette fait la même chose. ✏️ Tracer : un sommet touché (cerclé doré) devient le départ. Une fois la pièce fermée, le tap suivant crée automatiquement la pièce suivante (plus besoin de ➕ Pièce) ; appuyez-vous sur un mur ou un sommet d'une pièce existante (aimanté n'importe où le long du mur) pour dessiner une pièce mitoyenne sans retracer le mur partagé. 📏 Cote : la 1re mesure met le plan à l'échelle ; cotations verrouillées sur badge doré, libres en gris fin ; 🔓 Libérer déverrouille. ✂️ Mur : supprime le mur touché. ➖ Trait : annotation libre (pas un mur) — 1er tap = départ, 2e = arrivée, enchaînable ; type du trait (plein ou pointillé) sous les boutons ; longueur modifiable via 👉 puis « Longueur réelle » (échelle requise) ; effaçable via ✂️. ↺ Annuler défait la dernière action.</p>
+    <p class="hint">Plusieurs étages par plan : ➕ Étage, renommable (ex. RdC, Étage, Toiture) ; chaque étage a ses pièces (➕ Pièce, touchez un sommet existant pour y rattacher la nouvelle, aimanté). « Transparence » : dessinez en pointillé l'étage au-dessus ou en dessous par-dessus votre étage, le magnétisme s'y applique aussi. Pincez à 2 doigts pour zoomer, ou boutons ＋/－/⤢ ; bouton ✥ (à côté du zoom) : glissez pour déplacer le plan ; sur PC/Mac, un clic maintenu sur la molette fait la même chose. ✏️ Tracer : un sommet touché (cerclé doré) devient le départ. Une fois la pièce fermée, le tap suivant crée automatiquement la pièce suivante (plus besoin de ➕ Pièce) ; appuyez-vous sur un mur ou un sommet d'une pièce existante (aimanté n'importe où le long du mur) pour dessiner une pièce mitoyenne sans retracer le mur partagé. 📏 Cote : la 1re mesure met le plan à l'échelle ; cotations verrouillées sur badge doré, libres en gris fin ; 🔓 Libérer déverrouille. ✂️ Mur : supprime le mur touché (un tuyau touché = tronçon ENTIER, avec confirmation ; pour couper en 2 : « ✂ Diviser » dans la barre 🚰). PC/Mac : Ctrl+Z = annuler, Suppr/Retour = effacer la sélection. ➖ Trait : annotation libre (pas un mur) — 1er tap = départ, 2e = arrivée, enchaînable ; type du trait (plein ou pointillé) sous les boutons ; longueur modifiable via 👉 puis « Longueur réelle » (échelle requise) ; effaçable via ✂️. ↺ Annuler défait la dernière action.</p>
     <div class="row">
       <div><label>Nom du plan</label><input type="text" id="pl-nom" placeholder="ex. Cave, Garage, Séjour..."></div>
       <div><div class="kpi"><div><div class="lab">Surface (pièce active)</div><div class="val" id="pl-area">-</div></div><div><div class="lab">Volume</div><div class="val" id="pl-per">-</div></div><div><div class="lab">Hauteur sous plafond</div><div class="val" id="pl-hkpi">-</div></div></div></div>
@@ -634,12 +634,13 @@ del{opacity:.55}
       </div>
     </div>
     <div id="pl-pipebar" class="noprint" style="display:none;margin-top:8px">
-          <div class="row3 noprint" style="grid-template-columns:repeat(6,1fr)">
+          <div class="row3 noprint" style="grid-template-columns:repeat(8,1fr)">
             <div><button class="pl-mode" id="pl-net-ef" style="width:100%;color:#2f6f9f" onclick="plSetNet('ef')">🔵 EF</button></div>
             <div><button class="pl-mode" id="pl-net-ec" style="width:100%;color:#c0504d" onclick="plSetNet('ec')">🔴 EC</button></div>
             <div><button class="pl-mode" id="pl-net-ch" style="width:100%;color:#e07b00" onclick="plSetNet('ch')">🟠 Chauffage</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-pipe-eye" onclick="plPipeEyes()">👁️</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plPipeDel()">🗑️ Tronçon</button></div>
+            <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-pipe-split" onclick="plPipeSplitToggle()">✂ Diviser</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plPipeFloor(1)">⊕ Sup</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plPipeFloor(-1)">⊕ Inf</button></div>
           </div>
@@ -650,9 +651,8 @@ del{opacity:.55}
             <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plPipeVert(1)">⬆ Montée</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plPipeVert(-1)">⬇ Descente</button></div>
             <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plPipeEnd()">✓ Terminer</button></div>
-            <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-pipe-split" onclick="plPipeSplitToggle()">✂ Diviser</button></div>
           </div>
-          <p class="hint" style="margin:6px 0 0">Tap = points du tronçon (aimanté sur les tuyaux existants → Té). « Pose » = hauteur habituelle du tronçon ; « Hauteur » + ⬆/⬇ = montée/descente à l'endroit atteint (ex. 0,50 → 2,50 m, puis le tracé repart à l'horizontale à la nouvelle hauteur). Tronçon sélectionné : tap sur un point → le supprimer ; tap sur un segment → insérer un point. Ø &gt; 55 mm : double trait. « ⊕ Sup/Inf » : le tronçon poursuit à l'étage au-dessus/en dessous (symbole ⊕ aux deux étages ; re-tap pour annuler). « ✂ Diviser » : tap sur un segment → coupe le tronçon en 2 à cet endroit.</p>
+          <p class="hint" style="margin:6px 0 0">Tap = points du tronçon (aimanté sur les tuyaux existants → Té). Les angles sont COURBÉS au rayon R = 1,5 × Ø (éditeur, impression et 3D ; pas aux montées ⬆/⬇ ni aux passages ⊕). « Pose » = hauteur habituelle du tronçon ; « Hauteur » + ⬆/⬇ = montée/descente à l'endroit atteint (ex. 0,50 → 2,50 m, puis le tracé repart à l'horizontale à la nouvelle hauteur). Tronçon sélectionné : tap sur un point → le supprimer ; tap sur un segment → insérer un point. Ø &gt; 55 mm : double trait. « ⊕ Sup/Inf » : le tronçon poursuit à l'étage au-dessus/en dessous (symbole ⊕ aux deux étages ; re-tap pour annuler). « ✂ Diviser » : active le couteau, puis tap sur un segment de tuyau → le tronçon est coupé en 2 à cet endroit (re-tap le bouton pour désactiver). Ne pas confondre avec le mode ✂️ de la barre principale, qui supprime un tronçon ENTIER (avec confirmation). PC/Mac : Ctrl+Z = annuler, Suppr/Retour = effacer l'élément sélectionné.</p>
         </div>
     <div id="pl-objbar" class="noprint" style="display:none;margin-top:10px">
     <div class="row3" style="grid-template-columns:repeat(4,1fr)">
@@ -816,7 +816,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v92 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v93 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1770,8 +1770,36 @@ function pl3DData(){ // géométrie PURE (testable sans Three.js) : étage coura
     var segs=[],defH=(pp.h!=null?pp.h:0.5),cur=(typeof pp.pts[0].z==="number")?pp.pts[0].z:defH;
     for(var ps=0;ps<pp.pts.length-1;ps++){
       var a=pp.pts[ps],b=pp.pts[ps+1];
-      if(typeof b.z==="number"){segs.push({v:1,x:b.x*PL.scale,y:b.y*PL.scale,z0:cur,z1:b.z});cur=b.z}
-      else segs.push({x1:a.x*PL.scale,y1:a.y*PL.scale,x2:b.x*PL.scale,y2:b.y*PL.scale,z:cur});
+      if(typeof b.z==="number"){ // v93 FIX : le tronçon horizontal JUSQU'AU point de montée était absent de la 3D
+        if(Math.hypot((b.x-a.x)*PL.scale,(b.y-a.y)*PL.scale)>0.005)segs.push({x1:a.x*PL.scale,y1:a.y*PL.scale,x2:b.x*PL.scale,y2:b.y*PL.scale,z:cur});
+        segs.push({v:1,x:b.x*PL.scale,y:b.y*PL.scale,z0:cur,z1:b.z});cur=b.z}
+      else{
+        var x1=a.x*PL.scale,y1=a.y*PL.scale,x2=b.x*PL.scale,y2=b.y*PL.scale;
+        // v93 : coude COURBÉ R=1,5×Ø entre 2 segments horizontaux consécutifs (mêmes règles qu'en 2D)
+        var pv=segs.length?segs[segs.length-1]:null;
+        if(pv&&!pv.v&&typeof a.z!=="number"&&Math.abs(pv.x2-x1)<1e-6&&Math.abs(pv.y2-y1)<1e-6){
+          var lpx=pv.x2-pv.x1,lpy=pv.y2-pv.y1,lpl=Math.hypot(lpx,lpy);
+          var dx=x2-x1,dy=y2-y1,lcl=Math.hypot(dx,dy);
+          if(lpl>0.01&&lcl>0.01){
+            var u1x=lpx/lpl,u1y=lpy/lpl,u2x=dx/lcl,u2y=dy/lcl;
+            if(u1x*u2x+u1y*u2y<=0.999){ // pas tout droit
+              var r3=Math.min(1.5*(pp.d||20)/1000,lpl*0.45,lcl*0.45);
+              if(r3>0.005){
+                pv.x2-=u1x*r3;pv.y2-=u1y*r3; // raccourcir la fin du segment précédent
+                x1+=u2x*r3;y1+=u2y*r3; // raccourcir le début du segment courant
+                var cr=u1x*u2y-u1y*u2x; // centre du coude côté intérieur du virage
+                var nx=(cr>0)?-u1y:u1y,ny=(cr>0)?u1x:-u1x;
+                var ox=pv.x2+nx*r3,oy=pv.y2+ny*r3;
+                var th0=Math.atan2(pv.y2-oy,pv.x2-ox),th1=Math.atan2(y1-oy,x1-ox),dth=th1-th0;
+                while(dth>Math.PI)dth-=2*Math.PI;while(dth<-Math.PI)dth+=2*Math.PI;
+                var KA=6,ax=pv.x2,ay=pv.y2,k3; // arc approximé en 6 petits cylindres
+                for(k3=1;k3<=KA;k3++){var th=th0+dth*k3/KA,px=ox+r3*Math.cos(th),py=oy+r3*Math.sin(th);segs.push({x1:ax,y1:ay,x2:px,y2:py,z:cur});ax=px;ay=py}
+              }
+            }
+          }
+        }
+        segs.push({x1:x1,y1:y1,x2:x2,y2:y2,z:cur});
+      }
     }
     if(pp.toPt&&typeof pp.toFl==="number"){ // ⊕ : colonne montante/descendante jusqu'à la hauteur de la pièce (repli 2.5)
       var top=(pp.toFl>(pp.fl||0))?2.5:0,done=false;
@@ -1954,6 +1982,20 @@ document.addEventListener("keydown",function(e){ // Entrée dans un champ de sai
   if(!fn)return;
   e.preventDefault();fn();
 });
+document.addEventListener("keydown",function(e){ // v93 : raccourcis clavier du module Plans — Ctrl+Z = annuler, Suppr/Retour = effacer la sélection
+  var tg=(e.target&&e.target.tagName)||"";
+  if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT")return; // saisie en cours : ne pas intercepter
+  var sp=$("s-plans");
+  if(!sp||!sp.classList.contains("active"))return; // uniquement quand l'onglet Plans est affiché
+  if((e.ctrlKey||e.metaKey)&&(e.key==="z"||e.key==="Z")){e.preventDefault();plUndo();return}
+  if(e.key==="Delete"||e.key==="Backspace"){
+    e.preventDefault();
+    if(PL.pipeSel>=0&&PL.pipes[PL.pipeSel]){plPipeDel();return} // tronçon sélectionné
+    if(PL.objSel>=0&&PL.objs[PL.objSel]){plObjDel();return} // objet sélectionné
+    if(PL.lineSel>=0&&PL.lines[PL.lineSel]){plPush();PL.lines.splice(PL.lineSel,1);PL.lineSel=-1;$("pl-lenbox").style.display="none";plRender();return} // trait sélectionné
+    if(PL.sel>=0){plDelWall(PL.sel);return} // mur sélectionné
+  }
+});
 function plPush(){ // historique pour l'annulation
   PL.history.push({rooms:JSON.parse(JSON.stringify(PL.rooms)),objs:JSON.parse(JSON.stringify(PL.objs)),lines:JSON.parse(JSON.stringify(PL.lines||[])),pipes:JSON.parse(JSON.stringify(PL.pipes||[])),floors:JSON.parse(JSON.stringify(PL.floors||[{name:"Étage 0"}])),active:PL.active,scale:PL.scale,pen:PL.pen,floor:PL.floor||0});
   if(PL.history.length>60)PL.history.shift();
@@ -2069,14 +2111,16 @@ function plRender(){
     if(PL.pipeOnly&&pp.net!==PL.net)return; // œil : afficher seulement le réseau actif
     var col=(PL_NETS[pp.net]||PL_NETS.ef).c,w=plPipeW(pp.d),d=pp.d||20;
     var selP=pi===PL.pipeSel&&(PL.mode==="pipe"||PL.mode==="sel")&&!PL.printAll;
-    var path=plPipePath(pp.pts);
+    var arcs=plPipeArc(pp.pts,d); // v93 : coudes courbés R=1,5×Ø
+    var path=plPipePath(pp.pts,d);
     if(selP)h+="<path d='"+path+"' fill='none' stroke='#f5b800' stroke-width='"+(w+3)+"' stroke-linejoin='round' stroke-linecap='round' opacity='.4'/>";
     if(d>55){ // gros Ø : double trait (extérieur couleur, intérieur blanc)
       h+="<path d='"+path+"' fill='none' stroke='"+col+"' stroke-width='"+w+"' stroke-linejoin='round' stroke-linecap='round'/>";
       h+="<path d='"+path+"' fill='none' stroke='#fff' stroke-width='"+Math.max(0.8,w-2.4)+"' stroke-linejoin='round' stroke-linecap='round'/>";
     }else h+="<path d='"+path+"' fill='none' stroke='"+col+"' stroke-width='"+w+"' stroke-linejoin='round' stroke-linecap='round'/>";
-    var k2;for(k2=1;k2<pp.pts.length-1;k2++){ // coude à chaque point intermédiaire (sauf point vertical : montée/descente)
+    var k2;for(k2=1;k2<pp.pts.length-1;k2++){ // coude à chaque point intermédiaire (sauf vertical, et sauf si COURBÉ R=1,5×Ø)
       if(typeof pp.pts[k2].z==="number")continue;
+      if(arcs[k2])continue; // v93 : angle remplacé par l'arc de courbe
       h+="<circle cx='"+pp.pts[k2].x+"' cy='"+pp.pts[k2].y+"' r='"+Math.max(1.6,w*0.55)+"' fill='#fff' stroke='"+col+"' stroke-width='1.1'/>";
     }
     pp.pts.forEach(function(q2,qi2){ // Té : le point touche un AUTRE tronçon (jamais sur un point vertical)
@@ -2337,7 +2381,7 @@ $("pl-ghost").addEventListener("change",function(){plSetGhost(false)});
 function plAddRoom(){plPush();PL.rooms.push(plNewRoom());PL.active=PL.rooms.length-1;PL.pen=-1;PL.sel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRefreshRooms();plRender()}
 function plRenRoom(){var v=prompt("Nom de la pièce :",plR().name);if(v){plR().name=v;plRefreshRooms();plRender()}}
 function plDelRoom(){
-  if(PL.rooms.length<=1){plClear();plRefreshRooms();return}
+  if(PL.rooms.length<=1){plClear(false);plRefreshRooms();return}
   if(!confirm("Supprimer la pièce « "+plR().name+" » ?"))return;
   plPush();PL.rooms.splice(PL.active,1);
   var rs=plRoomsOf(PL.floor||0);
@@ -2538,7 +2582,9 @@ $("pl-svg").addEventListener("pointerdown",function(e){
   var segs=plSegs(),w=-1,wb=plRad(15);
   if(PL.mode==="cut"&&(PL.pipes||[]).length){ // ✂️ touche un tuyau : supprime le TRONÇON entier
     var piC=-1,pbC=plRad(10);PL.pipes.forEach(function(pp,pi){if(!pp||!pp.pts||(pp.fl||0)!==(PL.floor||0))return;for(var ic=0;ic<pp.pts.length-1;ic++){var dc=plPtSegDist(p,pp.pts[ic],pp.pts[ic+1]);if(dc<pbC){pbC=dc;piC=pi}}});
-    if(piC>=0){plPush();PL.pipes.splice(piC,1);if(PL.pipeSel===piC)PL.pipeSel=-1;plRender();return}
+    if(piC>=0){ // v93 : avertissement — pour COUPER EN 2, utiliser ✂ Diviser (barre 🚰)
+      if(!confirm("Supprimer le tronçon ENTIÈR ?\nPour le couper en 2 sans le perdre, utilisez « ✂ Diviser » dans la barre 🚰 Tuyauterie.")){return}
+      plPush();PL.pipes.splice(piC,1);if(PL.pipeSel===piC)PL.pipeSel=-1;plRender();return}
   }
   if(PL.mode==="cut"&&(PL.lines||[]).length){ // ✂️ touche un trait d'annotation : le supprime
     var liC=-1,lbC=plRad(10);PL.lines.forEach(function(ln,li){if(!ln||!ln.a)return;var dd=plPtSegDist(p,ln.a,ln.b);if(dd<lbC){lbC=dd;liC=li}});
@@ -2973,7 +3019,39 @@ var PL_NETS={ef:{n:"EF",c:"#2f6f9f",c3:0x2f6f9f},ec:{n:"EC",c:"#c0504d",c3:0xc05
 function plPipeW(d){ // largeur du trait à l'échelle (unités plan), avec minimum lisible
   return PL.scale>0?Math.max(2,((d||20)/1000)/PL.scale):Math.max(2,(d||20)/40);
 }
-function plPipePath(pts){return "M"+pts.map(function(q){return q.x+" "+q.y}).join(" L")}
+function plPipeArc(pts,d){ // v93 : coudes COURBÉS R=1,5×Ø — renvoie {index: rayon} pour chaque angle arrondissable (unités plan)
+  var r=(PL.scale>0)?(1.5*(d||20)/1000)/PL.scale:0; // R réel 1,5×Ø converti en unités plan ; sans échelle : pas de courbe
+  if(r<=0)return {};
+  var w=plPipeW(d||20); // en dessous de la largeur du trait, un arc serait invisible : plancher lisible ≈ 0,8×trait
+  var m={},i;
+  for(i=1;i<pts.length-1;i++){
+    var B=pts[i];if(typeof B.z==="number")continue; // montée/descente : pas de courbe
+    var A=pts[i-1],C=pts[i+1];if(!C||typeof C.z==="number")continue; // segment sortant vertical : angle net
+    var u1x=B.x-A.x,u1y=B.y-A.y,l1=Math.hypot(u1x,u1y);
+    var u2x=C.x-B.x,u2y=C.y-B.y,l2=Math.hypot(u2x,u2y);
+    if(l1<0.01||l2<0.01)continue;
+    u1x/=l1;u1y/=l1;u2x/=l2;u2y/=l2;
+    if(u1x*u2x+u1y*u2y>0.999)continue; // tout droit : rien à arrondir
+    var rr=Math.min(Math.max(r,w*0.8),l1*0.45,l2*0.45); // la courbe ne mange pas plus de 45 % d'un segment
+    if(rr<w*0.35)continue; // trop court pour dessiner quelque chose
+    m[i]=rr;
+  }
+  return m;
+}
+function plPipePath(pts,d){ // v93 : tracé avec arcs R=1,5×Ø aux angles (éditeur + impression) ; sans d : angles droits
+  var arcs=(d!=null)?plPipeArc(pts,d):{},h="M"+pts[0].x+" "+pts[0].y,i;
+  for(i=1;i<pts.length;i++){
+    if(arcs[i]){ // coude : raccourcir les 2 segments et dessiner l'arc de cercle tangent
+      var B=pts[i],A=pts[i-1],C=pts[i+1],rr=arcs[i];
+      var u1x=B.x-A.x,u1y=B.y-A.y,l1=Math.hypot(u1x,u1y);
+      var u2x=C.x-B.x,u2y=C.y-B.y,l2=Math.hypot(u2x,u2y);
+      u1x/=l1;u1y/=l1;u2x/=l2;u2y/=l2;
+      var cross=u1x*u2y-u1y*u2x;
+      h+=" L"+(B.x-u1x*rr)+" "+(B.y-u1y*rr)+" A"+rr+" "+rr+" 0 0 "+(cross>0?1:0)+" "+(B.x+u2x*rr)+" "+(B.y+u2y*rr);
+    }else h+=" L"+pts[i].x+" "+pts[i].y;
+  }
+  return h;
+}
 function plPipeHi(){["ef","ec","ch"].forEach(function(k){var b=$("pl-net-"+k);if(b)b.classList.toggle("on",k===PL.net)});var e=$("pl-pipe-eye");if(e)e.textContent=PL.pipeOnly?"👁️ seul":"👁️"}
 function plSetNet(n){if(!PL_NETS[n])return;PL.net=n;plPipeHi();plRender()}
 function plPipeEyes(){PL.pipeOnly=!PL.pipeOnly;plPipeHi();plRender()}
@@ -3171,7 +3249,9 @@ function plDelWall(idx){ // supprime le mur de la pièce active
   PL.sel=-1;$("pl-lenbox").style.display="none";plRender();
 }
 function plClose(){var R=plR();if(R.pts.length>=3){plPush();R.closed=true;PL.pen=-1;PL.hover=null;plHspShow();plRender()}}
-function plClear(){plPush();var R=plR();R.pts=[];R.closed=false;R.locks=[];R.ops=[];PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.hover=null;PL.lines=[];PL.lineSel=-1;PL.penL=null;PL.hoverL=null;PL.pipes=(PL.pipes||[]).filter(function(pp){return (pp.fl||0)!==(PL.floor||0)});PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}
+function plClear(ask){ // v93 : confirmation avant de tout effacer (pièce + traits + tuyauterie de l'étage)
+  if(ask!==false&&!confirm("Tout effacer sur CET étage (pièce active, traits, tuyauterie) ?\nRécupérable ensuite par Ctrl+Z ou ↺ Annuler."))return;
+  plPush();var R=plR();R.pts=[];R.closed=false;R.locks=[];R.ops=[];PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.hover=null;PL.lines=[];PL.lineSel=-1;PL.penL=null;PL.hoverL=null;PL.pipes=(PL.pipes||[]).filter(function(pp){return (pp.fl||0)!==(PL.floor||0)});PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}
 function plData(){return{name:$("pl-nom").value,rooms:PL.rooms,objs:PL.objs,lines:PL.lines,pipes:PL.pipes,scale:PL.scale,active:PL.active,wt:PL.wt,margin:PL.margin,floors:PL.floors,floor:PL.floor}}
 function applyPlanData(d){
   $("pl-nom").value=d.name||"";
