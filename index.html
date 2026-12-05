@@ -878,6 +878,7 @@ del{opacity:.55}
       <div><button class="pl-mode" id="pl-ob-boiler" style="width:100%" onclick="plSetObj('boiler')">🔥 Chaudière</button></div>
       <div><button class="pl-mode" id="pl-ob-tank" style="width:100%" onclick="plSetObj('tank')">🛢️ Ballon</button></div>
       <div><button class="pl-mode" id="pl-ob-fuel" style="width:100%" onclick="plSetObj('fuel')">🛢️ Citerne mazout</button></div>
+      <div><button class="pl-mode" id="pl-ob-s2dc" style="width:100%" onclick="plSetObj('s2dc')">🔥 Fröling S2 Dual 20</button></div>
       <div><button class="pl-mode" id="pl-ob-rad" style="width:100%" onclick="plSetObj('rad')">♨️ Radiateur</button></div>
       <div><button class="pl-mode" id="pl-ob-stair" style="width:100%" onclick="plSetObj('stair')">🪜 Escalier</button></div>
       <div><button class="pl-mode" id="pl-ob-pacout" style="width:100%" onclick="plSetObj('pacout')">❄️ PAC ext</button></div>
@@ -1037,7 +1038,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v103 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v104 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1780,6 +1781,7 @@ var PL_OBJS={ // dimensions standards en metres (modifiables par objet)
   boiler:{n:"Chaudière",w:0.6,h:1.2},
   tank:{n:"Ballon ECS / tampon",w:0.65,h:0.65},
   fuel:{n:"Citerne mazout",w:1.5,h:0.63},
+  s2dc:{n:"Fröling S2 Dual compact 20",w:1.0,h:1.07}, // v104 bibliothèque : empreinte réelle 1000×1070 mm
   rad:{n:"Radiateur",w:1.2,h:0.1},
   stair:{n:"Escalier",w:0.9,h:2.6},
   pacout:{n:"PAC extérieure",w:1.0,h:0.3},
@@ -1803,7 +1805,7 @@ var PL_OBJS={ // dimensions standards en metres (modifiables par objet)
   pc:{n:"Prise de courant",w:0.12,h:0.12},
   lam:{n:"Point lumineux",w:0.12,h:0.12}
 };
-var PL_MEPCONN=["lav","ev","wc","dch","bt","water","boiler","tank","rad","drain","fuel"]; // v99 : symboles RACCORDABLES (le tuyau s'aimante sur leur bord)
+var PL_MEPCONN=["lav","ev","wc","dch","bt","water","boiler","tank","rad","drain","fuel","s2dc"]; // v99 : symboles RACCORDABLES (le tuyau s'aimante sur leur bord) ; v104 : + s2dc
 function plObjConnPt(o,p){ // v99 : point de raccord sur le bord du symbole le plus proche du doigt (unités plan)
   var co=Math.cos((o.rot||0)*Math.PI/180),si=Math.sin((o.rot||0)*Math.PI/180);
   var dx=p.x-o.x,dy=p.y-o.y,lx=dx*co+dy*si,ly=-dx*si+dy*co; // monde → local (rotation du symbole)
@@ -1823,7 +1825,7 @@ function plObjConnHit(pt){ // v99 : ce point est-il posé sur le bord d'un symbo
   }
   return null;
 }
-var OBJ_CAT={boiler:"chaud",tank:"chaud",fuel:"chaud",rad:"chaud",pacout:"chaud",pacin:"chaud",clim:"chaud",elec:"elec",drain:"elec",water:"elec",inv:"elec",batt:"elec",pv:"toit",velux:"toit",chim:"toit",stair:"div",ann:"div",north:"div",lav:"san",ev:"san",wc:"san",dch:"san",bt:"san",pc:"elec",lam:"elec"}; // v99 : san = sanitaires
+var OBJ_CAT={boiler:"chaud",tank:"chaud",fuel:"chaud",rad:"chaud",pacout:"chaud",pacin:"chaud",clim:"chaud",s2dc:"chaud",elec:"elec",drain:"elec",water:"elec",inv:"elec",batt:"elec",pv:"toit",velux:"toit",chim:"toit",stair:"div",ann:"div",north:"div",lav:"san",ev:"san",wc:"san",dch:"san",bt:"san",pc:"elec",lam:"elec"}; // v99 : san = sanitaires ; v104 : s2dc (bibliothèque)
 function plSetObj(t){PL.objType=t;PL.objSel=-1;$("pl-objedit").style.display="none";plObjBarHi();plRender()}
 function plObjBarHi(){PL.objCat=PL.objCat||"chaud";
   Object.keys(PL_OBJS).forEach(function(k){var b=$("pl-ob-"+k);if(b){b.parentNode.style.display=(OBJ_CAT[k]===PL.objCat)?"block":"none";b.classList.toggle("on",k===PL.objType&&PL.mode==="obj")}});
@@ -1945,6 +1947,16 @@ function plObjSVG(o,oi,gcol){ // dessin centré sur (0,0), en unites du plan (gc
     h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='"+(hu/2)+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
     var fs2=Math.min(wu,hu)*0.18;
     h+="<text x='0' y='"+(fs2*0.34)+"' text-anchor='middle' font-size='"+fs2+"' font-weight='600' fill='"+col+"' pointer-events='none'>citerne</text>";
+  }else if(o.t==="s2dc"){ // v104 bibliothèque : Fröling S2 Dual compact 20, empreinte réelle 1000×1070 mm. Arrière EN HAUT (y0), porte bûches en BAS à droite. Raccords face arrière (fiche T7800125) : RL x=150 (bleu), ST x=420/485 (orange), VL x=450 (rouge), FUM x=585 (Ø129, gris foncé), VID x=890 (gris).
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
+    h+="<rect x='"+(x0+wu)+"' y='"+(y0+hu*0.28)+"' width='"+(wu*0.15)+"' height='"+(hu*0.47)+"' fill='none' stroke='"+col+"' stroke-width='.9' stroke-dasharray='2.5 2'/>"; // levier WOS à droite (empreinte 1150 avec levier)
+    var dl=wu*0.55; // longueur porte bûches
+    h+="<line x1='"+(x0+wu-dl)+"' y1='"+(y0+hu)+"' x2='"+(x0+wu)+"' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='2.4'/>"; // porte bûches (bord avant, moitié droite)
+    h+="<line x1='"+(x0+wu)+"' y1='"+(y0+hu)+"' x2='"+(x0+wu)+"' y2='"+(y0+hu+dl)+"' stroke='"+col+"' stroke-width='1.1' stroke-dasharray='3 2'/>"; // vantail ouvert
+    h+="<path d='M"+(x0+wu-dl)+" "+(y0+hu)+" A "+dl+" "+dl+" 0 0 0 "+(x0+wu)+" "+(y0+hu+dl)+"' fill='none' stroke='#999' stroke-width='.9' stroke-dasharray='2 2'/>"; // arc d'ouverture
+    var fx,cc,rr,plS2=function(fx,cc,rr){h+="<line x1='"+(x0+wu*fx)+"' y1='"+y0+"' x2='"+(x0+wu*fx)+"' y2='"+(y0-hu*0.07)+"' stroke='"+cc+"' stroke-width='1.6'/><circle cx='"+(x0+wu*fx)+"' cy='"+(y0-hu*0.07)+"' r='"+rr+"' fill='"+cc+"'/>"};
+    plS2(0.15,'#1565c0',1.6);plS2(0.42,'#ef6c00',1.2);plS2(0.45,'#c62828',1.6);plS2(0.485,'#ef6c00',1.2);plS2(0.89,'#616161',1.2);
+    h+="<line x1='"+(x0+wu*0.585)+"' y1='"+y0+"' x2='"+(x0+wu*0.585)+"' y2='"+(y0-hu*0.09)+"' stroke='#37474f' stroke-width='2.6'/><circle cx='"+(x0+wu*0.585)+"' cy='"+(y0-hu*0.09)+"' r='"+(wu*0.065)+"' fill='none' stroke='#37474f' stroke-width='1.4'/>"; // fumées Ø129
   }else{ // chaudière mazout (v82) : grand rectangle + cercle à l'arrière + carré brûleur COLLÉ au bord avant (largeur = 1/2 chaudière)
     h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
     h+="<circle cx='0' cy='"+(y0+hu*0.22)+"' r='"+(wu*0.17)+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
@@ -2960,6 +2972,7 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     var nw2={t:PL.objType,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,w:cc.w,h:cc.h,rot:0,fl:(PL.floor||0)};
     if(PL.objType==="pv"){nw2.ori="p";nw2.nx=1;nw2.ny=1;nw2.tilt=35;nw2.w=1.15;nw2.h=1.78*Math.cos(35*Math.PI/180)}
     if(PL.objType==="velux"){nw2.tilt=35;nw2.hs=0.98;nw2.w=0.78;nw2.h=0.98*Math.cos(35*Math.PI/180)}
+    if(PL.objType==="s2dc")nw2.dim=1; // v104 : cotes réelles de la fiche constructeur -> pas "à vérifier"
     if(PL.objType==="chim"){nw2.tilt=35;nw2.hs=0.6;nw2.w=0.6;nw2.h=0.6*Math.cos(35*Math.PI/180)}
     PL.objs.push(nw2);
     PL.objSel=PL.objs.length-1;plObjShowEdit();plRender();return;
