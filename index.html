@@ -1025,7 +1025,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v96 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v97 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -3477,6 +3477,54 @@ function plPipeHost(p,excl){ // le point touche-t-il un AUTRE tronçon ? (pour d
   });
   return best;
 }
+function plPipeQty(pipes){ // v97 : quantitatifs par réseau/Ø (longueurs réelles corrigées des coudes, coudes, tés, montées, ⊕)
+  var rows={},order=[];
+  function row(net,d){var k=net+"|"+d;if(!rows[k]){rows[k]={net:net,d:d,len:0,elb:0,tee:0,up:0,uph:0,fl:0};order.push(k)}return rows[k]}
+  (pipes||[]).forEach(function(pp,pi){
+    if(!pp||!pp.pts||pp.pts.length<2)return;
+    var r=row(pp.net||"ef",pp.d||20),i,zPrev=(typeof pp.pts[0].z==="number")?pp.pts[0].z:(pp.h!=null?pp.h:0.5);
+    for(i=0;i<pp.pts.length-1;i++){
+      var a=pp.pts[i],b=pp.pts[i+1];
+      if(typeof b.z==="number")r.uph+=Math.abs(b.z-((typeof a.z==="number")?a.z:(pp.h!=null?pp.h:0.5))); // segment vertical
+      else r.len+=plDist(a,b)*PL.scale; // segment horizontal (distance plan nulle au départ d'une montée : sans effet)
+    }
+    (pp.pts||[]).forEach(function(q){if(typeof q.z==="number")r.up++});
+    var arcs=(PL.scale>0)?plPipeArc(pp.pts,pp.d||20):{};
+    for(i=1;i<pp.pts.length-1;i++){
+      if(!arcs[i])continue;
+      var A=pp.pts[i-1],B=pp.pts[i],C=pp.pts[i+1];
+      var u1x=B.x-A.x,u1y=B.y-A.y,l1=Math.hypot(u1x,u1y)||1,u2x=C.x-B.x,u2y=C.y-B.y,l2=Math.hypot(u2x,u2y)||1;
+      var cos=(u1x*u2x+u1y*u2y)/(l1*l2),th=Math.acos(Math.max(-1,Math.min(1,cos)));
+      r.len+=arcs[i]*PL.scale*(th-2); // l'arc raccourcit le tracé (tangentes rr de chaque côté, arc rr×θ)
+      r.elb++;
+    }
+    if(pp.toFl!=null)r.fl++; // passage ⊕ vers un autre étage
+    // Tés : une extrémité du tronçon posée sur l'INTÉRIEUR d'un autre tronçon du même étage (compté 1×, côté branche)
+    var bdT=Math.max(0.06,plPipeW(20)*0.4),nP=(pp.pts||[]).length;
+    [pp.pts[0],pp.pts[nP-1]].forEach(function(q){
+      if(!q)return;
+      (pipes||[]).forEach(function(po,oi){
+        if(oi===pi)return;
+        for(var si=0;si<(po.pts||[]).length-1;si++){
+          var a=po.pts[si],b=po.pts[si+1],dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy||1;
+          var t=((q.x-a.x)*dx+(q.y-a.y)*dy)/l2;
+          if(t>0.02&&t<0.98&&plPtSegDist(q,a,b)<bdT){r.tee++;return}
+        }
+      });
+    });
+  });
+  order.sort(function(a,b){var A=rows[a],B=rows[b];return A.net<B.net?-1:A.net>B.net?1:A.d-B.d});
+  return order.map(function(k){return rows[k]});
+}
+function plPipeQtyHTML(fi){ // v97 : table de quantitatifs de l'étage fi (null si vide)
+  var pf=(PL.pipes||[]).filter(function(pp){return pp&&pp.pts&&pp.pts.length>=2&&(pp.fl||0)===fi});
+  if(!pf.length)return "";
+  var q=plPipeQty(pf);if(!q.length)return "";
+  var r="";q.forEach(function(x){
+    r+="<tr><td>"+((PL_NETS[x.net]||{}).n||x.net)+"</td><td>"+x.d+" mm</td><td>"+fmt(x.len,1)+" m</td><td>"+x.elb+"</td><td>"+x.tee+"</td>"
+      +"<td>"+(x.up?(x.up+" ("+fmt(x.uph,1)+" m)"):"-")+"</td><td>"+(x.fl||"")+"</td></tr>"});
+  return "<table><tr><th>Réseau</th><th>Ø</th><th>Longueur</th><th>Coudes</th><th>Tés</th><th>Montées (hauteur)</th><th>⊕ étage</th></tr>"+r+"</table>";
+}
 function plShowLineLen(){ // longueur d'un trait d'annotation (saisie possible une fois l'échelle définie)
   var ln=PL.lines[PL.lineSel];if(!ln)return;
   if(!(PL.scale>0)){$("pl-lenbox").style.display="none";return}
@@ -3926,6 +3974,7 @@ function plPrint(){
     });
     html+='<div class="pg"><div class="phead">'+LOGO_INLINE+'<h1>'+plEsc(nom)+'</h1></div><p class="pinfo"><b>'+plEsc(F.name)+'</b></p>';
     if(rows)html+='<table><tr><th>Pièce</th><th>Surface</th><th>HsP</th><th>Volume</th></tr>'+rows+'</table>';
+    var qT=plPipeQtyHTML(fi);if(qT)html+='<div style="margin-top:8px"><b>Quantitatifs tuyauterie</b>'+qT+'</div>';
     var roomsF=PL.rooms.filter(function(R){return (R.fl||0)===fi});
     var gen=plStdVB(plBBox(closed.length?closed:roomsF));
     html+='<div class="psvg">'+(gen?plSnapShot(closed.length?closed:roomsF,fi,true,gen.vb,gen.N):plSnapShot(roomsF,fi,true,null))+'</div></div>';
