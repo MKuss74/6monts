@@ -1037,7 +1037,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v102 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v103 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -2521,9 +2521,7 @@ function plRender(){
     pp.pts.forEach(function(q4,qi4){ // montée/descente d'étage : colonne montante + cote hauteur
       if(qi4===0||typeof q4.z!=="number")return;
       var up=q4.up===1;
-      h+="<circle cx='"+q4.x+"' cy='"+q4.y+"' r='3.4' fill='#fff' stroke='"+col+"' stroke-width='1.2'/>";
-      var ay=up?q4.y-1.2:q4.y+1.2,by=up?q4.y+4.4:q4.y-4.4;
-      h+="<path d='M"+q4.x+" "+by+" L"+(q4.x-2)+" "+ay+" L"+(q4.x+2)+" "+ay+" Z' fill='"+col+"'/>";
+      h+=plPipeArrowSVG(q4.x,q4.y,col,w,up?1:-1); // v103 : flèche 45° (montée ↑ / descente ↓) + barre au bout
       h+="<text x='"+q4.x+"' y='"+(up?q4.y-6.6:q4.y+10.4)+"' font-size='6' font-weight='bold' text-anchor='middle' fill='"+col+"'>"+q4.z.toFixed(2).replace(".",",")+" m</text>";
     });
     [pp.pts[0],pp.pts[pp.pts.length-1]].forEach(function(qe){ // v99 : connecteur — le bout du tuyau touche un symbole raccordable
@@ -2546,7 +2544,7 @@ function plRender(){
       }
       h+="</g>";
     });
-    if(pp.toPt&&pp.toFl===(pp.fl||0)+1)h+=plPipeRiserSVG(pp.toPt,col,w); // ⊕ : le tronçon poursuit à l'étage supérieur
+    if(pp.toPt&&pp.toFl===(pp.fl||0)+1)h+=plPipeRiserSVG(pp.toPt,col,w,(pp.toFl>(pp.fl||0))?1:-1); // ⊕ : le tronçon poursuit à l'étage voisin (flèche 45°)
     if(selP)pp.pts.forEach(function(q3){ // poignées des points (édition : supprimer / insérer)
       h+="<circle cx='"+q3.x+"' cy='"+q3.y+"' r='4' fill='#fff' stroke='#f5b800' stroke-width='2'/>";
     });
@@ -2554,7 +2552,7 @@ function plRender(){
   (PL.pipes||[]).forEach(function(pp){ // ⊕ arrivées des colonnes montantes venant de l'étage INFÉRIEUR
     if(!pp||!pp.toPt||(pp.toFl||-1)!==(PL.floor||0))return;
     if(PL.printAll&&!PL.printMEP)return; // v102 : impression classique → pas de symboles ⊕ non plus
-    h+=plPipeRiserSVG(pp.toPt,(PL_NETS[pp.net]||PL_NETS.ef).c,plPipeW(pp.d||20));
+    h+=plPipeRiserSVG(pp.toPt,(PL_NETS[pp.net]||PL_NETS.ef).c,plPipeW(pp.d||20),(pp.fl>(pp.toFl||0))?-1:1);
   });
   if(PL.penP&&!PL.printAll){ // tronçon en cours : départ + prévisualisation (couleur du réseau actif)
     var colP=(PL_NETS[PL.net]||PL_NETS.ef).c;
@@ -3567,11 +3565,20 @@ function plPipeDel(){ // supprime le tronçon sélectionné (+ ses accessoires h
   if(idDel!=null)PL.fits=(PL.fits||[]).filter(function(f){return f.fid!==idDel});
   PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;PL.curPipe=-1;plRender();
 }
-function plPipeRiserSVG(q,col,w){ // symbole ⊕ : colonne montante (passage vers l'étage supérieur / arrivée)
-  var r=Math.max(2.8,w*0.7+1.6);
-  return "<circle cx='"+q.x+"' cy='"+q.y+"' r='"+r+"' fill='#fff' stroke='"+col+"' stroke-width='1.4'/>"+
-    "<line x1='"+(q.x-r)+"' y1='"+q.y+"' x2='"+(q.x+r)+"' y2='"+q.y+"' stroke='"+col+"' stroke-width='1.2'/>"+
-    "<line x1='"+q.x+"' y1='"+(q.y-r)+"' x2='"+q.x+"' y2='"+(q.y+r)+"' stroke='"+col+"' stroke-width='1.2'/>";
+function plPipeArrowSVG(x,y,col,w,dir){ // v103 : montée/descente = flèche simple à 45°, barre perpendiculaire au bout (largeur de la flèche)
+  var L=Math.max(6.5,(w||2)*2.5+3),c=0.70710678; // longueur du fût, cos/sin 45°
+  var dx=dir===-1?1:1,dy=dir===-1?1:-1; // montée : haut-droite ; descente : bas-droite
+  var tx=x+dx*L*c,ty=y+dy*L*c; // pointe
+  var a=Math.max(2.6,(w||2)*1.1+1.4); // demi-largeur de la flèche (chevron + barre)
+  var ux=dx*c,uy=dy*c; // vecteur unitaire du fût
+  var vx=-uy,vy=ux; // perpendiculaire au fût (unitaire)
+  return "<line x1='"+(x+dx*1.2)+"' y1='"+(y+dy*1.2)+"' x2='"+tx+"' y2='"+ty+"' stroke='"+col+"' stroke-width='1.4'/>"+ // fût à 45°
+    "<line x1='"+(tx-vx*a)+"' y1='"+(ty-vy*a)+"' x2='"+(tx+vx*a)+"' y2='"+(ty+vy*a)+"' stroke='"+col+"' stroke-width='1.4'/>"+ // v103 : barre perpendiculaire au bout (largeur max de la flèche)
+    "<line x1='"+(tx-ux*a- vx*a)+"' y1='"+(ty-uy*a- vy*a)+"' x2='"+tx+"' y2='"+ty+"' stroke='"+col+"' stroke-width='1.1'/>"+ // chevron aile 1
+    "<line x1='"+(tx-ux*a+ vx*a)+"' y1='"+(ty-uy*a+ vy*a)+"' x2='"+tx+"' y2='"+ty+"' stroke='"+col+"' stroke-width='1.1'/>"; // chevron aile 2
+}
+function plPipeRiserSVG(q,col,w,dir){ // symbole montée/descente d'étage (passage ⊕) — flèche 45° v103
+  return plPipeArrowSVG(q.x,q.y,col,w,dir===-1?-1:1);
 }
 function plPipeId(){PL._pid=(PL._pid||0)+1;return PL._pid} // v101 : identifiant stable des tronçons (les accessoires hébergés y réfèrent)
 function plFitPipe(f){var i;for(i=0;i<(PL.pipes||[]).length;i++){if(PL.pipes[i]&&PL.pipes[i]._id===f.fid)return PL.pipes[i]}return null}
