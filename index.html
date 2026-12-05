@@ -902,6 +902,10 @@ del{opacity:.55}
       <div><button class="pl-mode" id="pl-ob-pc" style="width:100%" onclick="plSetObj('pc')">🔌 Prise</button></div>
       <div><button class="pl-mode" id="pl-ob-lam" style="width:100%" onclick="plSetObj('lam')">💡 Point lumineux</button></div>
     </div>
+    <div class="row3" style="grid-template-columns:1fr 3fr;margin-top:6px">
+      <div><button class="pl-mode" id="pl-ob-import" style="width:100%" onclick="plCustOpen()">➕ Importer un SVG…</button></div>
+      <div id="pl-custbar" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div>
+    </div>
     </div>
     <div class="row3 noprint" style="margin-top:10px;grid-template-columns:1fr 1fr 1fr">
       <div><label>Épaisseur murs (cm)</label><input type="number" id="pl-wt" min="5" max="60" step="1" value="20" onchange="plSetWt()"></div>
@@ -978,6 +982,24 @@ del{opacity:.55}
       <div><button class="minor" style="width:100%" title="Exporter le bâtiment en fichier IFC (murs, dalles, ouvertures, fenêtres vitrées, portes)" onclick="plIFCExport()">⬇ Export IFC</button></div>
       <div><button class="minor" style="width:100%" onclick="pl3DOpen()">🧊 Vue 3D</button></div>
     </div>
+    <div id="pl-custimp" style="display:none;position:fixed;inset:0;z-index:70;background:rgba(22,50,79,.6);overflow:auto">
+      <div style="max-width:640px;margin:20px auto;background:#fff;border-radius:14px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.3)">
+        <h3 style="margin:0 0 8px">➕ Symbole SVG personnalisé</h3>
+        <p class="hint" style="margin:0 0 10px">Vue de DESSUS, l'objet remplissant l'image, l'arrière de l'appareil vers le HAUT (Inkscape conseillé : document en mm, dessin à l'échelle 1:1 → calibration pré-remplie). Le symbole reste sur cet appareil (hors-ligne OK).</p>
+        <div class="row3" style="grid-template-columns:1fr 1fr 1fr">
+          <div><label>Fichier SVG</label><input type="file" id="pl-cust-file" accept=".svg,image/svg+xml" style="width:100%" onchange="plCustFile(this)"></div>
+          <div><label>Nom</label><input type="text" id="pl-cust-nom" placeholder="ex. Fröling S2 Dual"></div>
+          <div><label>Réel : L × P (cm)</label><div style="display:flex;gap:6px"><input type="text" id="pl-cust-l" inputmode="decimal" style="width:50%"><input type="text" id="pl-cust-p" inputmode="decimal" style="width:50%"></div></div>
+        </div>
+        <div id="pl-cust-prev" style="margin-top:10px;border:1px dashed #cfd8dc;border-radius:10px;min-height:120px;background:#f8fafb"><p class="hint" style="padding:14px">Chargez un fichier SVG…</p></div>
+        <p class="hint" style="margin:6px 0 0">Tapez l'aperçu pour poser un <b>point de raccord</b> (re-tapez dessus pour l'ôter) : les tuyaux s'y aimanteront. <span id="pl-cust-npts">0 raccord</span></p>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="primary" onclick="plCustDoSave()">✓ Enregistrer dans la bibliothèque</button>
+          <button class="minor" onclick="plCustClose()">✕ Annuler</button>
+        </div>
+        <div id="pl-cust-list" style="margin-top:14px"></div>
+      </div>
+    </div>
     <div id="pl-3d" style="display:none;position:fixed;inset:0;z-index:60;background:#dfe8ee">
       <canvas id="pl-3dc" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none"></canvas>
       <div style="position:absolute;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none">
@@ -1038,7 +1060,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v104 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v105 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1805,9 +1827,19 @@ var PL_OBJS={ // dimensions standards en metres (modifiables par objet)
   pc:{n:"Prise de courant",w:0.12,h:0.12},
   lam:{n:"Point lumineux",w:0.12,h:0.12}
 };
-var PL_MEPCONN=["lav","ev","wc","dch","bt","water","boiler","tank","rad","drain","fuel","s2dc"]; // v99 : symboles RACCORDABLES (le tuyau s'aimante sur leur bord) ; v104 : + s2dc
+var PL_MEPCONN=["lav","ev","wc","dch","bt","water","boiler","tank","rad","drain","fuel","s2dc","cust"]; // v99 : symboles RACCORDABLES (le tuyau s'aimante sur leur bord) ; v104 : + s2dc ; v105 : + cust (raccords marqués prioritaires)
 function plObjConnPt(o,p){ // v99 : point de raccord sur le bord du symbole le plus proche du doigt (unités plan)
   var co=Math.cos((o.rot||0)*Math.PI/180),si=Math.sin((o.rot||0)*Math.PI/180);
+  if(o.t==="cust"){ // v105 : priorité aux raccords marqués sur le symbole importé (seuil 12 cm en plan)
+    var sy2=plCustSym(o.sid);
+    if(sy2&&(sy2.ports||[]).length){
+      var wu2=o.w/PL.scale,hu2=o.h/PL.scale,kx2=wu2/sy2.vb.w,ky2=hu2/sy2.vb.h,best2=null,bd2=0.12;
+      sy2.ports.forEach(function(pt){var lx=-wu2/2+(pt.x-sy2.vb.x)*kx2,ly=-hu2/2+(pt.y-sy2.vb.y)*ky2;
+        var wx=o.x+lx*co-ly*si,wy=o.y+lx*si+ly*co,d=Math.hypot(wx-p.x,wy-p.y);
+        if(d<bd2){bd2=d;best2={x:wx,y:wy}}});
+      if(best2)return best2;
+    }
+  }
   var dx=p.x-o.x,dy=p.y-o.y,lx=dx*co+dy*si,ly=-dx*si+dy*co; // monde → local (rotation du symbole)
   var hw=o.w/2/PL.scale,hh=o.h/2/PL.scale;
   var cx=Math.max(-hw,Math.min(hw,lx)),cy=Math.max(-hh,Math.min(hh,ly));
@@ -1829,7 +1861,7 @@ var OBJ_CAT={boiler:"chaud",tank:"chaud",fuel:"chaud",rad:"chaud",pacout:"chaud"
 function plSetObj(t){PL.objType=t;PL.objSel=-1;$("pl-objedit").style.display="none";plObjBarHi();plRender()}
 function plObjBarHi(){PL.objCat=PL.objCat||"chaud";
   Object.keys(PL_OBJS).forEach(function(k){var b=$("pl-ob-"+k);if(b){b.parentNode.style.display=(OBJ_CAT[k]===PL.objCat)?"block":"none";b.classList.toggle("on",k===PL.objType&&PL.mode==="obj")}});
-  ["chaud","elec","san","toit","div"].forEach(function(c){var b=$("pl-cat-"+c);if(b)b.classList.toggle("on",c===PL.objCat&&PL.mode==="obj")})}
+  ["chaud","elec","san","toit","div"].forEach(function(c){var b=$("pl-cat-"+c);if(b)b.classList.toggle("on",c===PL.objCat&&PL.mode==="obj")});plCustBarHi()}
 function plSetObjCat(c){PL.objCat=c;plObjBarHi()}
 function plObjAt(p){ // objet sous le doigt (rectangle pivete)
   var i,o,dx,dy,co,si,pad=plRad(10);
@@ -1957,6 +1989,17 @@ function plObjSVG(o,oi,gcol){ // dessin centré sur (0,0), en unites du plan (gc
     var fx,cc,rr,plS2=function(fx,cc,rr){h+="<line x1='"+(x0+wu*fx)+"' y1='"+y0+"' x2='"+(x0+wu*fx)+"' y2='"+(y0-hu*0.07)+"' stroke='"+cc+"' stroke-width='1.6'/><circle cx='"+(x0+wu*fx)+"' cy='"+(y0-hu*0.07)+"' r='"+rr+"' fill='"+cc+"'/>"};
     plS2(0.15,'#1565c0',1.6);plS2(0.42,'#ef6c00',1.2);plS2(0.45,'#c62828',1.6);plS2(0.485,'#ef6c00',1.2);plS2(0.89,'#616161',1.2);
     h+="<line x1='"+(x0+wu*0.585)+"' y1='"+y0+"' x2='"+(x0+wu*0.585)+"' y2='"+(y0-hu*0.09)+"' stroke='#37474f' stroke-width='2.6'/><circle cx='"+(x0+wu*0.585)+"' cy='"+(y0-hu*0.09)+"' r='"+(wu*0.065)+"' fill='none' stroke='#37474f' stroke-width='1.4'/>"; // fumées Ø129
+  }else if(o.t==="cust"){ // v105 : symbole SVG importé (bibliothèque locale). Échelle non uniforme : suit les L/P éventuellement modifiées dans l'éditeur.
+    var sy=plCustSym(o.sid);
+    if(sy&&sy.svg){
+      var kx=wu/sy.vb.w,ky=hu/sy.vb.h;
+      h+="<g transform='translate("+x0+","+y0+") scale("+kx+","+ky+") translate("+(-sy.vb.x)+","+(-sy.vb.y)+")'>"+sy.svg+"</g>";
+      (sy.ports||[]).forEach(function(pt){h+="<circle cx='"+(x0+(pt.x-sy.vb.x)*kx)+"' cy='"+(y0+(pt.y-sy.vb.y)*ky)+"' r='1.5' fill='"+col+"'/>"}); // raccords marqués à l'import
+      h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='none' stroke='"+col+"' stroke-width='"+(sel?1.8:0.8)+"'/>";
+    }else{ // symbole supprimé de la bibliothèque : placeholder visible, rien ne disparaît en silence
+      h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#e3e8eb' stroke='#8a9aa4' stroke-width='1.2' stroke-dasharray='4 3'/>";
+      h+="<text x='0' y='1.4' text-anchor='middle' font-size='4' fill='#5f7c8a' pointer-events='none'>SVG ?</text>";
+    }
   }else{ // chaudière mazout (v82) : grand rectangle + cercle à l'arrière + carré brûleur COLLÉ au bord avant (largeur = 1/2 chaudière)
     h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
     h+="<circle cx='0' cy='"+(y0+hu*0.22)+"' r='"+(wu*0.17)+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
@@ -1972,7 +2015,8 @@ function plObjSVG(o,oi,gcol){ // dessin centré sur (0,0), en unites du plan (gc
 }
 function plObjShowEdit(){var o=PL.objs[PL.objSel];
   if(!o){$("pl-objedit").style.display="none";return}
-  $("pl-objt").textContent=PL_OBJS[o.t]?PL_OBJS[o.t].n:o.t;
+  var nmT=PL_OBJS[o.t]?PL_OBJS[o.t].n:o.t;if(o.t==="cust"){var syT=plCustSym(o.sid);nmT=syT?syT.n:"Symbole supprimé"} // v105 : nom du symbole importé
+  $("pl-objt").textContent=nmT;
   $("pl-obj-w").value=Math.round(o.w*100);$("pl-obj-h").value=Math.round(o.h*100);
   $("pl-obj-rem").value=o.rem||"";
   $("pl-obj-rot").value=Math.round(o.rot||0);
@@ -2035,16 +2079,74 @@ function plObjApply(){var o=PL.objs[PL.objSel];if(!o)return;plPush();
   plObjShowEdit();plRender()}
 function plObjRot(){var o=PL.objs[PL.objSel];if(!o)return;plPush();o.rot=((o.rot||0)+90)%360;plRender()}
 function plObjDel(){if(PL.objSel<0||!PL.objs[PL.objSel])return;plPush();PL.objs.splice(PL.objSel,1);PL.objSel=-1;$("pl-objedit").style.display="none";plRender()}
+// --- v105 : bibliothèque de symboles SVG personnalisés (import + calibration réelle + raccords aimantés) ---
+var PLSY={syms:[]}; // HORS de PL : ne doit jamais entrer dans l'historique ni les fichiers de plan
+function plCustSym(id){for(var i=0;i<PLSY.syms.length;i++)if(PLSY.syms[i].id===id)return PLSY.syms[i];return null}
+function plCustLoad(){try{PLSY.syms=JSON.parse(localStorage.getItem("pl-custsyms")||"[]")}catch(e){PLSY.syms=[]}}
+function plCustStore(){try{localStorage.setItem("pl-custsyms",JSON.stringify(PLSY.syms))}catch(e){alert("Bibliothèque locale pleine : "+e.message)}}
+var CUI={svg:null,vb:null,ports:[]};
+function plCustOpen(){CUI={svg:null,vb:null,ports:[]};$("pl-cust-nom").value="";$("pl-cust-l").value="";$("pl-cust-p").value="";$("pl-cust-file").value="";$("pl-cust-prev").innerHTML="<p class='hint' style='padding:14px'>Chargez un fichier SVG…</p>";$("pl-cust-npts").textContent="0 raccord";plCustListRefresh();$("pl-custimp").style.display="block"}
+function plCustClose(){$("pl-custimp").style.display="none"}
+function plCustSan(s){return s.replace(/<script[\s\S]*?<\/script>/gi,"").replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi,"").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi,"")}
+function plCustFile(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){plCustText(r.result,f.name.replace(/\.svg$/i,""))};r.readAsText(f)}
+function plCustText(txt,nm){
+  var m=txt.match(/<svg\b[^>]*>/i);
+  if(!m){alert("Fichier SVG illisible : balise <svg> introuvable.");return}
+  var root=m[0],vbm=root.match(/viewBox\s*=\s*"([^"]+)"/i),vb=null;
+  if(vbm){var pp=vbm[1].trim().split(/[\s,]+/);if(pp.length===4&&!isNaN(parseFloat(pp[0])))vb={x:parseFloat(pp[0]),y:parseFloat(pp[1]),w:parseFloat(pp[2]),h:parseFloat(pp[3])}}
+  if(!vb){var wm=root.match(/width\s*=\s*"?([\d.]+)/i),hm=root.match(/height\s*=\s*"?([\d.]+)/i);
+    vb={x:0,y:0,w:wm?parseFloat(wm[1]):100,h:hm?parseFloat(hm[1]):100}}
+  if(!(vb.w>0&&vb.h>0)){alert("Dimensions du SVG illisibles.");return}
+  var end=txt.toLowerCase().lastIndexOf("</svg>");
+  CUI.svg=plCustSan(txt.slice(m.index+m[0].length,end>m.index?end:txt.length));
+  CUI.vb=vb;CUI.ports=[];
+  if(!$("pl-cust-nom").value)$("pl-cust-nom").value=nm||"Symbole";
+  if(vb.x===0&&vb.y===0&&vb.w>=30&&vb.w<=3000){$("pl-cust-l").value=Math.round(vb.w/10);$("pl-cust-p").value=Math.round(vb.h/10)} // dessin 1:1 en mm → pré-remplissage
+  plCustPrev()}
+function plCustPrev(){
+  if(!CUI.svg)return;
+  var pr=Math.max(2.5,CUI.vb.w*0.012),pw=Math.max(1.2,CUI.vb.w*0.005),pts="";
+  CUI.ports.forEach(function(pt,i){pts+="<circle cx='"+pt.x+"' cy='"+pt.y+"' r='"+pr+"' fill='none' stroke='#c62828' stroke-width='"+pw+"' pointer-events='none'/>"});
+  $("pl-cust-prev").innerHTML="<svg xmlns='http://www.w3.org/2000/svg' viewBox='"+CUI.vb.x+" "+CUI.vb.y+" "+CUI.vb.w+" "+CUI.vb.h+"' style='width:100%;max-height:46vh;touch-action:none' onpointerdown='plCustTap(event)'>"+CUI.svg+pts+"</svg>";
+  $("pl-cust-npts").textContent=CUI.ports.length+" raccord"+(CUI.ports.length>1?"s":"")}
+function plCustTap(e){
+  if(!CUI.vb)return;
+  e.preventDefault();
+  var r=e.currentTarget.getBoundingClientRect();
+  var ux=CUI.vb.x+(e.clientX-r.left)/r.width*CUI.vb.w;
+  var uy=CUI.vb.y+(e.clientY-r.top)/r.height*CUI.vb.h;
+  var th=Math.max(CUI.vb.w,CUI.vb.h)*0.035,i,del=-1;
+  for(i=0;i<CUI.ports.length;i++){if(Math.hypot(CUI.ports[i].x-ux,CUI.ports[i].y-uy)<th){del=i;break}}
+  if(del>=0)CUI.ports.splice(del,1);else CUI.ports.push({x:ux,y:uy});
+  plCustPrev()}
+function plCustNum(id){var v=parseFloat(String($(id).value).replace(",","."));return isNaN(v)?0:v}
+function plCustDoSave(){
+  if(!CUI.svg){alert("Chargez d'abord un fichier SVG.");return}
+  var nm=$("pl-cust-nom").value.trim()||"Symbole";
+  var L=plCustNum("pl-cust-l"),P=plCustNum("pl-cust-p");
+  if(!(L>0&&P>0)){alert("Donnez les dimensions réelles de l'appareil (L × P en cm).");return}
+  PLSY.syms.push({id:"s"+Date.now().toString(36)+Math.floor(Math.random()*4096).toString(36),n:nm,svg:CUI.svg,vb:CUI.vb,w:L/100,h:P/100,ports:CUI.ports});
+  plCustStore();plCustBar();plCustClose()}
+function plCustBar(){var el=$("pl-custbar");if(!el)return;
+  el.innerHTML=PLSY.syms.map(function(s){return "<div><button class='pl-mode' id='pl-ob-cust-"+s.id+"' style='width:100%;font-size:.85em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' title=\""+plEsc(s.n)+"\" onclick=\"plSetObj('cust:"+s.id+"')\">▦ "+plEsc(s.n)+"</button></div>"}).join("");
+  plCustBarHi()}
+function plCustBarHi(){PLSY.syms.forEach(function(s){var b=$("pl-ob-cust-"+s.id);if(b)b.classList.toggle("on",PL.objType==="cust:"+s.id&&PL.mode==="obj")})}
+function plCustListRefresh(){var el=$("pl-cust-list");if(!el)return;
+  el.innerHTML=PLSY.syms.length?"<b>Bibliothèque de cet appareil :</b><div class='row3' style='grid-template-columns:repeat(3,1fr);margin-top:6px'>"+PLSY.syms.map(function(s){return "<div style='display:flex;gap:4px;align-items:center'><button class='minor' style='flex:1;padding:6px 4px;font-size:.85em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' onclick=\"plCustListSel('"+s.id+"')\">"+plEsc(s.n)+"</button><button class='minor' style='padding:6px 8px' title='Supprimer' onclick=\"plCustDel('"+s.id+"')\">🗑️</button></div>"}).join("")+"</div>":""}
+function plCustListSel(id){var s=plCustSym(id);if(!s)return;CUI={svg:s.svg,vb:s.vb,ports:JSON.parse(JSON.stringify(s.ports||[]))};$("pl-cust-nom").value=s.n;$("pl-cust-l").value=Math.round(s.w*100);$("pl-cust-p").value=Math.round(s.h*100);plCustPrev()}
+function plCustDel(id){if(!confirm("Supprimer ce symbole de la bibliothèque ? Les objets déjà posés deviendront des rectangles gris."))return;PLSY.syms=PLSY.syms.filter(function(s){return s.id!==id});plCustStore();plCustBar();plCustListRefresh();plRender()}
+plCustLoad();plCustBar();
 function plObjTableHTML(objs){var r="";
   var om=plObjMeta();
   objs.forEach(function(o){var n=PL_OBJS[o.t]?PL_OBJS[o.t].n:o.t,m=om.get(o)||{};
+    if(o.t==="cust"){var syN=plCustSym(o.sid);n=syN?syN.n:"Symbole supprimé"} // v105
     if(o.t==="ann"&&m.letter)n="Annotation "+m.letter;
     if(o.t==="rad")n="Radiateur T"+(o.rt||"22");
     var pp=plRadPower(o);
     var dim=(o.t==="rad")?(Math.round(o.w*100)+(o.hh?(" x h"+Math.round(o.hh*100)):"")+" cm"):((o.t==="pv")?(o.nx+"×"+o.ny+" panneaux"+(o.tilt?" · "+o.tilt+"°":"")+" · à plat "+Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm"):((o.t==="velux"||o.t==="chim")?(Math.round(o.w*100)+" × "+Math.round((o.hs||o.h)*100)+" cm"+(o.tilt?" · "+o.tilt+"°":"")):((o.t==="fuel")?(Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm · h 135 cm"+(o.cap?(" · "+o.cap+" L"):"")):(Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm"))));
     r+="<tr><td>"+(m.num||"-")+"</td><td>"+plEsc(n)+"</td><td>"+((o.dim||o.t==="ann"||o.t==="north")?dim:"<i style='opacity:.6'>à vérifier</i>")+"</td><td>"+(pp?fmt(pp.p50,0)+" W · "+fmt(pp.p20,0)+" W":"-")+"</td><td>"+(o.nw?"<span style='color:#1e9e50;font-weight:600'>À installer</span>":"En place")+"</td><td>"+plEsc(o.rem||"")+"</td></tr>"});
   var nov=[]; // v75 : récap des objets aux dimensions non vérifiées (rien ne disparaît en silence)
-  objs.forEach(function(o){if(!o.dim&&o.t!=="ann"&&o.t!=="north"){var m2=om.get(o)||{};var nm=(o.t==="rad")?("Radiateur T"+(o.rt||"22")):(PL_OBJS[o.t]?PL_OBJS[o.t].n:o.t);nov.push(nm+(m2.num?" n°"+m2.num:""))}});
+  objs.forEach(function(o){if(!o.dim&&o.t!=="ann"&&o.t!=="north"){var m2=om.get(o)||{};var nm=(o.t==="rad")?("Radiateur T"+(o.rt||"22")):(o.t==="cust"?(plCustSym(o.sid)?plCustSym(o.sid).n:"Symbole supprimé"):(PL_OBJS[o.t]?PL_OBJS[o.t].n:o.t));nov.push(nm+(m2.num?" n°"+m2.num:""))}});
   if(nov.length)r+="<tr><td colspan='6' style='opacity:.65;font-style:italic'>Dimensions non vérifiées : "+plEsc(nov.join(", "))+"</td></tr>";
   return "<table><tr><th>N°</th><th>Objet</th><th>Dimensions</th><th>Puissance 75/65 · 45/35</th><th>État</th><th>Remarque</th></tr>"+r+"</table>"}
 function plObjMeta(){ // Map objet -> {num (doublons), letter (annotations A, B, C…)}
@@ -2968,11 +3070,13 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     if(oi2>=0){PL.objSel=oi2;PL.objDrag={i:oi2};plObjShowEdit();plRender();return}
     plPush();
     var cc=PL_OBJS[PL.objType]||PL_OBJS.boiler;
+    if(PL.objType.indexOf("cust:")===0){var csy=plCustSym(PL.objType.slice(5));if(!csy){alert("Symbole introuvable dans la bibliothèque locale.");return}cc={n:csy.n,w:csy.w,h:csy.h}} // v105 : symbole importé
     if(PL.objType==="rad")cc={n:cc.n,w:cc.w,h:RAD_TYPES["22"].d};
     var nw2={t:PL.objType,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,w:cc.w,h:cc.h,rot:0,fl:(PL.floor||0)};
     if(PL.objType==="pv"){nw2.ori="p";nw2.nx=1;nw2.ny=1;nw2.tilt=35;nw2.w=1.15;nw2.h=1.78*Math.cos(35*Math.PI/180)}
     if(PL.objType==="velux"){nw2.tilt=35;nw2.hs=0.98;nw2.w=0.78;nw2.h=0.98*Math.cos(35*Math.PI/180)}
     if(PL.objType==="s2dc")nw2.dim=1; // v104 : cotes réelles de la fiche constructeur -> pas "à vérifier"
+    if(PL.objType.indexOf("cust:")===0){nw2.t="cust";nw2.sid=PL.objType.slice(5);nw2.dim=1} // v105 : dimensions réelles saisies à l'import
     if(PL.objType==="chim"){nw2.tilt=35;nw2.hs=0.6;nw2.w=0.6;nw2.h=0.6*Math.cos(35*Math.PI/180)}
     PL.objs.push(nw2);
     PL.objSel=PL.objs.length-1;plObjShowEdit();plRender();return;
