@@ -813,7 +813,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v89 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v90 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1473,7 +1473,7 @@ function plObjAt(p){ // objet sous le doigt (rectangle pivete)
 }
 function plObjSVG(o,oi,gcol){ // dessin centré sur (0,0), en unites du plan (gcol : couleur imposée, pour l'étage voisin en transparence)
   var wu=o.w/PL.scale,hu=o.h/PL.scale,x0=-wu/2,y0=-hu/2;
-  var sel=(PL.mode==="obj"||PL.mode==="sel")&&PL.objSel===oi,col=sel?"#f5b800":(gcol||(o.nw?"#1e9e50":"#16324f")),i,h="";
+  var sel=(PL.mode==="obj"||PL.mode==="sel")&&oi>=0&&PL.objSel===oi,col=sel?"#f5b800":(gcol||(o.nw?"#1e9e50":"#16324f")),i,h="";
   h+="<g transform='translate("+o.x+","+o.y+") rotate("+(o.rot||0)+")'>";
   if(o.t==="tank"){ // ballon : cercle + axe
     h+="<ellipse cx='0' cy='0' rx='"+wu/2+"' ry='"+hu/2+"' fill='#fff' stroke='"+col+"' stroke-width='1.6'/>";
@@ -1981,16 +1981,6 @@ function plRender(){
     h+="<text x='"+(vb.x+8)+"' y='"+(vb.y+16)+"' font-size='9' fill='#7f97a3' font-style='italic'>"+plEsc(PL.floors[PL.ghost].name)+" (transparence)</text>";
     h+="</g>";
   }
-  if((PL.floor||0)>0&&PL.ghost!==((PL.floor||0)-1)){ // escaliers EN DESSOUS arrivant à cet étage (fl-1, « up ») : tracés en transparence pour signaler la trémie
-    h+="<g opacity='.5'>";
-    (PL.objs||[]).forEach(function(o){if(!o||o.t!=="stair"||o.dir==="down"||(o.fl||0)!==((PL.floor||0)-1))return;h+=plObjSVG(o,-1,"#8a9aa4")});
-    h+="</g>";
-  }
-  if(PL.ghost!==((PL.floor||0)+1)){ // escaliers AU-DESSUS descendant vers cet étage (fl+1, « down ») : tracés en transparence pour signaler l'arrivée
-    h+="<g opacity='.5'>";
-    (PL.objs||[]).forEach(function(o){if(!o||o.t!=="stair"||o.dir!=="down"||(o.fl||0)!==((PL.floor||0)+1))return;h+=plObjSVG(o,-1,"#8a9aa4")});
-    h+="</g>";
-  }
   h+="<g opacity='"+(PL.ghost!=null?".85":"1")+"'>"; // étage courant légèrement transparent quand l'étage voisin est affiché (dessous visible)
   var bandG=(PL.scale>0&&PL.wt>0)?Math.min(60,Math.max(1.5,PL.wt/PL.scale)):0;
   PL.rooms.map(function(r2,idx2){return idx2}).sort(function(x,y){return((x===PL.active)-(y===PL.active))||(x-y)}).forEach(function(ri){var Rm=PL.rooms[ri]; // 1) murs : axe du mur, épaisseur centrée ; pièce active dessinée en dernier
@@ -2219,6 +2209,14 @@ function plRender(){
     h+="<text x='"+(vb.x+8)+"' y='"+(vb.y+30)+"' font-size='9' fill='#b8860b'>📍 Position précise : touchez le coin de mur (A ou B) servant de référence, puis la distance du bord de l'ouverture en cm.</text>";}
   }
   if(!anyPts)h+="<text x='"+(vb.x+vb.w/2)+"' y='"+(vb.y+vb.h/2)+"' text-anchor='middle' fill='#8aa0ab' font-size='13'>Mode ✏️ : touchez ici pour poser le premier angle de la pièce</text>";
+  { // escaliers des étages VOISINS, dessinés EN DERNIER (par-dessus le remplissage blanc des pièces, éditeur ET impression) : fl-1 « up » (monte ici) + fl+1 « down » (descend ici)
+    if((PL.floor||0)>0&&PL.ghost!==((PL.floor||0)-1)){h+="<g opacity='.55'>";
+      (PL.objs||[]).forEach(function(o){if(!o||o.t!=="stair"||o.dir==="down"||(o.fl||0)!==((PL.floor||0)-1))return;h+=plObjSVG(o,-1,"#8a9aa4")});
+      h+="</g>"}
+    if(PL.ghost!==((PL.floor||0)+1)){h+="<g opacity='.55'>";
+      (PL.objs||[]).forEach(function(o){if(!o||o.t!=="stair"||o.dir!=="down"||(o.fl||0)!==((PL.floor||0)+1))return;h+=plObjSVG(o,-1,"#8a9aa4")});
+      h+="</g>"}
+  }
   h+="</g>";
   s.innerHTML=h;
   if(!PL.printAll)plObjListRefresh();
