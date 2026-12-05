@@ -864,10 +864,11 @@ del{opacity:.55}
           <p class="hint" style="margin:6px 0 0">Tap = points du tronçon (aimanté sur les tuyaux existants → Té). Les angles sont COURBÉS au rayon R = 1,5 × Ø (éditeur, impression et 3D ; pas aux montées ⬆/⬇ ni aux passages ⊕). « Pose » = hauteur habituelle du tronçon ; « Hauteur » + ⬆/⬇ = montée/descente à l'endroit atteint (ex. 0,50 → 2,50 m, puis le tracé repart à l'horizontale à la nouvelle hauteur). Tronçon sélectionné : tap sur un point → le supprimer ; tap sur un segment → insérer un point. Ø &gt; 55 mm : double trait. « ⊕ Sup/Inf » : le tronçon poursuit à l'étage au-dessus/en dessous (symbole ⊕ aux deux étages ; re-tap pour annuler). « ✂ Diviser » : active le couteau, puis tap sur un segment de tuyau → le tronçon est coupé en 2 à cet endroit (re-tap le bouton pour désactiver). Ne pas confondre avec le mode ✂️ de la barre principale, qui supprime un tronçon ENTIER (avec confirmation). PC/Mac : Ctrl+Z = annuler, Suppr/Retour = effacer l'élément sélectionné.</p>
         </div>
     <div id="pl-objbar" class="noprint" style="display:none;margin-top:10px">
-    <div class="row3" style="grid-template-columns:repeat(4,1fr)">
+    <div class="row3" style="grid-template-columns:repeat(5,1fr)">
       <div><button class="pl-mode" id="pl-cat-chaud" style="width:100%" onclick="plSetObjCat('chaud')">🔥 Chauffage</button></div>
       <div><button class="pl-mode" id="pl-cat-elec" style="width:100%" onclick="plSetObjCat('elec')">⚡ Élec · Eau · PV</button></div>
       <div><button class="pl-mode" id="pl-cat-toit" style="width:100%" onclick="plSetObjCat('toit')">🏠 Toiture</button></div>
+      <div><button class="pl-mode" id="pl-cat-san" style="width:100%" onclick="plSetObjCat('san')">🚿 Sanitaires</button></div>
       <div><button class="pl-mode" id="pl-cat-div" style="width:100%" onclick="plSetObjCat('div')">▭ Divers</button></div>
     </div>
     <div class="row3" style="grid-template-columns:repeat(4,1fr);margin-top:6px">
@@ -889,6 +890,13 @@ del{opacity:.55}
       <div><button class="pl-mode" id="pl-ob-pv" style="width:100%" onclick="plSetObj('pv')">🔆 Champ PV</button></div>
       <div><button class="pl-mode" id="pl-ob-velux" style="width:100%" onclick="plSetObj('velux')">🪟 Vélux</button></div>
       <div><button class="pl-mode" id="pl-ob-chim" style="width:100%" onclick="plSetObj('chim')">🧱 Cheminée</button></div>
+      <div><button class="pl-mode" id="pl-ob-lav" style="width:100%" onclick="plSetObj('lav')">🚿 Lavabo</button></div>
+      <div><button class="pl-mode" id="pl-ob-ev" style="width:100%" onclick="plSetObj('ev')">🧽 Évier</button></div>
+      <div><button class="pl-mode" id="pl-ob-wc" style="width:100%" onclick="plSetObj('wc')">🚽 WC</button></div>
+      <div><button class="pl-mode" id="pl-ob-dch" style="width:100%" onclick="plSetObj('dch')">💧 Douche</button></div>
+      <div><button class="pl-mode" id="pl-ob-bt" style="width:100%" onclick="plSetObj('bt')">🛁 Baignoire</button></div>
+      <div><button class="pl-mode" id="pl-ob-pc" style="width:100%" onclick="plSetObj('pc')">🔌 Prise</button></div>
+      <div><button class="pl-mode" id="pl-ob-lam" style="width:100%" onclick="plSetObj('lam')">💡 Point lumineux</button></div>
     </div>
     </div>
     <div class="row3 noprint" style="margin-top:10px;grid-template-columns:1fr 1fr 1fr">
@@ -1025,7 +1033,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v98 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v99 · 05/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1782,13 +1790,40 @@ var PL_OBJS={ // dimensions standards en metres (modifiables par objet)
   batt:{n:"Batterie photovoltaïque",w:0.6,h:0.22},
   pv:{n:"Champ photovoltaïque",w:1.15,h:1.46},
   velux:{n:"Vélux",w:0.78,h:0.8},
-  chim:{n:"Cheminée",w:0.6,h:0.6}
+  chim:{n:"Cheminée",w:0.6,h:0.6},
+  lav:{n:"Lavabo",w:0.6,h:0.45},
+  ev:{n:"Évier / vasque",w:0.8,h:0.5},
+  wc:{n:"WC",w:0.4,h:0.6},
+  dch:{n:"Douche",w:0.9,h:0.9},
+  bt:{n:"Baignoire",w:1.7,h:0.75},
+  pc:{n:"Prise de courant",w:0.12,h:0.12},
+  lam:{n:"Point lumineux",w:0.12,h:0.12}
 };
-var OBJ_CAT={boiler:"chaud",tank:"chaud",fuel:"chaud",rad:"chaud",pacout:"chaud",pacin:"chaud",clim:"chaud",elec:"elec",drain:"elec",water:"elec",inv:"elec",batt:"elec",pv:"toit",velux:"toit",chim:"toit",stair:"div",ann:"div",north:"div"};
+var PL_MEPCONN=["lav","ev","wc","dch","bt","water","boiler","tank","rad","drain","fuel"]; // v99 : symboles RACCORDABLES (le tuyau s'aimante sur leur bord)
+function plObjConnPt(o,p){ // v99 : point de raccord sur le bord du symbole le plus proche du doigt (unités plan)
+  var co=Math.cos((o.rot||0)*Math.PI/180),si=Math.sin((o.rot||0)*Math.PI/180);
+  var dx=p.x-o.x,dy=p.y-o.y,lx=dx*co+dy*si,ly=-dx*si+dy*co; // monde → local (rotation du symbole)
+  var hw=o.w/2/PL.scale,hh=o.h/2/PL.scale;
+  var cx=Math.max(-hw,Math.min(hw,lx)),cy=Math.max(-hh,Math.min(hh,ly));
+  if(cx===lx&&cy===ly){ // doigt DANS le symbole : pousser au bord le plus proche
+    if(hw-Math.abs(lx)<hh-Math.abs(ly))cx=(lx<0)?-hw:hw;else cy=(ly<0)?-hh:hh;
+  }
+  return{x:o.x+cx*co-cy*si,y:o.y+cx*si+cy*co};
+}
+function plObjConnHit(pt){ // v99 : ce point est-il posé sur le bord d'un symbole raccordable ? (pour dessiner le connecteur)
+  var i,o,c;
+  for(i=0;i<(PL.objs||[]).length;i++){o=PL.objs[i];
+    if(!o||PL_MEPCONN.indexOf(o.t)<0||(o.fl||0)!==(PL.floor||0))continue;
+    c=plObjConnPt(o,pt);
+    if(plDist(c,pt)<0.08)return c;
+  }
+  return null;
+}
+var OBJ_CAT={boiler:"chaud",tank:"chaud",fuel:"chaud",rad:"chaud",pacout:"chaud",pacin:"chaud",clim:"chaud",elec:"elec",drain:"elec",water:"elec",inv:"elec",batt:"elec",pv:"toit",velux:"toit",chim:"toit",stair:"div",ann:"div",north:"div",lav:"san",ev:"san",wc:"san",dch:"san",bt:"san",pc:"elec",lam:"elec"}; // v99 : san = sanitaires
 function plSetObj(t){PL.objType=t;PL.objSel=-1;$("pl-objedit").style.display="none";plObjBarHi();plRender()}
 function plObjBarHi(){PL.objCat=PL.objCat||"chaud";
   Object.keys(PL_OBJS).forEach(function(k){var b=$("pl-ob-"+k);if(b){b.parentNode.style.display=(OBJ_CAT[k]===PL.objCat)?"block":"none";b.classList.toggle("on",k===PL.objType&&PL.mode==="obj")}});
-  ["chaud","elec","toit","div"].forEach(function(c){var b=$("pl-cat-"+c);if(b)b.classList.toggle("on",c===PL.objCat&&PL.mode==="obj")})}
+  ["chaud","elec","san","toit","div"].forEach(function(c){var b=$("pl-cat-"+c);if(b)b.classList.toggle("on",c===PL.objCat&&PL.mode==="obj")})}
 function plSetObjCat(c){PL.objCat=c;plObjBarHi()}
 function plObjAt(p){ // objet sous le doigt (rectangle pivete)
   var i,o,dx,dy,co,si,pad=plRad(10);
@@ -1829,6 +1864,29 @@ function plObjSVG(o,oi,gcol){ // dessin centré sur (0,0), en unites du plan (gc
   }else if(o.t==="clim"){ // clim : cassette + volets
     h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.4'/>";
     for(i=1;i<=3;i++)h+="<line x1='"+(x0+wu*0.08)+"' y1='"+(y0+hu*i/4)+"' x2='"+(x0+wu*0.92)+"' y2='"+(y0+hu*i/4)+"' stroke='"+col+"' stroke-width='.7'/>";
+  }else if(o.t==="lav"||o.t==="ev"){ // v99 sanitaire : rect + vasque elliptique + robinet
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='1.4'/>";
+    h+="<ellipse cx='0' cy='0' rx='"+(wu*0.32)+"' ry='"+(hu*0.34)+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+    h+="<circle cx='0' cy='"+(y0+hu*0.22)+"' r='1.2' fill='"+col+"'/>";
+  }else if(o.t==="wc"){ // v99 WC : réservoir + cuvette elliptique
+    h+="<rect x='"+(-wu*0.3)+"' y='"+y0+"' width='"+(wu*0.6)+"' height='"+(hu*0.3)+"' fill='#fff' stroke='"+col+"' stroke-width='1.2'/>";
+    h+="<ellipse cx='0' cy='"+(hu*0.15)+"' rx='"+(wu*0.42)+"' ry='"+(hu*0.33)+"' fill='#fff' stroke='"+col+"' stroke-width='1.2'/>";
+  }else if(o.t==="dch"){ // v99 douche : receveur + diagonales + siphon
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#fff' stroke='"+col+"' stroke-width='1.4'/>";
+    h+="<line x1='"+x0+"' y1='"+y0+"' x2='"+(x0+wu)+"' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='.7'/>";
+    h+="<line x1='"+x0+"' y1='"+(y0+hu)+"' x2='"+(x0+wu)+"' y2='"+y0+"' stroke='"+col+"' stroke-width='.7'/>";
+    h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)*0.09+"' fill='none' stroke='"+col+"' stroke-width='1'/>";
+  }else if(o.t==="bt"){ // v99 baignoire : cuve arrondie
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='"+hu*0.45+"' fill='#fff' stroke='"+col+"' stroke-width='1.4'/>";
+    h+="<rect x='"+(x0+wu*0.09)+"' y='"+(y0+hu*0.16)+"' width='"+(wu*0.82)+"' height='"+(hu*0.68)+"' rx='"+hu*0.3+"' fill='none' stroke='"+col+"' stroke-width='.9'/>";
+  }else if(o.t==="pc"){ // v99 prise : cercle + 2 trous
+    h+="<circle cx='0' cy='0' r='"+wu/2+"' fill='#fff' stroke='"+col+"' stroke-width='1.4'/>";
+    h+="<circle cx='"+(-wu*0.14)+"' cy='0' r='"+wu*0.08+"' fill='"+col+"'/>";
+    h+="<circle cx='"+(wu*0.14)+"' cy='0' r='"+wu*0.08+"' fill='"+col+"'/>";
+  }else if(o.t==="lam"){ // v99 point lumineux : cercle + croix
+    h+="<circle cx='0' cy='0' r='"+wu/2+"' fill='#fff' stroke='"+col+"' stroke-width='1.4'/>";
+    h+="<line x1='"+(-wu/2-1.6)+"' y1='0' x2='"+(wu/2+1.6)+"' y2='0' stroke='"+col+"' stroke-width='1'/>";
+    h+="<line x1='0' y1='"+(-wu/2-1.6)+"' x2='0' y2='"+(wu/2+1.6)+"' stroke='"+col+"' stroke-width='1'/>";
   }else if(o.t==="ann"){ // point d'annotation : lettre dans un cercle de couleur
     var m0=PL._om?PL._om.get(o):null,lt=(m0&&m0.letter)?m0.letter:"?";
     h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)/2+"' fill='#f5b800' stroke='"+col+"' stroke-width='1.6'/>";
@@ -2462,6 +2520,11 @@ function plRender(){
       var ay=up?q4.y-1.2:q4.y+1.2,by=up?q4.y+4.4:q4.y-4.4;
       h+="<path d='M"+q4.x+" "+by+" L"+(q4.x-2)+" "+ay+" L"+(q4.x+2)+" "+ay+" Z' fill='"+col+"'/>";
       h+="<text x='"+q4.x+"' y='"+(up?q4.y-6.6:q4.y+10.4)+"' font-size='6' font-weight='bold' text-anchor='middle' fill='"+col+"'>"+q4.z.toFixed(2).replace(".",",")+" m</text>";
+    });
+    [pp.pts[0],pp.pts[pp.pts.length-1]].forEach(function(qe){ // v99 : connecteur — le bout du tuyau touche un symbole raccordable
+      if(!qe||typeof qe.z==="number")return;
+      var cE=plObjConnHit(qe);
+      if(cE)h+="<circle cx='"+cE.x+"' cy='"+cE.y+"' r='"+Math.max(1.8,w*0.6)+"' fill='#fff' stroke='"+col+"' stroke-width='1.3'/>";
     });
     if(pp.toPt&&pp.toFl===(pp.fl||0)+1)h+=plPipeRiserSVG(pp.toPt,col,w); // ⊕ : le tronçon poursuit à l'étage supérieur
     if(selP)pp.pts.forEach(function(q3){ // poignées des points (édition : supprimer / insérer)
@@ -3487,6 +3550,9 @@ function plPipeRiserSVG(q,col,w){ // symbole ⊕ : colonne montante (passage ver
 }
 function plPipeSnap(p,excl){ // aimantation sur un tuyau existant (n'importe où le long) → projection + normale
   var best=null,bd=plRad(12);
+  var ob=null,od=plRad(14); // v99 : connecteur d'un symbole raccordable (prioritaire : les tuyaux partent des symboles)
+  (PL.objs||[]).forEach(function(q){if(!q||PL_MEPCONN.indexOf(q.t)<0||(q.fl||0)!==(PL.floor||0))return;var c=plObjConnPt(q,p),dd=plDist(c,p);if(dd<od){od=dd;ob=c}});
+  if(ob)return ob;
   (PL.pipes||[]).forEach(function(pp,pi){
     if(pi===excl||(pp.fl||0)!==(PL.floor||0))return;
     for(var i=0;i<pp.pts.length-1;i++){var a=pp.pts[i],b=pp.pts[i+1],dd=plPtSegDist(p,a,b);
