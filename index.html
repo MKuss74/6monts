@@ -1099,7 +1099,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v109 · 06/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v110 · 06/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -2121,8 +2121,31 @@ function plObjDel(){if(PL.objSel<0||!PL.objs[PL.objSel])return;plPush();PL.objs.
 // --- v105 : bibliothèque de symboles SVG personnalisés (import + calibration réelle + raccords aimantés) ---
 var PLSY={syms:[]}; // HORS de PL : ne doit jamais entrer dans l'historique ni les fichiers de plan
 function plCustSym(id){for(var i=0;i<PLSY.syms.length;i++)if(PLSY.syms[i].id===id)return PLSY.syms[i];return null}
-function plCustLoad(){try{PLSY.syms=JSON.parse(localStorage.getItem("pl-custsyms")||"[]")}catch(e){PLSY.syms=[]}}
-function plCustStore(){try{localStorage.setItem("pl-custsyms",JSON.stringify(PLSY.syms.filter(function(s){return !s.nt})))}catch(e){alert(plQuotaMsg(e))}}
+function plCustLoad(){try{PLSY.syms=JSON.parse(localStorage.getItem("pl-custsyms")||"[]")}catch(e){PLSY.syms=[]}} // legacy : dernier recours si IndexedDB indisponible (mode privé)
+// --- v110 : bibliothèque dans IndexedDB (quota ~centaines de Mo, fini les 5 Mo) ---
+var PLIDB={db:null};
+function plIdbOpen(){return new Promise(function(res){try{var rq=indexedDB.open("pl6monts",1);
+  rq.onupgradeneeded=function(e){e.target.result.createObjectStore("kv")};
+  rq.onsuccess=function(e){PLIDB.db=e.target.result;res(PLIDB.db)};
+  rq.onerror=function(){res(null)};rq.onblocked=function(){res(null)}}
+  catch(e){res(null)}})}
+function plIdbGet(k){return new Promise(function(res){if(!PLIDB.db)return res(null);try{var rq=PLIDB.db.transaction("kv").objectStore("kv").get(k);rq.onsuccess=function(){res(rq.result)};rq.onerror=function(){res(null)}}catch(e){res(null)}})}
+function plIdbPut(k,v){return new Promise(function(res){if(!PLIDB.db)return res(false);try{var rq=PLIDB.db.transaction("kv","readwrite").objectStore("kv").put(v,k);rq.onsuccess=function(){res(true)};rq.onerror=function(){res(false)}}catch(e){res(false)}})}
+function plCustStore(){ // sauvegarde de la bibliothèque LOCALE (les ☁ ne sont jamais stockées) : IndexedDB, repli localStorage
+  var d=JSON.stringify(PLSY.syms.filter(function(s){return !s.nt}));
+  plIdbPut("custsyms",d).then(function(ok){
+    if(ok){try{localStorage.removeItem("pl-custsyms")}catch(e){}} // le reliquat localStorage de l'ancienne version ne sert plus
+    else{try{localStorage.setItem("pl-custsyms",d)}catch(e){alert(plQuotaMsg(e))}}})}
+function plCustBoot(){ // v110 : charge la bibliothèque (IndexedDB d'abord, migration automatique depuis localStorage la 1re fois)
+  return plIdbOpen().then(function(){return plIdbGet("custsyms")}).then(function(d){
+    if(d){try{var a=JSON.parse(d);if(Array.isArray(a))PLSY.syms=a}catch(e){}}
+    else{ // 1re exécution v110 : migrer l'ancien stockage localStorage vers IndexedDB
+      var lg=null;try{lg=localStorage.getItem("pl-custsyms")}catch(e){}
+      if(lg){try{var a2=JSON.parse(lg);if(Array.isArray(a2)&&a2.length)plIdbPut("custsyms",JSON.stringify(a2))}catch(e){}
+        try{localStorage.removeItem("pl-custsyms")}catch(e){}} // libère ~l'ancienne place occupée
+    }
+    plCustBar();plNetLoad();plRender();
+  })}
 function plQuotaMsg(e){ // v108.2 : stockage plein → montrer ce qui prend de la place (localStorage ~5 Mo, tout l'app y vit)
   var rows=[],i;for(i=0;i<localStorage.length;i++){var k=localStorage.key(i),v=null;try{v=localStorage.getItem(k)}catch(x){}rows.push({k:k,n:((v||"").length+ (k||"").length)/1024})}
   rows.sort(function(a,b){return b.n-a.n});
@@ -2244,7 +2267,7 @@ function plFichesOpen(i){var s=PLFICHE.syms[i];if(!s||!s.pdf)return;
       go(URL.createObjectURL(new Blob([u8],{type:"application/pdf"})))})
     .catch(function(){alert("Fiche non téléchargée (pas de connexion ?). La fiche PDF est sur le web : réessayez en ligne.")})}
   else go(s.pdf)}
-plCustLoad();plCustBar();plNetLoad();
+plCustLoad();plCustBar();plCustBoot(); // v110 : la bibliothèque est chargée depuis IndexedDB (asynchrone) puis nettoyée/rendue
 function plObjTableHTML(objs){var r="";
   var om=plObjMeta();
   objs.forEach(function(o){var n=PL_OBJS[o.t]?PL_OBJS[o.t].n:o.t,m=om.get(o)||{};
