@@ -982,6 +982,22 @@ del{opacity:.55}
       <div><button class="minor" style="width:100%" title="Exporter le bâtiment en fichier IFC (murs, dalles, ouvertures, fenêtres vitrées, portes)" onclick="plIFCExport()">⬇ Export IFC</button></div>
       <div><button class="minor" style="width:100%" onclick="pl3DOpen()">🧊 Vue 3D</button></div>
     </div>
+    <div id="pl-elevlist" class="hint noprint" style="margin:6px 0 0"></div>
+    <div id="pl-elev" style="display:none;position:fixed;inset:0;z-index:65;background:rgba(22,50,79,.6);overflow:auto">
+      <div style="max-width:680px;margin:20px auto;background:#fff;border-radius:14px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.3)">
+        <h3 style="margin:0 0 8px">🧱 Élévations murales</h3>
+        <p class="hint" style="margin:0 0 10px">Vue à plat d'un mur vu de l'intérieur de la pièce : ouvertures cotées + objets posés dans le recul. Cochez les murs à imprimer avec le plan.</p>
+        <div class="row3" style="grid-template-columns:2fr 1fr">
+          <div><label>Pièce</label><select id="pl-elev-room" style="width:100%" onchange="plElevRoomSel()"></select></div>
+          <div><label>Recul des objets (cm)</label><input type="text" id="pl-elev-rc" inputmode="decimal" onchange="plElevRC(this)"></div>
+        </div>
+        <div id="pl-elev-walls" style="margin-top:8px"></div>
+        <div id="pl-elev-prev" style="margin-top:10px;border:1px dashed #cfd8dc;border-radius:10px;min-height:100px;background:#f8fafb"></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="minor" style="flex:1" onclick="plElevClose()">✕ Fermer</button>
+        </div>
+      </div>
+    </div>
     <div id="pl-custimp" style="display:none;position:fixed;inset:0;z-index:70;background:rgba(22,50,79,.6);overflow:auto">
       <div style="max-width:640px;margin:20px auto;background:#fff;border-radius:14px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.3)">
         <h3 style="margin:0 0 8px">➕ Symbole SVG personnalisé</h3>
@@ -1080,7 +1096,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v106 · 06/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v107 · 06/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1756,7 +1772,7 @@ function emailFicheBois(){
 ["wb-pn","wb-pn-old","wb-thermo","wb-thermo-fil","wb-ecs","wb-dech","wb-cit","wb-date"].forEach(function(id){var el=$(id);if(el){el.addEventListener("input",wbCalc);el.addEventListener("change",wbCalc)}});
 loadBoisList();
 // --- Module Plans (dessin de pièce à l'échelle) ---
-var PL={rooms:[],active:0,scale:0,mode:"draw",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeD:20,pipeH:0.5,net:"ef",pipeOnly:false,penP:null,hoverP:null,curPipe:-1,fits:[],pipeFit:null,fitSel:-1,printAll:0,printMEP:0,cotes:0,hoverP0:null};
+var PL={rooms:[],active:0,scale:0,mode:"draw",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeD:20,pipeH:0.5,net:"ef",pipeOnly:false,penP:null,hoverP:null,curPipe:-1,fits:[],pipeFit:null,fitSel:-1,printAll:0,printMEP:0,cotes:0,hoverP0:null,elevs:[],elevRC:0.5};
 var plPtrs={};
 function plNewRoom(name){var fl=(PL.floor||0);var n=1;PL.rooms.forEach(function(r){if((r.fl||0)===fl)n++});return{name:name||("Pièce "+n),pts:[],closed:false,locks:[],ops:[],h:null,fl:fl}}
 function plRoomsOf(fl){return PL.rooms.filter(function(r){return (r.fl||0)===fl})}
@@ -2575,7 +2591,7 @@ document.addEventListener("keydown",function(e){ // v93 : raccourcis clavier du 
   }
 });
 function plPush(){ // historique pour l'annulation
-  PL.history.push({rooms:JSON.parse(JSON.stringify(PL.rooms)),objs:JSON.parse(JSON.stringify(PL.objs)),lines:JSON.parse(JSON.stringify(PL.lines||[])),pipes:JSON.parse(JSON.stringify(PL.pipes||[])),fits:JSON.parse(JSON.stringify(PL.fits||[])),floors:JSON.parse(JSON.stringify(PL.floors||[{name:"Étage 0"}])),active:PL.active,scale:PL.scale,pen:PL.pen,floor:PL.floor||0});
+  PL.history.push({rooms:JSON.parse(JSON.stringify(PL.rooms)),objs:JSON.parse(JSON.stringify(PL.objs)),lines:JSON.parse(JSON.stringify(PL.lines||[])),pipes:JSON.parse(JSON.stringify(PL.pipes||[])),fits:JSON.parse(JSON.stringify(PL.fits||[])),floors:JSON.parse(JSON.stringify(PL.floors||[{name:"Étage 0"}])),active:PL.active,scale:PL.scale,pen:PL.pen,floor:PL.floor||0,elevs:JSON.parse(JSON.stringify(PL.elevs||[]))}); // v107 : + elevs
   if(PL.history.length>60)PL.history.shift();
 }
 function plInside(Rm,p){var i,j,c=false,n=Rm.pts.length;if(!Rm.closed||n<3)return true;
@@ -2928,7 +2944,8 @@ function plRefreshRooms(){var sel=$("pl-roomsel");sel.innerHTML="";
   if(!rs.length){var R0=plNewRoom();PL.rooms.push(R0);rs=[R0]} // invariant : chaque étage a au moins une pièce
   if(PL.active<0||!PL.rooms[PL.active]||(PL.rooms[PL.active].fl||0)!==fl){PL.active=PL.rooms.indexOf(rs[0])}
   rs.forEach(function(Rm){var ri=PL.rooms.indexOf(Rm);var o=document.createElement("option");o.value=ri;
-    o.textContent=Rm.name+(Rm.closed?"":" (ouverte)");if(ri===PL.active)o.selected=true;sel.appendChild(o)})}
+    o.textContent=Rm.name+(Rm.closed?"":" (ouverte)");if(ri===PL.active)o.selected=true;sel.appendChild(o)});
+  plElevListRefresh()} // v107 : liste des élévations à imprimer sous les boutons
 function plSelFloor(){var v=parseInt($("pl-floorsel").value);if(isNaN(v))return;
   PL.floor=v;PL.pen=-1;PL.penL=null;PL.hoverL=null;PL.sel=-1;PL.drag=-1;PL.opSel=-1;PL.lineSel=-1;PL.objSel=-1;PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;
   $("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";
@@ -3947,7 +3964,7 @@ function plApplyLen(){
 }
 function plUndo(){ // annule la dernière action
   var h=PL.history.pop();
-  if(h){PL.rooms=h.rooms;if(h.objs)PL.objs=h.objs;if(h.lines)PL.lines=h.lines;if(h.pipes)PL.pipes=h.pipes;if(h.fits)PL.fits=h.fits;if(h.floors)PL.floors=h.floors;PL.active=h.active;PL.scale=h.scale;PL.pen=h.pen;if(typeof h.floor==="number"){PL.floor=Math.min(h.floor,PL.floors.length-1)}}
+  if(h){PL.rooms=h.rooms;if(h.objs)PL.objs=h.objs;if(h.lines)PL.lines=h.lines;if(h.pipes)PL.pipes=h.pipes;if(h.fits)PL.fits=h.fits;if(h.floors)PL.floors=h.floors;PL.active=h.active;PL.scale=h.scale;PL.pen=h.pen;if(typeof h.floor==="number"){PL.floor=Math.min(h.floor,PL.floors.length-1)}if(h.elevs)PL.elevs=h.elevs}
   else{var R=plR();if(R.closed)R.closed=false;else R.pts.pop()}
   PL.opSel=-1;$("pl-opbox").style.display="none";
   PL.sel=-1;PL.drag=-1;PL.snapped=false;PL.lineSel=-1;PL.penL=null;PL.hoverL=null;PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;$("pl-lenbox").style.display="none";plRefreshRooms();plRender();
@@ -3973,12 +3990,13 @@ function plClose(){var R=plR();if(R.pts.length>=3){plPush();R.closed=true;PL.pen
 function plClear(ask){ // v93 : confirmation avant de tout effacer (pièce + traits + tuyauterie de l'étage)
   if(ask!==false&&!confirm("Tout effacer sur CET étage (pièce active, traits, tuyauterie) ?\nRécupérable ensuite par Ctrl+Z ou ↺ Annuler."))return;
   plPush();var R=plR();R.pts=[];R.closed=false;R.locks=[];R.ops=[];PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.hover=null;PL.lines=[];PL.lineSel=-1;PL.penL=null;PL.hoverL=null;PL.pipes=(PL.pipes||[]).filter(function(pp){return (pp.fl||0)!==(PL.floor||0)});PL.fits=(PL.fits||[]).filter(function(fq){return plFitPipe(fq)});PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;PL.fitSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}
-function plData(){return{name:$("pl-nom").value,rooms:PL.rooms,objs:PL.objs,lines:PL.lines,pipes:PL.pipes,fits:PL.fits,scale:PL.scale,active:PL.active,wt:PL.wt,margin:PL.margin,floors:PL.floors,floor:PL.floor}}
+function plData(){return{name:$("pl-nom").value,rooms:PL.rooms,objs:PL.objs,lines:PL.lines,pipes:PL.pipes,fits:PL.fits,scale:PL.scale,active:PL.active,wt:PL.wt,margin:PL.margin,floors:PL.floors,floor:PL.floor,elevs:PL.elevs,elevRC:PL.elevRC}}
 function applyPlanData(d){
   $("pl-nom").value=d.name||"";
   if(d.rooms){PL.rooms=d.rooms}
   else PL.rooms=[{name:"Pièce 1",pts:d.pts||[],closed:!!d.closed,locks:d.locks||[]}]; // anciens plans mono-pièce
-  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0,dir:(o.dir==="down")?"down":undefined,cap:(o.t==="fuel"&&o.cap)?o.cap:undefined,dim:(o.dim===false||o.dim===true)?o.dim:undefined}});PL.objSel=-1;
+  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0,dir:(o.dir==="down")?"down":undefined,cap:(o.t==="fuel"&&o.cap)?o.cap:undefined,dim:(o.dim===false||o.dim===true)?o.dim:undefined,sid:(o.t==="cust")?o.sid:undefined}});PL.objSel=-1; // v105 : + sid (symbole importé) ; v107 : sid conservé au rechargement
+  PL.elevs=(d.elevs||[]).filter(function(e){return e&&PL.rooms[e.ri]&&e.w>=0&&e.w<plSegsOf(PL.rooms[e.ri]).length});PL.elevRC=(typeof d.elevRC==="number"&&d.elevRC>0)?d.elevRC:0.5; // v107 élévations
   PL.floors=(d.floors&&d.floors.length)?d.floors:[{name:"Étage 0"}];PL.floor=Math.max(0,Math.min(typeof d.floor==="number"?d.floor:0,PL.floors.length-1));PL.ghost=null;$("pl-ghost").value="0";$("pl-floorsel")&&plRefreshFloors();
   PL.lines=(d.lines||[]).filter(function(l){return l&&l.a&&l.b&&isFinite(l.a.x)&&isFinite(l.b.x)}).map(function(l){return{a:{x:l.a.x,y:l.a.y},b:{x:l.b.x,y:l.b.y},dash:l.dash?1:0}});PL.lineSel=-1;PL.penL=null;PL.hoverL=null;
   PL.pipes=(d.pipes||[]).filter(function(pp){return pp&&PL_NETS[pp.net]&&pp.pts&&pp.pts.length>1}).map(function(pp){return{net:pp.net,d:(typeof pp.d==="number")?pp.d:20,h:(typeof pp.h==="number")?pp.h:0.5,fl:(typeof pp.fl==="number")?pp.fl:0,toFl:(typeof pp.toFl==="number")?pp.toFl:undefined,toPt:(pp.toPt&&isFinite(pp.toPt.x)&&isFinite(pp.toPt.y))?{x:pp.toPt.x,y:pp.toPt.y}:undefined,pts:(pp.pts||[]).filter(function(q){return q&&isFinite(q.x)&&isFinite(q.y)}).map(function(q){return{x:q.x,y:q.y,z:(typeof q.z==="number")?q.z:undefined,up:q.up===1?1:0}}),_id:(typeof pp._id==="number")?pp._id:plPipeId()}}).filter(function(pp){return pp.pts.length>1});
@@ -4309,6 +4327,87 @@ function plIFCText(dat){ // construit le fichier STEP/IFC4 complet, testable san
   var txt="ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\nFILE_NAME('plan.ifc','"+new Date().toISOString()+"',("+S("6Monts "+APP_VER)+"),('6Monts'),('6Monts'),"+S(APP_VER)+",'');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n"+lines.join("\n")+"\nENDSEC;\nEND-ISO-10303-21;\n";
   return {txt:txt,nWin:nWin,nDoor:nDoor,nOpen:nOpen};
 }
+// --- v107 : élévations murales (vue à plat d'un mur, ouvertures + objets dans le recul) ---
+var PL_OBJS_H={boiler:1.2,tank:1.6,fuel:1.5,s2dc:1.33,rad:0.6,stair:2.6,pacout:0.6,pacin:1.8,clim:2.0,elec:1.4,drain:0.2,water:0.6,inv:1.7,batt:1.0,pv:0.15,velux:1.0,chim:2.0,lav:0.9,ev:0.9,wc:0.8,dch:2.0,bt:0.6,pc:0.3,lam:2.4}; // hauteur de pose par défaut (m), à affiner par type
+function plElevH(o){ // hauteur d'un objet posé au sol (m) : défaut par type ; cust → ht de sa fiche ; rad → hh saisi
+  if(o.t==="rad"&&o.hh>0)return o.hh;
+  if(o.t==="cust"){var s=plCustSym(o.sid);return (s&&s.ht>0)?s.ht:1.0}
+  return PL_OBJS_H[o.t]||1.0}
+function plElevName(ev){var R=PL.rooms[ev.ri];return R?(R.name+" · mur "+(ev.w+1)):"?"}
+function plElevListRefresh(){var el=$("pl-elevlist");if(!el)return;
+  var names=(PL.elevs||[]).filter(function(e){return PL.rooms[e.ri]}).map(plElevName);
+  el.innerHTML=names.length?" Élévations à imprimer avec le plan : <b>"+names.map(plEsc).join("</b>, <b>")+"</b>":" Élévations : aucune (🧱 pour en choisir)"}
+function plElevOpen(){var sel=$("pl-elev-room"),cur=[];
+  PL.rooms.forEach(function(R,i){if((R.fl||0)===(PL.floor||0))cur.push(i)});
+  if(!cur.length){alert("Créez d'abord une pièce sur cet étage.");return}
+  sel.innerHTML=cur.map(function(i){return "<option value='"+i+"'"+(i===(PL.active||0)?" selected":"")+">"+plEsc(PL.rooms[i].name)+"</option>"}).join("");
+  $("pl-elev-rc").value=Math.round((PL.elevRC||0.5)*100);
+  $("pl-elev").style.display="block";plElevRoomSel()}
+function plElevClose(){$("pl-elev").style.display="none"}
+function plElevRoomSel(){plElevRows();$("pl-elev-prev").innerHTML=""}
+function plElevRows(){var ri=parseInt($("pl-elev-room").value),el=$("pl-elev-walls"),R=PL.rooms[ri];
+  if(!R){el.innerHTML="";return}
+  if(!R.closed||R.pts.length<3){el.innerHTML="<p class='hint'>Fermez la pièce (✅ Fermer) pour définir ses murs.</p>";return}
+  var rows="";
+  plSegsOf(R).forEach(function(s,w){var L=plDist(R.pts[s[0]],R.pts[s[1]])*PL.scale,ck=PL.elevs.some(function(e){return e.ri===ri&&e.w===w});
+    rows+="<div style='display:flex;gap:6px;align-items:center;margin-top:4px'><label style='flex:1;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.9rem'><input type='checkbox' style='width:auto;margin:0'"+(ck?" checked":"")+" onchange='plElevTgl(this,"+ri+","+w+")'> Mur "+(w+1)+" · <b>"+fmt(L,2)+" m</b></label><button class='minor' style='padding:6px 10px' onclick='plElevView("+ri+","+w+")'>👁 Voir</button></div>"});
+  el.innerHTML=rows}
+function plElevTgl(inp,ri,w){plPush();
+  if(inp.checked){if(!PL.elevs.some(function(e){return e.ri===ri&&e.w===w}))PL.elevs.push({ri:ri,w:w})}
+  else PL.elevs=PL.elevs.filter(function(e){return !(e.ri===ri&&e.w===w)});
+  plElevListRefresh()}
+function plElevRC(inp){var v=parseFloat(String(inp.value).replace(",","."));if(v>0&&v<500)PL.elevRC=v/100;inp.value=Math.round((PL.elevRC||0.5)*100)}
+function plElevView(ri,w){$("pl-elev-prev").innerHTML=plElevSVG(ri,w,PL.elevRC||0.5,0)}
+function plElevSVG(ri,w,rc,prn){ // vue d'élévation intérieure du mur w de la pièce ri (coordonnées en mètres, y vers le bas dans le SVG)
+  var R=PL.rooms[ri];if(!R)return"<p class='hint' style='padding:14px'>Pièce introuvable.</p>";
+  var sg=plSegsOf(R)[w];if(!sg)return"<p class='hint' style='padding:14px'>Mur introuvable.</p>";
+  var A=R.pts[sg[0]],B=R.pts[sg[1]],dp=plDist(A,B);if(dp<0.01)return"<p class='hint' style='padding:14px'>Mur trop court.</p>";
+  var L=dp*PL.scale,H=R.h>0?R.h:2.5,Hs=R.h>0;
+  var ux=(B.x-A.x)/dp,uy=(B.y-A.y)/dp;
+  var sgn=1,k;for(k=0;k<R.pts.length;k++){if(k!==sg[0]&&k!==sg[1]){sgn=((R.pts[k].x-A.x)*uy-(R.pts[k].y-A.y)*ux)>=0?1:-1;break}}
+  var ops=(R.ops||[]).filter(function(o){return o&&o.w===w}).map(function(o){return{a:o.a,l:o.l,al:o.al||0,hy:o.hy||2.0,t:o.t}});
+  var sh=plSharedWall(ri,w);
+  if(sh){var Rj=PL.rooms[sh.rj];(Rj.ops||[]).forEach(function(o){if(!o||o.w!==sh.wj)return;
+    var a2=sh.eps>0?sh.shift+o.a:sh.shift-o.a-o.l;if(a2<-0.01||a2+(o.l||0)>L+0.01)return; // hors de ce mur
+    ops.push({a:a2,l:o.l,al:o.al||0,hy:o.hy||2.0,t:o.t})})}
+  ops.sort(function(a,b){return a.a-b.a});
+  var objs=[];
+  PL.objs.forEach(function(o){if(!o||(o.fl||0)!==(R.fl||0)||o.t==="ann"||o.t==="north")return;
+    var dx=o.x-A.x,dy=o.y-A.y,s2=dx*uy-dy*ux,d2=(dx*ux+dy*uy)*PL.scale;
+    if(d2<-0.2||d2>L+0.2)return;
+    if(Math.abs(s2)*PL.scale>rc)return;
+    if(R.closed&&Math.sign(s2)!==sgn&&Math.abs(s2)*PL.scale>0.05)return; // derrière le mur
+    var r=(o.rot||0)*Math.PI/180,ext=(o.w*Math.abs(Math.cos(r))+o.h*Math.abs(Math.sin(r)))/2;
+    var nm=o.t==="cust"?(plCustSym(o.sid)?plCustSym(o.sid).n:"Symbole importé"):(PL_OBJS[o.t]?PL_OBJS[o.t].n:"Objet");
+    objs.push({d:d2,ext:ext,ht:plElevH(o),n:nm})});
+  objs.sort(function(a,b){return b.d-a.d}); // du plus loin au plus près
+  var MX=Math.max(0.45,L*0.06),MT=0.55,MB=0.95,MW=0.45;
+  var vx=function(x){return MX+x},vy=function(y){return MT+H-y};
+  var F=function(v){return Math.round(v*1000)/1000};
+  var s="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 "+F(L+2*MX+2*MW)+" "+F(H+MT+MB)+"' style='width:100%;"+(prn?"":"max-height:52vh;")+"background:#fff'>";
+  s+="<rect x='"+F(MX)+"' y='"+F(MT)+"' width='"+F(L)+"' height='"+F(H)+"' fill='#fff' stroke='#333' stroke-width='0.035'/>";
+  s+="<rect x='"+F(MX-0.06)+"' y='"+F(MT+H)+"' width='"+F(L+0.12)+"' height='0.11' fill='#dfe5e9' stroke='#333' stroke-width='0.03'/>"; // sol
+  if(!Hs)s+="<line x1='"+F(MX)+"' y1='"+F(MT)+"' x2='"+F(MX+L)+"' y2='"+F(MT)+"' stroke='#c62828' stroke-width='0.03' stroke-dasharray='0.12 0.07'/><text x='"+F(MX+L/2)+"' y='"+F(MT-0.1)+"' font-size='0.13' text-anchor='middle' fill='#c62828'>HsP non saisie (2,50 m par défaut)</text>";
+  else s+="<text x='"+F(MX+L-0.02)+"' y='"+F(MT-0.1)+"' font-size='0.13' text-anchor='end' fill='#333'>HsP "+fmt(H,2)+" m</text>";
+  ops.forEach(function(o){var x1=vx(Math.max(0,o.a)),x2=vx(Math.min(L,o.a+o.l)),yb=vy(o.al+o.hy),yt=vy(o.al);
+    if(o.t==="win"){
+      s+="<rect x='"+F(x1)+"' y='"+F(yb)+"' width='"+F(x2-x1)+"' height='"+F(yt-yb)+"' fill='#d6e9f8' stroke='#333' stroke-width='0.03'/>";
+      s+="<line x1='"+F(x1)+"' y1='"+F((yb+yt)/2)+"' x2='"+F(x2)+"' y2='"+F((yb+yt)/2)+"' stroke='#333' stroke-width='0.02'/>";
+      s+="<text x='"+F((x1+x2)/2)+"' y='"+F(yb-0.08)+"' font-size='0.12' text-anchor='middle' fill='#123'>F "+fmt(o.l,2)+"×"+fmt(o.hy,2)+" · allège "+fmt(o.al,2)+"</text>";
+    }else{
+      s+="<rect x='"+F(x1)+"' y='"+F(yb)+"' width='"+F(x2-x1)+"' height='"+F(yt-yb)+"' fill='#fdf8ee' stroke='#333' stroke-width='0.03' stroke-dasharray='0.1 0.06'/>";
+      s+="<text x='"+F((x1+x2)/2)+"' y='"+F(yb-0.08)+"' font-size='0.12' text-anchor='middle' fill='#123'>Porte "+fmt(o.l,2)+" · h "+fmt(o.hy,2)+"</text>";
+    }});
+  objs.forEach(function(o){var x1=vx(o.d-o.ext),x2=vx(o.d+o.ext),yb=vy(o.ht),yt=vy(0);
+    s+="<rect x='"+F(x1)+"' y='"+F(yb)+"' width='"+F(Math.max(0.05,x2-x1))+"' height='"+F(yt-yb)+"' fill='#f2f5f7' fill-opacity='0.92' stroke='#666' stroke-width='0.022' stroke-dasharray='0.07 0.05'/>";
+    var fs=Math.min(0.13,Math.max(0.06,(x2-x1)*0.18));
+    s+="<text x='"+F((x1+x2)/2)+"' y='"+F((yb+yt)/2+fs/3)+"' font-size='"+F(fs)+"' text-anchor='middle' fill='#345'>"+plEsc(o.n.length>16?o.n.slice(0,15)+"…":o.n)+"</text>"});
+  s+="<line x1='"+F(MX)+"' y1='"+F(MT+H+0.5)+"' x2='"+F(MX+L)+"' y2='"+F(MT+H+0.5)+"' stroke='#555' stroke-width='0.02'/>";
+  s+="<line x1='"+F(MX)+"' y1='"+F(MT+H+0.42)+"' x2='"+F(MX)+"' y2='"+F(MT+H+0.58)+"' stroke='#555' stroke-width='0.02'/>";
+  s+="<line x1='"+F(MX+L)+"' y1='"+F(MT+H+0.42)+"' x2='"+F(MX+L)+"' y2='"+F(MT+H+0.58)+"' stroke='#555' stroke-width='0.02'/>";
+  s+="<text x='"+F(MX+L/2)+"' y='"+F(MT+H+0.44)+"' font-size='0.14' text-anchor='middle' fill='#123'>L = "+fmt(L,2)+" m</text>";
+  s+="<text x='"+F(MX)+"' y='"+F(MT-0.1)+"' font-size='0.13' fill='#123'>"+plEsc(R.name)+" · mur "+(w+1)+" — élévation intérieure</text></svg>";
+  return s}
 function plPrint(mep){ // v102 : mep=1 → plan MEP (tuyauterie + quantitatifs, SANS cotation ni table de pièces) ; mep absent → plan classique SANS MEP
   PL.printMEP=mep?1:0;
   PL.cotes=(!mep&&$("pl-print-cotes")&&$("pl-print-cotes").checked)?1:0; // tâche G : cotes de position à l'impression (jamais en MEP)
@@ -4343,6 +4442,13 @@ function plPrint(mep){ // v102 : mep=1 → plan MEP (tuyauterie + quantitatifs, 
       +((R.ops||[]).length?'<div style="margin-top:8px">'+plOpTableHTML(R)+'</div>':'')+'</div>';
   });
   PL.cotes=0;PL.printMEP=0; // v102 : reset des états d'impression MEP
+  if(!mep)(PL.elevs||[]).forEach(function(ev){ // v107 : pages d'élévation après les pages de pièces
+    var R=PL.rooms[ev.ri];if(!R||!R.closed||R.pts.length<3)return;
+    var sg=plSegsOf(R)[ev.w];if(!sg)return;
+    var Lw=plDist(R.pts[sg[0]],R.pts[sg[1]])*PL.scale;
+    html+='<div class="pg"><div class="phead">'+LOGO_INLINE+'<h2>Élévation — '+plEsc(R.name)+' · mur '+(ev.w+1)+'</h2></div>'
+      +'<p class="pinfo">Longueur : <b>'+fmt(Lw,2)+' m</b> · HsP : <b>'+((R.h>0)?fmt(R.h,2)+' m':'non saisie (2,50 m)')+'</b> · Recul objets : <b>'+fmt(PL.elevRC||0.5,2)+' m</b> · Ouvertures : <b>'+((R.ops||[]).filter(function(o){return o&&o.w===ev.w}).length)+'</b></p>'
+      +'<div class="psvg">'+plElevSVG(ev.ri,ev.w,PL.elevRC||0.5,1)+'</div></div>'});
   var d=document.createElement("div");d.id="pl-print";d.innerHTML=html;document.body.appendChild(d);
   var t=document.title;try{document.title=printFileName(mep?"plan-mep":"plan")}catch(e){} // v74 : même règle de nom de fichier
   document.body.classList.add("pc-plan");window.print();
