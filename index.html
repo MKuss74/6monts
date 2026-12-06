@@ -1099,7 +1099,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v108.1 · 06/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v108.2 · 06/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1401,7 +1401,7 @@ function currentProjData(){
 function saveProj(){
   var data=currentProjData();
   var name=($("p-nom").value||"chantier")+" · "+($("p-date").value||"");
-  try{var all=JSON.parse(localStorage.getItem("vc-list")||"{}");all[name]=data;localStorage.setItem("vc-list",JSON.stringify(all));loadList()}catch(e){alert("Sauvegarde impossible : "+e.message)}
+  try{var all=JSON.parse(localStorage.getItem("vc-list")||"{}");all[name]=data;localStorage.setItem("vc-list",JSON.stringify(all));loadList()}catch(e){alert(plQuotaMsg(e))}
 }
 function loadList(){
   var all={};
@@ -1485,7 +1485,7 @@ function prjSave(){ // sauvegarde TOUS les modules dans le projet courant
     prjBanner();prjListRefresh();
     var m=prjMods(all[PRJ.name].data),u=[];if(m.chauf)u.push("besoin thermique");if(m.boiler)u.push("boiler");if(m.bois)u.push("chaudière bois");if(m.plan)u.push("plans");
     alert("Projet « "+PRJ.name+" » sauvegardé ✓ ("+(u.length?u.join(" + "):"aucun module rempli")+")");
-  }catch(e){alert("Sauvegarde impossible : "+e.message)}
+  }catch(e){alert(plQuotaMsg(e))}
 }
 function prjLoad(name){
   var all=prjAll(),d=all[name];if(!d)return;
@@ -1618,7 +1618,7 @@ function boCalc(){
 function boData(){var d={};document.querySelectorAll("#s-boiler input,#s-boiler select,#s-boiler textarea").forEach(function(el){if(!el.id)return;d[el.id]=el.type==="checkbox"?el.checked:el.value});return d}
 function saveBoiler(){
   var name=((PRJ.name||"fiche")+" · "+($("bo-date").value||"")).trim();
-  try{var all=JSON.parse(localStorage.getItem("bo-list")||"{}");all[name]=boData();localStorage.setItem("bo-list",JSON.stringify(all));loadBoList()}catch(e){alert("Sauvegarde impossible : "+e.message)}
+  try{var all=JSON.parse(localStorage.getItem("bo-list")||"{}");all[name]=boData();localStorage.setItem("bo-list",JSON.stringify(all));loadBoList()}catch(e){alert(plQuotaMsg(e))}
 }
 function loadBoList(){
   var all={};try{all=JSON.parse(localStorage.getItem("bo-list")||"{}")}catch(e){all={}}
@@ -1704,7 +1704,7 @@ function wbCalc(){ // calculs et affichages conditionnels de la fiche bois
 function wbData(){var d={};document.querySelectorAll("#s-bois input,#s-bois select,#s-bois textarea").forEach(function(el){if(!el.id)return;d[el.id]=el.type==="checkbox"?el.checked:el.value});return d}
 function saveBois(){
   var name=((PRJ.name||"fiche")+" · "+($("wb-date").value||"")).trim();
-  try{var all=JSON.parse(localStorage.getItem("wb-list")||"{}");all[name]=wbData();localStorage.setItem("wb-list",JSON.stringify(all));loadBoisList()}catch(e){alert("Sauvegarde impossible : "+e.message)}
+  try{var all=JSON.parse(localStorage.getItem("wb-list")||"{}");all[name]=wbData();localStorage.setItem("wb-list",JSON.stringify(all));loadBoisList()}catch(e){alert(plQuotaMsg(e))}
 }
 function loadBoisList(){
   var all={};try{all=JSON.parse(localStorage.getItem("wb-list")||"{}")}catch(e){all={}}
@@ -2122,9 +2122,14 @@ function plObjDel(){if(PL.objSel<0||!PL.objs[PL.objSel])return;plPush();PL.objs.
 var PLSY={syms:[]}; // HORS de PL : ne doit jamais entrer dans l'historique ni les fichiers de plan
 function plCustSym(id){for(var i=0;i<PLSY.syms.length;i++)if(PLSY.syms[i].id===id)return PLSY.syms[i];return null}
 function plCustLoad(){try{PLSY.syms=JSON.parse(localStorage.getItem("pl-custsyms")||"[]")}catch(e){PLSY.syms=[]}}
-function plCustStore(){try{localStorage.setItem("pl-custsyms",JSON.stringify(PLSY.syms.filter(function(s){return !s.nt})))}catch(e){alert("Bibliothèque locale pleine : "+e.message)}}
+function plCustStore(){try{localStorage.setItem("pl-custsyms",JSON.stringify(PLSY.syms.filter(function(s){return !s.nt})))}catch(e){alert(plQuotaMsg(e))}}
+function plQuotaMsg(e){ // v108.2 : stockage plein → montrer ce qui prend de la place (localStorage ~5 Mo, tout l'app y vit)
+  var rows=[],i;for(i=0;i<localStorage.length;i++){var k=localStorage.key(i),v=null;try{v=localStorage.getItem(k)}catch(x){}rows.push({k:k,n:((v||"").length+ (k||"").length)/1024})}
+  rows.sort(function(a,b){return b.n-a.n});
+  var top=rows.slice(0,4).map(function(r){return r.k+" ("+(r.n>=1024?(r.n/1024).toFixed(1)+" Mo":Math.round(r.n)+" Ko")+")"}).join(", ");
+  return "Stockage de l'appareil PLEIN ("+(e&&e.message?e.message:"quota").slice(0,60)+"). Occupation : "+top+".\nSupprimez d'anciens projets ou plans (onglet 📂), ou des fiches PDF peu utilisées, puis réessayez."}
 var CUI={svg:null,vb:null,ports:[]};
-function plCustOpen(){CUI={svg:null,vb:null,ports:[],pdf:null,pdfN:""};$("pl-cust-nom").value="";$("pl-cust-l").value="";$("pl-cust-p").value="";$("pl-cust-h").value="";$("pl-cust-type").value="";$("pl-cust-marque").value="";$("pl-cust-puis").value="";$("pl-cust-file").value="";$("pl-cust-pdf").value="";$("pl-cust-pdfinfo").textContent="";$("pl-cust-prev").innerHTML="<p class='hint' style='padding:14px'>Chargez un fichier SVG…</p>";$("pl-cust-npts").textContent="0 raccord";plCustListRefresh();$("pl-custimp").style.display="block"}
+function plCustOpen(){CUI={svg:null,vb:null,ports:[],pdf:null,pdfN:"",editId:null};$("pl-cust-nom").value="";$("pl-cust-l").value="";$("pl-cust-p").value="";$("pl-cust-h").value="";$("pl-cust-type").value="";$("pl-cust-marque").value="";$("pl-cust-puis").value="";$("pl-cust-file").value="";$("pl-cust-pdf").value="";$("pl-cust-pdfinfo").textContent="";$("pl-cust-prev").innerHTML="<p class='hint' style='padding:14px'>Chargez un fichier SVG…</p>";$("pl-cust-npts").textContent="0 raccord";plCustListRefresh();$("pl-custimp").style.display="block"}
 function plCustClose(){$("pl-custimp").style.display="none"}
 function plCustSan(s){return s.replace(/<script[\s\S]*?<\/script>/gi,"").replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi,"").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi,"")}
 function plCustFile(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){plCustText(r.result,f.name.replace(/\.svg$/i,""))};r.readAsText(f)}
@@ -2169,7 +2174,10 @@ function plCustDoSave(){
   var nm=$("pl-cust-nom").value.trim()||"Symbole";
   var L=plCustNum("pl-cust-l"),P=plCustNum("pl-cust-p"),H=plCustNum("pl-cust-h");
   if(!(L>0&&P>0)){alert("Donnez les dimensions réelles de l'appareil (L × P en cm).");return}
-  PLSY.syms.push({id:"s"+Date.now().toString(36)+Math.floor(Math.random()*4096).toString(36),n:nm,svg:CUI.svg,vb:CUI.vb,w:L/100,h:P/100,ht:H>0?H/100:0,tp:$("pl-cust-type").value.trim(),mq:$("pl-cust-marque").value.trim(),pu:$("pl-cust-puis").value.trim(),pdf:CUI.pdf||"",pdfN:CUI.pdfN||"",ports:CUI.ports});
+  // v108.2 : édition d'une entrée existante → REMPLACEMENT (même id), pas un doublon à PDF dupliqué
+  var nu={id:(CUI.editId&&PLSY.syms.some(function(x){return x.id===CUI.editId}))?CUI.editId:("s"+Date.now().toString(36)+Math.floor(Math.random()*4096).toString(36)),n:nm,svg:CUI.svg,vb:CUI.vb,w:L/100,h:P/100,ht:H>0?H/100:0,tp:$("pl-cust-type").value.trim(),mq:$("pl-cust-marque").value.trim(),pu:$("pl-cust-puis").value.trim(),pdf:CUI.pdf||"",pdfN:CUI.pdfN||"",ports:CUI.ports};
+  var exI=-1;if(CUI.editId){PLSY.syms.forEach(function(x,i){if(x.id===CUI.editId)exI=i})}
+  if(exI>=0)PLSY.syms[exI]=nu;else PLSY.syms.push(nu);
   plCustStore();plCustBar();plCustClose()}
 function plCustBar(){var el=$("pl-custbar");if(!el)return;
   el.innerHTML=PLSY.syms.map(function(s){return "<div><button class='pl-mode' id='pl-ob-cust-"+s.id+"' style='width:100%;font-size:.85em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' title=\""+plEsc(s.n)+"\" onclick=\"plSetObj('cust:"+s.id+"')\">▦ "+plEsc(s.n)+"</button></div>"}).join("");
@@ -2177,7 +2185,7 @@ function plCustBar(){var el=$("pl-custbar");if(!el)return;
 function plCustBarHi(){PLSY.syms.forEach(function(s){var b=$("pl-ob-cust-"+s.id);if(b)b.classList.toggle("on",PL.objType==="cust:"+s.id&&PL.mode==="obj")})}
 function plCustListRefresh(){var el=$("pl-cust-list");if(!el)return;
   el.innerHTML=PLSY.syms.length?"<b>Bibliothèque de cet appareil :</b><div class='row3' style='grid-template-columns:repeat(3,1fr);margin-top:6px'>"+PLSY.syms.map(function(s){return "<div style='display:flex;gap:4px;align-items:center'><button class='minor' style='flex:1;padding:6px 4px;font-size:.85em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' title=\""+plEsc(s.n)+"\" onclick=\"plCustListSel('"+s.id+"')\">"+(s.nt?"☁ ":"")+plEsc(s.n)+"</button><button class='minor' style='padding:6px 8px' title='"+(s.nt?"Masquer (vient du web)":"Supprimer")+"' onclick=\"plCustDel('"+s.id+"')\">🗑️</button></div>"}).join("")+"</div>":""}
-function plCustListSel(id){var s=plCustSym(id);if(!s)return;CUI={svg:s.svg,vb:s.vb,ports:JSON.parse(JSON.stringify(s.ports||[])),pdf:s.pdf||null,pdfN:s.pdfN||""};$("pl-cust-nom").value=s.n;$("pl-cust-l").value=Math.round(s.w*100);$("pl-cust-p").value=Math.round(s.h*100);$("pl-cust-h").value=s.ht?Math.round(s.ht*100):"";$("pl-cust-type").value=s.tp||"";$("pl-cust-marque").value=s.mq||"";$("pl-cust-puis").value=s.pu||"";$("pl-cust-pdfinfo").textContent=s.pdf?("Fiche jointe : "+(s.pdfN||"PDF")):"";plCustPrev()}
+function plCustListSel(id){var s=plCustSym(id);if(!s)return;CUI={svg:s.svg,vb:s.vb,ports:JSON.parse(JSON.stringify(s.ports||[])),pdf:s.pdf||null,pdfN:s.pdfN||"",editId:s.id};$("pl-cust-nom").value=s.n;$("pl-cust-l").value=Math.round(s.w*100);$("pl-cust-p").value=Math.round(s.h*100);$("pl-cust-h").value=s.ht?Math.round(s.ht*100):"";$("pl-cust-type").value=s.tp||"";$("pl-cust-marque").value=s.mq||"";$("pl-cust-puis").value=s.pu||"";$("pl-cust-pdfinfo").textContent=s.pdf?("Fiche jointe : "+(s.pdfN||"PDF")):"";plCustPrev()}
 function plCustDel(id){var s=plCustSym(id);
   if(!confirm(s&&s.nt?"Masquer ce symbole ☁ (en ligne) sur cet appareil ?":"Supprimer ce symbole de la bibliothèque ? Les objets déjà posés deviendront des rectangles gris."))return;
   PLSY.syms=PLSY.syms.filter(function(x){return x.id!==id});
@@ -4053,7 +4061,7 @@ function applyPlanData(d){
 function savePlan(){
   var empty=true;PL.rooms.forEach(function(Rm){if(Rm.pts.length)empty=false});
   if(empty){alert("Le plan est vide : dessinez d'abord un contour.");return}
-  try{var all=JSON.parse(localStorage.getItem("pl-list")||"{}");all[$("pl-nom").value||"plan"]=plData();localStorage.setItem("pl-list",JSON.stringify(all));loadPlList()}catch(e){alert("Sauvegarde impossible : "+e.message)}
+  try{var all=JSON.parse(localStorage.getItem("pl-list")||"{}");all[$("pl-nom").value||"plan"]=plData();localStorage.setItem("pl-list",JSON.stringify(all));loadPlList()}catch(e){alert(plQuotaMsg(e))}
 }
 function loadPlList(){
   var all={};try{all=JSON.parse(localStorage.getItem("pl-list")||"{}")}catch(e){all={}}
