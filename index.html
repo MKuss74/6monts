@@ -1120,7 +1120,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v111 · 06/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v112 · 06/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -4558,6 +4558,76 @@ function plPrint(mep){ // v102 : mep=1 → plan MEP (tuyauterie + quantitatifs, 
   setTimeout(function(){document.body.classList.remove("pc-plan");if(d.parentNode)d.parentNode.removeChild(d);try{document.title=t}catch(e){}},800);
 }
 PL.rooms.push(plNewRoom());
+// --- v112 : saisie en fenêtre flottante (module plan, écrans tactiles, style Magicplan) ---
+var PLFL={el:null};
+function plFlClose(commit){ // ferme le floater ; commit=true → reporte la valeur + onchange comme une saisie normale
+  var d=$("pl-fl");if(!d)return;
+  var el=PLFL.el,i=$("pl-flin"),v=i?i.value:null;
+  if(commit&&el&&v!=null&&v!==el.value){el.value=v;if(el.onchange)el.onchange.call(el);else if(el.dispatchEvent)el.dispatchEvent(new Event("change"))}
+  if(d.parentNode)d.parentNode.removeChild(d);PLFL.el=null;
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+}
+function plFlKey(k){var i=$("pl-flin");if(!i)return; // pavé : < = effacer dernier, C = tout effacer
+  if(k==="<")i.value=String(i.value).slice(0,-1);else if(k==="C")i.value="";else i.value=String(i.value)+k;
+}
+function plFlVV(){var d=$("pl-fl");if(!d||!window.visualViewport)return; // pose la fenêtre juste au-dessus du clavier OS (champs texte)
+  var kb=(window.innerHeight||0)-visualViewport.height-visualViewport.offsetTop;
+  if(kb>0)d.style.bottom=Math.max(10,kb+8)+"px";else d.style.bottom="22%";
+}
+function plFloatOpen(el){
+  plFlClose(false);PLFL.el=el;
+  var ty=String(el.type||"text").toLowerCase();
+  var num=ty==="number"||/decimal|numeric/i.test(String(el.getAttribute("inputmode")||""));
+  var sep=ty==="number"?".":","; // type=number rejette la virgule ; plParseLen la remplace pour les champs texte
+  var keys=ty==="number"?["7","8","9","C","4","5","6","<","1","2","3",sep,"0","00","","✓"]
+                        :["7","8","9","C","4","5","6","<","1","2","3",sep,"0","m","cm","✓"]; // "m"/"cm" acceptés par plParseLen
+  var lb=null;try{lb=el.closest("div").querySelector("label")}catch(e){}
+  var d=document.createElement("div");d.id="pl-fl";
+  d.style.cssText="position:fixed;left:0;right:0;bottom:22%;z-index:95;display:flex;justify-content:center;pointer-events:none";
+  var box=document.createElement("div");box.id="pl-flbox";
+  box.style.cssText="pointer-events:auto;background:#fff;border-radius:14px;box-shadow:0 10px 34px rgba(0,0,0,.35);padding:10px;width:min(340px,92vw);box-sizing:border-box";
+  var r1=document.createElement("div");r1.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:6px";
+  var tt=document.createElement("span");tt.style.cssText="font-size:.78rem;color:#456;font-weight:700";tt.textContent=(lb&&lb.textContent)?lb.textContent:(el.id||"");
+  var xb=document.createElement("button");xb.className="minor";xb.style.cssText="padding:4px 10px";xb.textContent="✕";xb.onclick=function(){plFlClose(false)};
+  r1.appendChild(tt);r1.appendChild(xb);
+  var r2=document.createElement("div");r2.style.cssText="display:flex;gap:6px;margin-top:6px";
+  var inp=document.createElement("input");inp.id="pl-flin";inp.value=el.value||"";
+  inp.style.cssText="flex:1;font-size:1.15em;padding:8px;text-align:center";
+  inp.addEventListener("keydown",function(ev){if(ev&&ev.key==="Enter")plFlClose(true)});
+  if(num){inp.readOnly=true} // pavé intégré → aucun clavier OS, donc zéro rétrécissement/décalage de la vue
+  else{var im=el.getAttribute("inputmode");if(im)inp.setAttribute("inputmode",im)}
+  var ok=document.createElement("button");ok.className="primary";ok.style.cssText="padding:8px 18px;font-size:1.05em";ok.textContent="✓";ok.onclick=function(){plFlClose(true)};
+  r2.appendChild(inp);r2.appendChild(ok);
+  box.appendChild(r1);box.appendChild(r2);
+  if(num){ // pavé de chiffres 4×4
+    var pad=document.createElement("div");pad.id="pl-flpad";
+    pad.style.cssText="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px";
+    keys.forEach(function(kk){
+      var b=document.createElement("button");b.textContent=kk;
+      b.style.cssText="font-size:1.1em;padding:10px 0;border:1px solid #cdd5dd;border-radius:8px;background:#f2f5f8"+(kk==="✓"?";background:#2e7d32;color:#fff":"")+(kk===""?";opacity:.3":"");
+      b.onclick=kk==="✓"?function(){plFlClose(true)}:(kk===""?function(){}:function(){plFlKey(kk)});
+      pad.appendChild(b);
+    });
+    box.appendChild(pad);
+  }
+  d.appendChild(box);document.body.appendChild(d);
+  if(!num){try{inp.focus();if(inp.select)inp.select()}catch(e){}}
+  plFlVV();
+}
+function plFloatInit(){ // écrans tactiles uniquement ; sur PC la saisie directe reste plus rapide
+  if(!window.matchMedia||!matchMedia("(pointer:coarse)").matches)return;
+  var sec=document.getElementById("s-plans");if(!sec)return;
+  sec.addEventListener("pointerdown",function(e){
+    var t=e.target;if(!t||t.tagName!=="INPUT")return;
+    var ty=String(t.getAttribute("type")||"text").toLowerCase();
+    if(ty==="file"||ty==="checkbox"||ty==="radio"||ty==="button"||ty==="range"||t.readOnly||t.disabled)return;
+    e.preventDefault();
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    setTimeout(function(){plFloatOpen(t)},0);
+  });
+  if(window.visualViewport)visualViewport.addEventListener("resize",plFlVV);
+}
+plFloatInit();
 function plHelpToggle(){ // v111 : aide du module plan repliée par défaut, bouton ❓
   var h=$("pl-help");if(!h)return;var on=h.style.display!=="none";
   h.style.display=on?"none":"block";$("pl-helpbtn").classList.toggle("on",!on);
