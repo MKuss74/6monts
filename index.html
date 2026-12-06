@@ -100,7 +100,19 @@ td input,td select{padding:6px;font-size:.85rem}
 }
 #pl-tools button{width:46px!important;font-size:1.25em!important;padding:5px 0!important;white-space:nowrap}
 #pl-linebar{margin-top:4px!important}
-#pl-linebar span{display:none}
+}
+.pl-kpirow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pl-kpi{font-size:.72rem;background:#f0f7f8;border:1px solid #dce8ee;border-radius:14px;padding:3px 10px;color:#456;white-space:nowrap}
+.pl-kpi b{color:var(--accent)}
+@media(min-width:900px){ /* v111 : paysage PC/tablette — dessin à gauche, volet latéral contextuel à droite (style Magicplan) */
+  #pl-wrap{display:grid;grid-template-columns:minmax(0,1fr) 352px;gap:14px;align-items:start;margin-top:10px}
+  #pl-main{min-width:0}
+  #pl-side{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;padding:10px;background:#fafcfd;border:1px solid #e4ecf2;border-radius:12px}
+  #pl-main #pl-svg{width:100%!important;height:auto!important;max-height:calc(100vh - 30px)}
+  #pl-side label{font-size:.72rem}
+  #pl-side input,#pl-side select{font-size:.85rem;padding:6px 8px}
+  #pl-side button{font-size:.85rem}
+  #pl-side .hint{font-size:.72rem}
 }
 .tag{display:inline-block;font-size:.7rem;padding:2px 8px;border-radius:10px;font-weight:700}
 .tag.ok{background:#e3f2e5;color:var(--ok)}
@@ -788,31 +800,13 @@ del{opacity:.55}
 
 <section id="s-plans">
   <div class="card">
-    <h2>📐 Plan de pièce</h2>
-    <p class="hint">Plusieurs étages par plan : ➕ Étage, renommable (ex. RdC, Étage, Toiture) ; chaque étage a ses pièces (➕ Pièce, touchez un sommet existant pour y rattacher la nouvelle, aimanté). « Transparence » : dessinez en pointillé l'étage au-dessus ou en dessous par-dessus votre étage, le magnétisme s'y applique aussi. Pincez à 2 doigts pour zoomer, ou boutons ＋/－/⤢ ; bouton ✥ (à côté du zoom) : glissez pour déplacer le plan ; sur PC/Mac, un clic maintenu sur la molette fait la même chose. ✏️ Tracer : un sommet touché (cerclé doré) devient le départ. Une fois la pièce fermée, le tap suivant crée automatiquement la pièce suivante (plus besoin de ➕ Pièce) ; appuyez-vous sur un mur ou un sommet d'une pièce existante (aimanté n'importe où le long du mur) pour dessiner une pièce mitoyenne sans retracer le mur partagé. 👉 Sélection : touchez un mur → longueur réelle (la 1re mesure met le plan à l'échelle ; cotations verrouillées sur badge doré, libres en gris fin ; 🔓 Libérer déverrouille), épaisseur, hauteur, 🧱 Élévation et sa case « Imprimer l'élévation » ; touchez aussi sommets, ouvertures, objets, traits et tuyaux. ✂️ Mur : supprime le mur touché (un tuyau touché = tronçon ENTIER, avec confirmation ; pour couper en 2 : « ✂ Diviser » dans la barre 🚰). PC/Mac : Ctrl+Z = annuler, Suppr/Retour = effacer la sélection. ➖ Trait : annotation libre (pas un mur) — 1er tap = départ, 2e = arrivée, enchaînable ; type du trait (plein ou pointillé) sous les boutons ; longueur modifiable via 👉 puis « Longueur réelle » (échelle requise) ; effaçable via ✂️. ↺ Annuler défait la dernière action.</p>
-    <div class="row">
-      <div><label>Nom du plan</label><input type="text" id="pl-nom" placeholder="ex. Cave, Garage, Séjour..."></div>
-      <div><div class="kpi"><div><div class="lab">Surface (pièce active)</div><div class="val" id="pl-area">-</div></div><div><div class="lab">Volume</div><div class="val" id="pl-per">-</div></div><div><div class="lab">Hauteur sous plafond</div><div class="val" id="pl-hkpi">-</div></div></div></div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <h2 style="margin:0">📐 Plan de pièce</h2>
+      <button class="minor noprint" id="pl-helpbtn" style="padding:4px 10px" onclick="plHelpToggle()">❓ Aide</button>
     </div>
-    <div class="row noprint" style="margin-top:10px;grid-template-columns:2fr 1fr 1fr 1fr">
-      <div><label>Étage</label><select id="pl-floorsel"></select></div>
-      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plAddFloor()">+ Étage</button></div>
-      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plRenFloor()">✎ Nom</button></div>
-      <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Insérer un étage VIDE en dessous de l'étage courant (le contenu dessiné monte d'un niveau)" onclick="plInsFloorBelow()">+ Dessous</button></div>
-      <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Déplacer l'étage courant d'un niveau vers le haut" onclick="plMoveFloor(1)">▲</button></div>
-      <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Déplacer l'étage courant d'un niveau vers le bas" onclick="plMoveFloor(-1)">▼</button></div>
-      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plDelFloor()">🗑️</button></div>
-    </div>
-    <div class="row noprint" style="margin-top:8px;grid-template-columns:2fr 1fr 1fr 1fr">
-      <div><label>Pièce</label><select id="pl-roomsel"></select></div>
-      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plAddRoom()">+ Pièce</button></div>
-      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plRenRoom()">✎ Nom</button></div>
-      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plDelRoom()">🗑️</button></div>
-    </div>
-    <div class="row noprint" style="margin-top:8px;grid-template-columns:2fr 1fr 1fr 1fr">
-      <div><label>Transparence (étage voisin)</label><select id="pl-ghost"><option value="0">Aucune</option><option value="1">Étage au-dessus</option><option value="-1">Étage en dessous</option></select></div>
-      <div style="grid-column:span 3"><label>&nbsp;</label><div class="hint" style="margin:4px 0 0">L'étage affiché en transparence est dessiné en pointillé fin ; le magnétisme s'y applique aussi.</div></div>
-    </div>
+    <p class="hint noprint" id="pl-help" style="display:none;margin-top:8px">Plusieurs étages par plan : ➕ Étage, renommable (ex. RdC, Étage, Toiture) ; chaque étage a ses pièces (➕ Pièce, touchez un sommet existant pour y rattacher la nouvelle, aimanté). « Transparence » : dessinez en pointillé l'étage au-dessus ou en dessous par-dessus votre étage, le magnétisme s'y applique aussi. Pincez à 2 doigts pour zoomer, ou boutons ＋/－/⤢ ; bouton ✥ (à côté du zoom) : glissez pour déplacer le plan ; sur PC/Mac, un clic maintenu sur la molette fait la même chose. ✏️ Tracer : un sommet touché (cerclé doré) devient le départ. Une fois la pièce fermée, le tap suivant crée automatiquement la pièce suivante (plus besoin de ➕ Pièce) ; appuyez-vous sur un mur ou un sommet d'une pièce existante (aimanté n'importe où le long du mur) pour dessiner une pièce mitoyenne sans retracer le mur partagé. 👉 Sélection : touchez un mur → longueur réelle (la 1re mesure met le plan à l'échelle ; cotations verrouillées sur badge doré, libres en gris fin ; 🔓 Libérer déverrouille), épaisseur, hauteur, 🧱 Élévation et sa case « Imprimer l'élévation » ; touchez aussi sommets, ouvertures, objets, traits et tuyaux. ✂️ Mur : supprime le mur touché (un tuyau touché = tronçon ENTIER, avec confirmation ; pour couper en 2 : « ✂ Diviser » dans la barre 🚰). PC/Mac : Ctrl+Z = annuler, Suppr/Retour = effacer la sélection. ➖ Trait : annotation libre (pas un mur) — 1er tap = départ, 2e = arrivée, enchaînable ; type du trait (plein ou pointillé) sous les boutons ; longueur modifiable via 👉 puis « Longueur réelle » (échelle requise) ; effaçable via ✂️. ↺ Annuler défait la dernière action.</p>
+    <div id="pl-wrap">
+    <div id="pl-main">
     <div style="position:relative">
       <svg id="pl-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"></svg>
       <div class="noprint" style="position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:6px">
@@ -833,14 +827,40 @@ del{opacity:.55}
           <div><button class="pl-mode" id="pl-m-line" style="width:100%;font-size:1.5em" title="Tracer un trait d'annotation (pas un mur)">➖</button></div>
           <div><button class="pl-mode" id="pl-m-pipe" style="width:100%;font-size:1.5em" title="Tuyauterie : EF / EC / chauffage">🚰</button></div>
         </div>
+      </div>
+    </div>
+    <div id="pl-info" class="hint" style="margin-top:6px"></div>
+    </div>
+    <div id="pl-side">
+    <div class="pl-kpirow noprint">
+      <span class="pl-kpi">📐 <b id="pl-area">-</b></span>
+      <span class="pl-kpi">📦 <b id="pl-per">-</b></span>
+      <span class="pl-kpi">↕ HsP <b id="pl-hkpi">-</b></span>
+    </div>
+    <div class="row noprint" style="margin-top:10px;grid-template-columns:2fr 1fr 1fr 1fr">
+      <div><label>Étage</label><select id="pl-floorsel"></select></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plAddFloor()">+ Étage</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plRenFloor()">✎ Nom</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Insérer un étage VIDE en dessous de l'étage courant (le contenu dessiné monte d'un niveau)" onclick="plInsFloorBelow()">+ Dessous</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Déplacer l'étage courant d'un niveau vers le haut" onclick="plMoveFloor(1)">▲</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Déplacer l'étage courant d'un niveau vers le bas" onclick="plMoveFloor(-1)">▼</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plDelFloor()">🗑️</button></div>
+    </div>
+    <div class="row noprint" style="margin-top:8px;grid-template-columns:2fr 1fr 1fr 1fr">
+      <div><label>Pièce</label><select id="pl-roomsel"></select></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plAddRoom()">+ Pièce</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plRenRoom()">✎ Nom</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plDelRoom()">🗑️</button></div>
+    </div>
+    <div class="row noprint" style="margin-top:8px;grid-template-columns:2fr 1fr 1fr 1fr">
+      <div><label>Transparence (étage voisin)</label><select id="pl-ghost"><option value="0">Aucune</option><option value="1">Étage au-dessus</option><option value="-1">Étage en dessous</option></select></div>
+    </div>
         <div id="pl-linebar" class="noprint" style="display:none;margin-top:8px">
           <div class="row3 noprint" style="grid-template-columns:repeat(2,1fr)">
             <div><button class="pl-mode" id="pl-lb-0" style="width:100%" onclick="plLineType(0)">─<span> Trait plein</span></button></div>
             <div><button class="pl-mode" id="pl-lb-1" style="width:100%" onclick="plLineType(1)">┄<span> Trait pointillé</span></button></div>
           </div>
         </div>
-      </div>
-    </div>
     <div id="pl-pipebar" class="noprint" style="display:none;margin-top:8px">
           <div class="row3 noprint" style="grid-template-columns:repeat(8,1fr)">
             <div><button class="pl-mode" id="pl-net-ef" style="width:100%;color:#2f6f9f" onclick="plSetNet('ef')">🔵 EF</button></div>
@@ -970,7 +990,6 @@ del{opacity:.55}
       <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plObjApply()">✓ Appliquer</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plObjDel()">🗑️ Supprimer</button></div>
     </div>
-    <div id="pl-info" class="hint" style="margin-top:8px"></div>
     <div class="row noprint" style="margin-top:10px;grid-template-columns:repeat(5,1fr)">
       <div><button class="pl-mode on" id="pl-m-ortho" style="width:100%">🧲 90° ON</button></div>
       <div><button class="minor" id="pl-m-ramp" style="width:100%" onclick="plRampToggle()">📐₂ Longueur rampant</button></div>
@@ -986,6 +1005,8 @@ del{opacity:.55}
       <div><button class="minor" style="width:100%" onclick="plElevOpen()">🧱 Élévations murales</button></div>
     </div>
     <div id="pl-elevlist" class="hint noprint" style="margin:6px 0 0"></div>
+    </div>
+    </div>
     <div id="pl-elev" style="display:none;position:fixed;inset:0;z-index:65;background:rgba(22,50,79,.6);overflow:auto">
       <div style="max-width:680px;margin:20px auto;background:#fff;border-radius:14px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.3)">
         <h3 style="margin:0 0 8px">🧱 Élévations murales</h3>
@@ -1099,7 +1120,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v110 · 06/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v111 · 06/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1775,7 +1796,7 @@ function emailFicheBois(){
 ["wb-pn","wb-pn-old","wb-thermo","wb-thermo-fil","wb-ecs","wb-dech","wb-cit","wb-date"].forEach(function(id){var el=$(id);if(el){el.addEventListener("input",wbCalc);el.addEventListener("change",wbCalc)}});
 loadBoisList();
 // --- Module Plans (dessin de pièce à l'échelle) ---
-var PL={rooms:[],active:0,scale:0,mode:"draw",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeD:20,pipeH:0.5,net:"ef",pipeOnly:false,penP:null,hoverP:null,curPipe:-1,fits:[],pipeFit:null,fitSel:-1,printAll:0,printMEP:0,cotes:0,hoverP0:null,elevs:[],elevRC:0.5};
+var PL={rooms:[],active:0,scale:0,mode:"sel",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeD:20,pipeH:0.5,net:"ef",pipeOnly:false,penP:null,hoverP:null,curPipe:-1,fits:[],pipeFit:null,fitSel:-1,printAll:0,printMEP:0,cotes:0,hoverP0:null,elevs:[],elevRC:0.5};
 var plPtrs={};
 function plNewRoom(name){var fl=(PL.floor||0);var n=1;PL.rooms.forEach(function(r){if((r.fl||0)===fl)n++});return{name:name||("Pièce "+n),pts:[],closed:false,locks:[],ops:[],h:null,fl:fl}}
 function plRoomsOf(fl){return PL.rooms.filter(function(r){return (r.fl||0)===fl})}
@@ -4068,9 +4089,8 @@ function plClose(){var R=plR();if(R.pts.length>=3){plPush();R.closed=true;PL.pen
 function plClear(ask){ // v93 : confirmation avant de tout effacer (pièce + traits + tuyauterie de l'étage)
   if(ask!==false&&!confirm("Tout effacer sur CET étage (pièce active, traits, tuyauterie) ?\nRécupérable ensuite par Ctrl+Z ou ↺ Annuler."))return;
   plPush();var R=plR();R.pts=[];R.closed=false;R.locks=[];R.ops=[];PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.hover=null;PL.lines=[];PL.lineSel=-1;PL.penL=null;PL.hoverL=null;PL.pipes=(PL.pipes||[]).filter(function(pp){return (pp.fl||0)!==(PL.floor||0)});PL.fits=(PL.fits||[]).filter(function(fq){return plFitPipe(fq)});PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;PL.fitSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}
-function plData(){return{name:$("pl-nom").value,rooms:PL.rooms,objs:PL.objs,lines:PL.lines,pipes:PL.pipes,fits:PL.fits,scale:PL.scale,active:PL.active,wt:PL.wt,margin:PL.margin,floors:PL.floors,floor:PL.floor,elevs:PL.elevs,elevRC:PL.elevRC}}
+function plData(){return{name:(PRJ.name||""),rooms:PL.rooms,objs:PL.objs,lines:PL.lines,pipes:PL.pipes,fits:PL.fits,scale:PL.scale,active:PL.active,wt:PL.wt,margin:PL.margin,floors:PL.floors,floor:PL.floor,elevs:PL.elevs,elevRC:PL.elevRC}}
 function applyPlanData(d){
-  $("pl-nom").value=d.name||"";
   if(d.rooms){PL.rooms=d.rooms}
   else PL.rooms=[{name:"Pièce 1",pts:d.pts||[],closed:!!d.closed,locks:d.locks||[]}]; // anciens plans mono-pièce
   PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0,dir:(o.dir==="down")?"down":undefined,cap:(o.t==="fuel"&&o.cap)?o.cap:undefined,dim:(o.dim===false||o.dim===true)?o.dim:undefined,sid:(o.t==="cust")?o.sid:undefined}});PL.objSel=-1; // v105 : + sid (symbole importé) ; v107 : sid conservé au rechargement
@@ -4089,7 +4109,7 @@ function applyPlanData(d){
 function savePlan(){
   var empty=true;PL.rooms.forEach(function(Rm){if(Rm.pts.length)empty=false});
   if(empty){alert("Le plan est vide : dessinez d'abord un contour.");return}
-  try{var all=JSON.parse(localStorage.getItem("pl-list")||"{}");all[$("pl-nom").value||"plan"]=plData();localStorage.setItem("pl-list",JSON.stringify(all));loadPlList()}catch(e){alert(plQuotaMsg(e))}
+  try{var all=JSON.parse(localStorage.getItem("pl-list")||"{}");all[(PRJ.name||"plan")]=plData();localStorage.setItem("pl-list",JSON.stringify(all));loadPlList()}catch(e){alert(plQuotaMsg(e))}
 }
 function loadPlList(){
   var all={};try{all=JSON.parse(localStorage.getItem("pl-list")||"{}")}catch(e){all={}}
@@ -4493,7 +4513,7 @@ function plElevSVG(ri,w,rc,prn){ // vue d'élévation intérieure du mur w de la
 function plPrint(mep){ // v102 : mep=1 → plan MEP (tuyauterie + quantitatifs, SANS cotation ni table de pièces) ; mep absent → plan classique SANS MEP
   PL.printMEP=mep?1:0;
   PL.cotes=(!mep&&$("pl-print-cotes")&&$("pl-print-cotes").checked)?1:0; // tâche G : cotes de position à l'impression (jamais en MEP)
-  var nom=($("pl-nom").value||"Plan").trim();
+  var nom=((PRJ.name&&PRJ.name.trim())||"Plan");
   var closedAll=[];PL.rooms.forEach(function(R){if(R.closed&&R.pts.length>=3)closedAll.push(R)});
   var html="";
   PL.floors.forEach(function(F,fi){ // une page de vue d'ensemble par étage
@@ -4538,7 +4558,12 @@ function plPrint(mep){ // v102 : mep=1 → plan MEP (tuyauterie + quantitatifs, 
   setTimeout(function(){document.body.classList.remove("pc-plan");if(d.parentNode)d.parentNode.removeChild(d);try{document.title=t}catch(e){}},800);
 }
 PL.rooms.push(plNewRoom());
-plMode("draw");plRefreshFloors();plRefreshRooms();loadPlList();plLineBtnHi();
+function plHelpToggle(){ // v111 : aide du module plan repliée par défaut, bouton ❓
+  var h=$("pl-help");if(!h)return;var on=h.style.display!=="none";
+  h.style.display=on?"none":"block";$("pl-helpbtn").classList.toggle("on",!on);
+  try{localStorage.setItem("pl-help",on?"0":"1")}catch(e){}}
+plMode("sel");plRefreshFloors();plRefreshRooms();loadPlList();plLineBtnHi();
+try{if(localStorage.getItem("pl-help")==="1")plHelpToggle()}catch(e){}
 // --- PDF de la fiche boiler (générateur minimal, sans dépendance) ---
 function pdfEsc(s){return s.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)")}
 function pdfLatin1(s){var o="";for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);o+=String.fromCharCode(c>255?63:c)}return o}
