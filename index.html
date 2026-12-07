@@ -225,17 +225,7 @@ del{opacity:.55}
 
 <section id="s-projet">
   <div class="card">
-    <h2>1. Projet</h2>
-    <div class="row">
-      <div><label>Client / chantier</label><input id="p-nom" placeholder="Nom du client"></div>
-      <div><label>Date</label><input type="date" id="p-date"></div>
-    </div>
-    <div class="row">
-      <div><label>Adresse</label><input id="p-adr" placeholder="Rue, n°, localité"></div>
-    </div>
-  </div>
-  <div class="card">
-    <h2>2. Géométrie du volume protégé</h2>
+    <h2>1. Géométrie du volume protégé</h2>
     <label class="hint" style="font-weight:600">Dimensions extérieures de l'enveloppe chauffée (cave et grenier non chauffés exclus)</label>
     <div class="row3">
       <div><label>Saisie des dimensions</label><select id="g-in">
@@ -306,7 +296,7 @@ del{opacity:.55}
     <div class="hint" id="o-geo">At estimé = murs + toiture + sol (les fenêtres font partie des murs). Ajustez les dimensions si la maison n'est pas rectangulaire : entrez des dimensions "équivalentes".</div>
   </div>
   <div class="card">
-    <h2>3. Conditions de dimensionnement (Wallonie)</h2>
+    <h2>2. Conditions de dimensionnement (Wallonie)</h2>
     <div class="row">
       <div><label>Zone climatique (T° ext. de base)</label><select id="c-zone">
         <option value="-8">Plaine / centre (ex. Hesbaye, Liège) : -8 °C</option>
@@ -478,7 +468,7 @@ del{opacity:.55}
 
 <section id="s-crois">
   <div class="card">
-    <h2>3. Croisement des méthodes</h2>
+    <h2>Croisement des méthodes</h2>
     <div id="x-list"></div>
     <div class="kpi">
       <div><div class="lab">Puissance retenue (moyenne pondérée)</div><div class="val" id="X-P">- kW</div></div>
@@ -1146,7 +1136,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v129 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v130 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1196,7 +1186,7 @@ function geo(){
   var uWalls=uCount>0?(wallPerLvl-winPerLvl)*uCount+2*pign*uCount:0;
   var uRoof=(uCount>0||mode==="perdus")?roof:0;  // zone non chauffée : dernier niveau OU combles perdus (rampants + pignons)
   var A_slab=Le*We;                        // plancher entre partie chauffée et zone non chauffée
-  return {L:L,W:W,Le:Le,We:We,n:n,h:h,V:V,Vheat:Vheat,At:At,Sh:L*W*hCount,hCount:hCount,uCount:uCount,wallGross:wallGross,
+  return {L:L,W:W,Le:Le,We:We,n:n,h:h,V:V,Vheat:Vheat,At:At,Sh:L*W*n,hCount:hCount,uCount:uCount,wallGross:wallGross,
           uWalls:uWalls,uRoof:uRoof,A_slab:A_slab,win:win,winRatio:wallGross>0?win/wallGross:0,roof:mode,F:F};
 }
 function updateGeo(){
@@ -1451,9 +1441,8 @@ SUBTABS.forEach(function(t){
   $("subnav").appendChild(b);
 });
 function tileGo(lbl){document.querySelectorAll("nav button").forEach(function(x){if(x.textContent.indexOf(lbl)>=0)x.click()})}
-["g-in","g-A","g-shape","g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-fac","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-ventSel","c-pont","f-type","f-qte","f-chaud","f-ecs","f2-type","f2-qte","f2-chaud","f-2on","f-tint","f-hiver","f-exp","p-nom","p-adr","p-date"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
+["g-in","g-A","g-shape","g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-fac","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-ventSel","c-pont","f-type","f-qte","f-chaud","f-ecs","f2-type","f2-qte","f2-chaud","f-2on","f-tint","f-hiver","f-exp"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
 $("k-profil").addEventListener("change",applyProfil);
-$("p-date").valueAsDate=new Date();
 $("app-ver").textContent=APP_VER;
 if(location.protocol==="https:"&&"serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
 
@@ -1468,7 +1457,7 @@ function currentProjData(){
 }
 function saveProj(){
   var data=currentProjData();
-  var name=($("p-nom").value||"chantier")+" · "+($("p-date").value||"");
+  var name=((PRJ.name||"chantier")+" · "+isoDate("")).trim();
   try{var all=JSON.parse(localStorage.getItem("vc-list")||"{}");all[name]=data;localStorage.setItem("vc-list",JSON.stringify(all));loadList()}catch(e){alert(plQuotaMsg(e))}
 }
 function loadList(){
@@ -1523,7 +1512,7 @@ function prjDataCollect(){return{chauf:currentProjData(),boiler:boData(),bois:wb
 function prjMods(d){ // détection automatique des modules utilisés
   var m={chauf:false,boiler:false,bois:false,plan:false,clim:false};if(!d)return m;
   var c=d.chauf||{};
-  m.chauf=!!((c._rows&&c._rows.length)||["p-nom","p-adr","g-L","g-W","g-h","g-n","c-dj","f-qte"].some(function(k){var v=String(c[k]==null?"":c[k]).trim();if(!v)return false;var d=String((typeof DEFV!=="undefined"&&DEFV[k])||"").trim();return !d||v!==d})); // pas de faux positif : les champs g-*/f-qte ont des valeurs par défaut
+  m.chauf=!!((c._rows&&c._rows.length)||["g-L","g-W","g-h","g-n","c-dj","f-qte"].some(function(k){var v=String(c[k]==null?"":c[k]).trim();if(!v)return false;var d=String((typeof DEFV!=="undefined"&&DEFV[k])||"").trim();return !d||v!==d})); // pas de faux positif : les champs g-*/f-qte ont des valeurs par défaut
   var b=d.boiler||{};
   m.boiler=!!["bo-users","bo-concerne","bo-date","bo-type","bo-motif","bo-rem-pl","bo-rem-thd","bo-air"].some(function(k){return b[k]&&String(b[k]).trim()!==""});
   var w=d.bois||{};
@@ -1668,7 +1657,7 @@ function prjReset(){ // v71 : bouton « Nouveau projet » : backup auto PUIS eff
 function isoDate(v){var d=v?new Date(v+"T12:00:00"):new Date();var p=function(n){return ("0"+n).slice(-2)};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
 function printFileName(m){ // tâche M : NOM DU PROJET-6Monts-MODULE-AAAA-MM-JJ (v74 : aussi module Plans, v94 : fiche bois)
   var mod=(m==="boiler")?"Fiche boiler":(m==="bois")?"Fiche chaudière bois":(m==="chauf"?"Rapport besoin thermique":(m==="plan"?"Plan":"Module"));
-  var dv=(m==="boiler")?($("bo-date")&&$("bo-date").value):((m==="bois")?($("wb-date")&&$("wb-date").value):((m==="chauf")?($("p-date")&&$("p-date").value):""));
+  var dv=(m==="boiler")?($("bo-date")&&$("bo-date").value):((m==="bois")?($("wb-date")&&$("wb-date").value):""); // v130 : module chauf = date du jour (rubrique Projet supprimée, infos reprises sur l'accueil)
   var nom=(PRJ&&PRJ.name?String(PRJ.name):"Projet").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()||"Projet";
   return nom+"-6Monts-"+mod+"-"+isoDate(dv);
 }
@@ -4951,7 +4940,7 @@ function thGroups(){
 function thReport(){
   var G=thGroups();
   var h="<div class='print-only' style='display:none'>"+LOGO_INLINE+"<strong style='font-size:1.15rem'>6Monts · Rapport besoin thermique</strong>"+
-    "<div style='font-size:.85rem;opacity:.75;margin-top:2px'>Client : "+($("p-nom").value||"-")+"   |   Adresse : "+($("p-adr").value||"-")+"   |   Date : "+($("p-date").value||"-")+"</div>"+
+    "<div style='font-size:.85rem;opacity:.75;margin-top:2px'>Client : "+(PRJ.name||"-")+"   |   Adresse : "+(PRJ.adr||"-")+"   |   Date : "+isoDate("")+"</div>"+
     "<div style='height:3px;background:#f5b800;margin:8px 0 14px;border-radius:2px'></div></div><div class='repwrap'>";
   G.forEach(function(g){
     h+="<table class='rep"+(g.wide?" wide":"")+"'><tr><th colspan='"+(g.wide?5:2)+"'>"+g.t+"</th></tr>";
@@ -5007,9 +4996,9 @@ function emailFiche(){
 function emailRapTh(){
   var G=thGroups();
   G.forEach(function(g){if(g.wide){g.t="Parois détaillées";g.rows=g.rows.map(function(r){return [r[0],r.slice(1).join(" · ")]})}});
-  var meta={title:"6Monts · Rapport besoin thermique",sub:"Client : "+($("p-nom").value||"-")+"   |   Adresse : "+($("p-adr").value||"-")+"   |   Date : "+($("p-date").value||"-")};
+  var meta={title:"6Monts · Rapport besoin thermique",sub:"Client : "+(PRJ.name||"-")+"   |   Adresse : "+(PRJ.adr||"-")+"   |   Date : "+isoDate("")};
   var pdf=buildTablesPDF(G,meta);
-  var fname="rapport-thermique-"+(($("p-nom").value||"chantier").trim().replace(/\s+/g,"-"))+"-"+($("p-date").value||"")+".pdf";
+  var fname=printFileName("chauf")+".pdf";
   sharePDF(pdf,fname,"Rapport besoin thermique","Rapport de dimensionnement 6Monts");
 }
 function mergeImported(imported){
