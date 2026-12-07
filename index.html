@@ -928,13 +928,13 @@ del{opacity:.55}
     </div>
     <div class="row3 noprint" style="margin-top:10px;grid-template-columns:1fr 1fr 1fr">
       <div><label>Épaisseur murs (cm)</label><input type="number" id="pl-wt" min="5" max="60" step="1" value="20" onchange="plSetWt()"></div>
-      <div><label>Hauteur sous plafond (m)</label><input type="number" id="pl-h" min="0" max="10" step="0.05" onchange="plSetH()"></div>
+      <div><label>Hauteur sous plafond (cm)</label><input type="number" id="pl-h" min="0" max="1000" step="1" placeholder="250" onchange="plSetH()"></div>
       <div><label>Marge ext. objets (cm)</label><input type="number" id="pl-margin" min="0" max="300" step="10" value="50" onchange="plSetMargin()"></div>
     </div>
     <div id="pl-hsp" class="hint noprint" style="display:none;margin-top:10px;padding:10px;border:1px solid #f5b800;border-radius:10px;background:#fdf3d3">
-      <b>Pièce fermée :</b> n'oubliez pas de saisir la hauteur sous plafond (HsP) de <span id="pl-hsp-n"></span>.
+      <b>Pièce fermée :</b> n'oubliez pas de saisir la hauteur sous plafond (HsP, en cm : 250 = 2,50 m) de <span id="pl-hsp-n"></span>.
       <div style="display:flex;gap:6px;margin-top:6px;align-items:center">
-        <input type="number" id="pl-hsp-in" min="0" max="10" step="0.05" placeholder="2.50" style="max-width:100px">
+        <input type="number" id="pl-hsp-in" min="0" max="1000" step="1" placeholder="250" style="max-width:100px">
         <button class="primary" onclick="plHspOk()" style="padding:6px 14px">✓ HsP</button>
         <button class="minor" onclick="plHspHide()" style="padding:6px 10px">Plus tard</button>
       </div>
@@ -1120,7 +1120,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v112 · 06/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v113 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -2985,7 +2985,7 @@ function plRender(){
   var vol=(area&&R.h)?area*R.h:0;
   $("pl-per").textContent=vol?fmt(vol,2)+" m³":"-";
   $("pl-hkpi").textContent=R.h?fmt(R.h,2)+" m":"-";
-  $("pl-h").value=R.h||"";
+  $("pl-h").value=R.h?Math.round(R.h*100):""; // v113 : saisie HsP en cm (2,5 m → 250)
   $("pl-info").textContent=n?R.name+" · "+PL.rooms.length+(PL.rooms.length>1?" pièces":" pièce")+" · "+(R.closed?"contour fermé":"contour ouvert")+" · HsP "+(R.h?fmt(R.h,2)+" m":"non saisie")+" · "+(PL.scale>0?"échelle définie ✓":"échelle non définie : mode 👉, touchez un mur, tapez sa longueur réelle."):"";
   $("pl-close").style.display=(n>=3&&!R.closed)?"block":"none";
 }
@@ -3604,10 +3604,10 @@ function plRestoreShared(sh){ // re-colle la pièce active sur le coin partagé 
   if(Math.abs(dx)<0.01&&Math.abs(dy)<0.01)return;
   R.pts=R.pts.map(function(pp){return{x:pp.x+dx,y:pp.y+dy}});
 }
-function plSetH(){var R=plR(),v=parseFloat($("pl-h").value);R.h=(!isNaN(v)&&v>0&&v<10)?v:null;plHspHide();plRender()}
+function plSetH(){var R=plR(),v=parseFloat(String($("pl-h").value).replace(",","."));if(!isNaN(v)&&v>0){if(v>10)v=v/100}R.h=(!isNaN(v)&&v>0&&v<10)?v:null;plHspHide();plRender()} // v113 : saisie en cm par défaut (250 = 2,5 m) ; <10 = mètres
 function plHspShow(){var R=plR();if(R.h)return;$("pl-hsp-n").textContent=R.name;$("pl-hsp-in").value="";$("pl-hsp").style.display="block"}
 function plHspHide(){$("pl-hsp").style.display="none"}
-function plHspOk(){var R=plR(),v=parseFloat($("pl-hsp-in").value);if(!isNaN(v)&&v>0&&v<10)R.h=v;plHspHide();plRender()}
+function plHspOk(){var R=plR(),v=parseFloat(String($("pl-hsp-in").value).replace(",","."));if(!isNaN(v)&&v>0){if(v>10)v=v/100;if(v<10)R.h=v}plHspHide();plRender()} // v113 : cm par défaut
 function plSetWt(){var v=parseFloat($("pl-wt").value);PL.wt=(isNaN(v)||v<5||v>60)?0.2:v/100;$("pl-wt").value=Math.round(PL.wt*100);plRender()}
 function plWt(R,i){ // épaisseur effective du mur i (m) : mur > pièce > globale
   var w=(R.wts&&typeof R.wts[i]==="number"&&R.wts[i]>0)?R.wts[i]:((typeof R.wt==="number"&&R.wt>0)?R.wt:(PL.wt>0?PL.wt:0));
@@ -4559,10 +4559,12 @@ function plPrint(mep){ // v102 : mep=1 → plan MEP (tuyauterie + quantitatifs, 
 }
 PL.rooms.push(plNewRoom());
 // --- v112 : saisie en fenêtre flottante (module plan, écrans tactiles, style Magicplan) ---
-var PLFL={el:null};
+var PLFL={el:null,ro:false};
 function plFlClose(commit){ // ferme le floater ; commit=true → reporte la valeur + onchange comme une saisie normale
-  var d=$("pl-fl");if(!d)return;
-  var el=PLFL.el,i=$("pl-flin"),v=i?i.value:null;
+  var el=PLFL.el; // v113 : restaure l'état readOnly d'origine AVANT tout retour
+  if(el){try{el.readOnly=PLFL.ro}catch(e){}}
+  var d=$("pl-fl");if(!d){PLFL.el=null;return}
+  var i=$("pl-flin"),v=i?i.value:null;
   if(commit&&el&&v!=null&&v!==el.value){el.value=v;if(el.onchange)el.onchange.call(el);else if(el.dispatchEvent)el.dispatchEvent(new Event("change"))}
   if(d.parentNode)d.parentNode.removeChild(d);PLFL.el=null;
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
@@ -4576,6 +4578,7 @@ function plFlVV(){var d=$("pl-fl");if(!d||!window.visualViewport)return; // pose
 }
 function plFloatOpen(el){
   plFlClose(false);PLFL.el=el;
+  PLFL.ro=(el._plflRO!==undefined)?!!el._plflRO:!!el.readOnly;try{el.readOnly=true}catch(e){} // v113 : champ muet → le clavier OS ne peut PAS s'ouvrir, même si le navigateur le focus
   var ty=String(el.type||"text").toLowerCase();
   var num=ty==="number"||/decimal|numeric/i.test(String(el.getAttribute("inputmode")||""));
   var sep=ty==="number"?".":","; // type=number rejette la virgule ; plParseLen la remplace pour les champs texte
@@ -4617,14 +4620,31 @@ function plFloatOpen(el){
 function plFloatInit(){ // écrans tactiles uniquement ; sur PC la saisie directe reste plus rapide
   if(!window.matchMedia||!matchMedia("(pointer:coarse)").matches)return;
   var sec=document.getElementById("s-plans");if(!sec)return;
+  var okIn=function(t){ // champ éligible au floater
+    if(!t||t.tagName!=="INPUT")return false;
+    var ty=String(t.getAttribute("type")||t.type||"text").toLowerCase();
+    if(ty==="file"||ty==="checkbox"||ty==="radio"||ty==="button"||ty==="range"||ty==="submit")return false;
+    if(t.disabled)return false;
+    if(t.id==="pl-flin")return false;
+    return !PLFL._orig||true; // readOnly d'ORIGINE testé en dehors (champs déjà readOnly non éligibles)
+  };
+  var origRo=function(t){return !!t._plflRO}; // mémorisé au 1er pointerdown (avant notre propre readOnly)
   sec.addEventListener("pointerdown",function(e){
-    var t=e.target;if(!t||t.tagName!=="INPUT")return;
-    var ty=String(t.getAttribute("type")||"text").toLowerCase();
-    if(ty==="file"||ty==="checkbox"||ty==="radio"||ty==="button"||ty==="range"||t.readOnly||t.disabled)return;
+    var t=e.target;if(!okIn(t))return;
+    if(t.readOnly&&!t._plflRO)return; // readOnly d'origine (pas de nous) → pas de floater
+    t._plflRO=!!t.readOnly; // v113 : fige l'état d'origine AVANT de le modifier
     e.preventDefault();
+    try{t.readOnly=true}catch(ex){} // v113 : immédiat → le clavier OS n'a pas le temps de s'ouvrir au 1er tap
     if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
     setTimeout(function(){plFloatOpen(t)},0);
-  });
+  },true);
+  sec.addEventListener("focus",function(e){ // v113 : ceinture de sécurité — si le navigateur focus quand même le champ → floater
+    var t=e.target;if(!okIn(t)||PLFL.el===t)return;
+    if(t.readOnly&&!t._plflRO)return;
+    t._plflRO=!!t.readOnly;
+    if(t.blur)t.blur();
+    setTimeout(function(){plFloatOpen(t)},0);
+  },true);
   if(window.visualViewport)visualViewport.addEventListener("resize",plFlVV);
 }
 plFloatInit();
