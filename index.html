@@ -1121,7 +1121,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v116 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v117 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1808,7 +1808,10 @@ var plPtrs={};
 function plNewRoom(name){var fl=(PL.floor||0);var n=1;PL.rooms.forEach(function(r){if((r.fl||0)===fl)n++});return{name:name||("Pièce "+n),pts:[],closed:false,locks:[],ops:[],h:null,fl:fl}}
 function plRoomsOf(fl){return PL.rooms.filter(function(r){return (r.fl||0)===fl})}
 function plR(){return PL.rooms[PL.active]}
-function plXY(x,y){var s=$("pl-svg"),r=s.getBoundingClientRect(),vb=PL.vb;return{x:vb.x+(x-r.left)/r.width*vb.w,y:vb.y+(y-r.top)/r.height*vb.h}}
+function plXY(x,y){var s=$("pl-svg"),r=s.getBoundingClientRect(),vb=PL.vb;
+  var sc=Math.min(r.width/vb.w,r.height/vb.h); // v117 : l'élément peut être plus large/haut que le ratio du viewBox → le contenu est letterboxé (centré)
+  var ox=r.left+(r.width-vb.w*sc)/2,oy=r.top+(r.height-vb.h*sc)/2; // preserveAspectRatio par défaut = xMidYMid meet
+  return{x:vb.x+(x-ox)/sc,y:vb.y+(y-oy)/sc}}
 function plDist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function plRad(f){return Math.min(30,f*PL.vb.w/400)} // rayon de tolérance adapté au zoom
 function plSnap(p,ref){ // aimantation axes + 45° ; renvoie {x,y,s}
