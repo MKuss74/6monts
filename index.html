@@ -1133,7 +1133,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v125 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v126 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -4999,7 +4999,7 @@ function allData(){
 // Garde-fous anti-perte : toute écriture qui SUPPRIME ou VIDE des éléments existants déclenche un message
 // listant exactement ce qui serait perdu, avec confirmation obligatoire.
 var KNAMES={"prj-list":"projet","vc-list":"chantier chauffage","bo-list":"fiche boiler","wb-list":"fiche bois","pl-list":"plan"};
-function allDesc(all){var c=allCounts(all);return c[4]+" projet(s) · "+c[0]+" besoin(s) thermique(s) · "+c[1]+" fiche(s) boiler · "+c[2]+" fiche(s) bois · "+c[3]+" plan(s)"} // v125 : ordre [vc,bo,wb,pl,prj] — libellés corrigés (inversés projet/plan/bois avant v125)
+function allDesc(all){var c=allCounts(all);var iso=c[0]+c[1]+c[2]+c[3];return c[4]+" projet(s)"+(iso?" + "+iso+" élément(s) isolé(s) (anciens modules)":"")} // v126 : 1 projet = tous les modules → on n'énumère plus les listes séparées (elles restent sauvegardées/fusionnées)
 function allWhen(ts){if(!ts)return "?";var d=new Date(ts);return d.toLocaleDateString("fr-BE")+" "+d.toLocaleTimeString("fr-BE",{hour:"2-digit",minute:"2-digit"})}
 function lossReport(src,dst){ // ce qui serait PERDU si on remplaçait dst par src
   var lost=[],shrunk=[];
