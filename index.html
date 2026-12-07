@@ -16,20 +16,21 @@
 *{box-sizing:border-box}
 body{margin:0;padding:0 0 80px}
 header{background:var(--accent);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:10;box-shadow:0 2px 6px rgba(0,0,0,.2)}
-header h1{margin:0;font-size:1.15rem}
+header h1{margin:0;font-size:1.05rem}
 header h1 .six{color:var(--accent2);font-weight:800}
 header .sub{font-size:.75rem;opacity:.85}
 nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:#fff;border-bottom:1px solid #d8e0e2}
-nav button{flex:0 0 auto;border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:20px;padding:8px 14px;font-size:.85rem;font-weight:600;cursor:pointer}
+nav button{flex:0 0 auto;border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:20px;padding:6px 11px;font-size:.8rem;font-weight:600;cursor:pointer}
 nav button.active{background:var(--accent);color:#fff}
 section{display:none;padding:14px 12px;max-width:1040px;margin:0 auto}
 #s-pl{max-width:min(97vw,1750px)}
+#s-plans{max-width:min(99vw,1900px);padding:10px 8px} /* v114 : le module plan ne s'hérite plus de la limite 1040px → dessin plein écran sur grand écran */
 section.active{display:block}
-.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card{background:#fff;border-radius:12px;padding:10px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .card h2{margin:0 0 10px;font-size:1rem;color:var(--accent)}
 .card h3{margin:14px 0 8px;font-size:.9rem;color:#333}
-label{display:block;font-size:.8rem;font-weight:600;margin:10px 0 4px;color:#345}
-input,select{width:100%;padding:9px 10px;border:1px solid #c3ced2;border-radius:8px;font-size:1rem;background:#fff;color:#123}
+label{display:block;font-size:.72rem;font-weight:600;margin:7px 0 3px;color:#345}
+input,select{width:100%;padding:6px 8px;border:1px solid #c3ced2;border-radius:8px;font-size:.9rem;background:#fff;color:#123}
 input:focus,select:focus{outline:2px solid var(--accent2);border-color:var(--accent2)}
 textarea{width:100%;min-height:60px;padding:10px;border:1px solid #cfd8dc;border-radius:8px;font:inherit;box-sizing:border-box;background:#fff}
 @media print{.print-only{display:block!important}#s-boiler .card{break-inside:avoid}
@@ -46,7 +47,7 @@ body.pc-boiler #s-home{display:none!important}}
 .tile h3{margin:10px 0 6px;color:var(--accent)}
 .tile p{font-size:.85rem;opacity:.7;margin:0}
 .subnav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.subnav button{flex:1;min-width:130px;border:1px solid #cfd8dc;background:#fff;color:var(--accent);border-radius:10px;padding:10px 8px;font-size:.85rem;font-weight:600;cursor:pointer}
+.subnav button{flex:1;min-width:110px;border:1px solid #cfd8dc;background:#fff;color:var(--accent);border-radius:10px;padding:7px 6px;font-size:.8rem;font-weight:600;cursor:pointer}
 .subnav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
 #th-report{display:none}
 .rep.wide td:first-child{width:auto}
@@ -89,7 +90,7 @@ td input,td select{padding:6px;font-size:.85rem}
 @media(min-width:900px){ /* plan : outils en colonne verticale à droite du dessin (plus de défilement) */
 #pl-tools{position:absolute;top:50%;right:8px;transform:translateY(-50%);z-index:5;background:rgba(255,255,255,.88);padding:6px;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
 #pl-tools .row3{display:flex;flex-direction:column;gap:6px;margin:0}
-#pl-tools .row3>div{width:46px}
+#pl-tools .row3>div{width:40px}
 @media(min-width:900px){ /* tâche J : boîte 📐₂ Longueur rampant compacte sur une ligne (outils verticaux) */
   #pl-rampbox{grid-template-columns:1fr 1fr 1fr auto auto;gap:6px}
   #pl-rampbox>div{width:auto!important}
@@ -98,16 +99,16 @@ td input,td select{padding:6px;font-size:.85rem}
   #pl-rampbox button{width:auto!important;font-size:.85rem!important;padding:8px 8px!important;white-space:nowrap!important}
   #pl-rampbox .hint{grid-column:1/-1!important;font-size:.72rem;margin-top:2px}
 }
-#pl-tools button{width:46px!important;font-size:1.25em!important;padding:5px 0!important;white-space:nowrap}
+#pl-tools button{width:40px!important;font-size:1.1em!important;padding:4px 0!important;white-space:nowrap}
 #pl-linebar{margin-top:4px!important}
 }
 .pl-kpirow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .pl-kpi{font-size:.72rem;background:#f0f7f8;border:1px solid #dce8ee;border-radius:14px;padding:3px 10px;color:#456;white-space:nowrap}
 .pl-kpi b{color:var(--accent)}
 @media(min-width:900px){ /* v111 : paysage PC/tablette — dessin à gauche, volet latéral contextuel à droite (style Magicplan) */
-  #pl-wrap{display:grid;grid-template-columns:minmax(0,1fr) 352px;gap:14px;align-items:start;margin-top:10px}
+  #pl-wrap{display:grid;grid-template-columns:minmax(0,1fr) 328px;gap:10px;align-items:start;margin-top:8px}
   #pl-main{min-width:0}
-  #pl-side{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;padding:10px;background:#fafcfd;border:1px solid #e4ecf2;border-radius:12px}
+  #pl-side{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;padding:8px;background:#fafcfd;border:1px solid #e4ecf2;border-radius:12px}
   #pl-main #pl-svg{width:100%!important;height:auto!important;max-height:calc(100vh - 30px)}
   #pl-side label{font-size:.72rem}
   #pl-side input,#pl-side select{font-size:.85rem;padding:6px 8px}
@@ -118,8 +119,8 @@ td input,td select{padding:6px;font-size:.85rem}
 .tag.ok{background:#e3f2e5;color:var(--ok)}
 .tag.warn{background:#fff3e0;color:var(--warn)}
 .tag.bad{background:#fdecea;color:var(--bad)}
-button.minor{background:#eef2f3;border:1px solid #c3ced2;border-radius:8px;padding:7px 12px;font-size:.8rem;cursor:pointer;margin-top:8px}
-button.primary{background:var(--accent2);border:none;color:#1a1a1a;border-radius:10px;padding:11px 18px;font-size:.95rem;font-weight:700;cursor:pointer}
+button.minor{background:#eef2f3;border:1px solid #c3ced2;border-radius:8px;padding:5px 10px;font-size:.75rem;cursor:pointer;margin-top:6px}
+button.primary{background:var(--accent2);border:none;color:#1a1a1a;border-radius:10px;padding:7px 14px;font-size:.85rem;font-weight:700;cursor:pointer}
 .bar-wrap{background:#e2e8ea;border-radius:8px;height:22px;margin:6px 0;overflow:hidden}
 .bar{height:100%;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.7rem;font-weight:700}
 .note{font-size:.72rem;color:#789;background:#f6f9fa;border-left:3px solid var(--accent);padding:8px 10px;margin-top:10px;line-height:1.4}
@@ -1120,7 +1121,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v113 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v114 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -3340,10 +3341,12 @@ $("pl-svg").addEventListener("pointermove",function(e){
     if(vD){qL2={x:vD.x,y:vD.y}}
     else if(PL.ortho&&PL.lineDrag.k){var qD=plSnap(p,lnD[PL.lineDrag.k==="a"?"b":"a"]);qL2={x:qD.x,y:qD.y}}
     qL2={x:Math.round(qL2.x*10)/10,y:Math.round(qL2.y*10)/10};
-    if(PL.lineDrag.k){lnD[PL.lineDrag.k]={x:qL2.x,y:qL2.y}}
+    if(PL.lineDrag.k){ // v114 : l'angle déplacé entraîne les traits connectés (même point partagé)
+      var pk=lnD[PL.lineDrag.k];plLnMovePt(pk.x,pk.y,qL2.x,qL2.y,PL.lineDrag.i);lnD[PL.lineDrag.k]={x:qL2.x,y:qL2.y}}
     else{var dL={x:qL2.x-PL.lineDrag.start.x,y:qL2.y-PL.lineDrag.start.y};
-      lnD.a={x:Math.round((PL.lineDrag.orig.a.x+dL.x)*10)/10,y:Math.round((PL.lineDrag.orig.a.y+dL.y)*10)/10};
-      lnD.b={x:Math.round((PL.lineDrag.orig.b.x+dL.x)*10)/10,y:Math.round((PL.lineDrag.orig.b.y+dL.y)*10)/10}}
+      var na2={x:Math.round((PL.lineDrag.orig.a.x+dL.x)*10)/10,y:Math.round((PL.lineDrag.orig.a.y+dL.y)*10)/10},nb2={x:Math.round((PL.lineDrag.orig.b.x+dL.x)*10)/10,y:Math.round((PL.lineDrag.orig.b.y+dL.y)*10)/10};
+      plLnMovePt(lnD.a.x,lnD.a.y,na2.x,na2.y,PL.lineDrag.i);plLnMovePt(lnD.b.x,lnD.b.y,nb2.x,nb2.y,PL.lineDrag.i); // v114 : trait entier : les voisins suivent les extrémités
+      lnD.a={x:na2.x,y:na2.y};lnD.b={x:nb2.x,y:nb2.y}}
     plRender();return;
   }
   if(PL.drag>=0){
@@ -3988,6 +3991,10 @@ function plElevSelView(){ // v108 : bouton « 🧱 Élévation » du mur sélect
   if(PL.sel<0)return;
   plElevOpen(PL.active,PL.sel);
 }
+function plLnMovePt(ox,oy,nx,ny,skipLi){ // v114 : déplace TOUTES les extrémités de traits coïncidant avec ce point (contour connecté, comme les murs partagent leurs sommets)
+  (PL.lines||[]).forEach(function(ln,li){if(!ln||!ln.a)return;if(li===skipLi)return;
+    ["a","b"].forEach(function(k){var q=ln[k];if(q&&Math.abs(q.x-ox)<0.051&&Math.abs(q.y-oy)<0.051)ln[k]={x:nx,y:ny}})})
+}
 function plShowLineLen(){ // longueur d'un trait d'annotation (saisie possible une fois l'échelle définie)
   var ln=PL.lines[PL.lineSel];if(!ln)return;
   if(!(PL.scale>0)){$("pl-lenbox").style.display="none";return}
@@ -4002,7 +4009,9 @@ function plApplyLineLen(){var ln=PL.lines[PL.lineSel];if(!ln)return;
   var d=plDist(ln.a,ln.b);if(d<0.01){alert("Trait trop court.");return}
   plPush();
   var u=L/PL.scale;
-  ln.b={x:Math.round((ln.a.x+(ln.b.x-ln.a.x)/d*u)*10)/10,y:Math.round((ln.a.y+(ln.b.y-ln.a.y)/d*u)*10)/10};
+  var nb3={x:Math.round((ln.a.x+(ln.b.x-ln.a.x)/d*u)*10)/10,y:Math.round((ln.a.y+(ln.b.y-ln.a.y)/d*u)*10)/10};
+  plLnMovePt(ln.b.x,ln.b.y,nb3.x,nb3.y,PL.lineSel); // v114 : cote modifiée → les traits connectés à l'extrémité suivent
+  ln.b={x:nb3.x,y:nb3.y};
   PL.sel=-1;$("pl-lenbox").style.display="none";plRender();
 }
 function plShowLen(){var R=plR();if(PL.sel<0||!(PL.scale>0))return;var g=plSegs()[PL.sel],d=plDist(R.pts[g[0]],R.pts[g[1]])-(R.closed?plWtIn(R,PL.sel)/PL.scale:0);$("pl-len").value=PL.lenUnit==="cm"?(d*PL.scale*100).toFixed(1):(d*PL.scale).toFixed(2)}
