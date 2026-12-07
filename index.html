@@ -484,10 +484,26 @@ del{opacity:.55}
     <h2>Croisement des méthodes</h2>
     <div id="x-list"></div>
     <div class="kpi">
-      <div><div class="lab">Puissance retenue (moyenne pondérée)</div><div class="val" id="X-P">- kW</div></div>
-      <div><div class="lab">Écart max entre méthodes</div><div class="val" id="X-ec">-</div></div>
+      <div><div class="lab">Puissance pondérée (lignes cochées)</div><div class="val" id="X-P">- kW</div></div>
+      <div><div class="lab">Écart max entre méthodes cochées</div><div class="val" id="X-ec">-</div></div>
       <div><div class="lab">Besoin annuel estimé</div><div class="val" id="X-Q">- kWh/an</div></div>
-      <div><div class="lab">Besoin spécifique</div><div class="val" id="X-spec">- kWh/m²an</div></div>
+    </div>
+    <div style="margin-top:12px;background:#fdf3d3;border:2px solid #f5b800;border-radius:12px;padding:12px">
+      <div class="row">
+        <div><label style="font-weight:700">🔥 Puissance retenue pour la suite de l'étude</label><select id="x-sel" style="font-weight:600">
+          <option value="pond" selected>Puissance pondérée (moyenne des cochées)</option>
+          <option value="a">Méthode A · Bâtiment &amp; travaux (parois)</option>
+          <option value="bna">Méthode B · Consommation — sans appoint</option>
+          <option value="ba">Méthode B · Consommation — avec appoint</option>
+          <option value="man">Puissance manuelle</option>
+        </select><input type="number" id="x-man" value="" min="1" step="0.5" placeholder="Puissance en kW" style="display:none;margin-top:6px"></div>
+      </div>
+      <div class="kpi" style="margin-top:10px">
+        <div><div class="lab">Puissance retenue</div><div class="val" id="x-selout" style="font-size:1.25rem;color:#b06000">-</div></div>
+        <div><div class="lab">Besoin surfacique</div><div class="val" id="x-wm2">- W/m²</div></div>
+        <div><div class="lab">Besoin volumique</div><div class="val" id="x-wm3">- W/m³</div></div>
+      </div>
+      <div class="hint" style="margin-top:6px">W/m² = puissance ÷ surface chauffée du volume protégé · W/m³ = puissance ÷ volume protégé. Ces valeurs serviront de base aux autres modules (radiateurs, chaudière...).</div>
     </div>
     <div id="x-advise"></div>
     <div class="hint">Pondération : la méthode la plus fiable dépend de vos infos. En cas de doute, la consommation réelle (C) reflète le comportement réel, les parois (B) l'état physique du bâti, le K (A) est l'estimation la plus grossière.</div>
@@ -1149,7 +1165,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v132 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v133 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1415,36 +1431,58 @@ function calcC(){ // v95 : 2 combustibles (principal + appoint, case ☑ pour in
   det+=" · DJU "+dj+" · P moyenne 24h/24 = "+fmt(Peq/1000,1)+" kW · ×"+mult+" (marge design du projet) → P design = "+fmt(P/1000,1)+" kW";
   $("C-detail").textContent=det;
   RES.C=P;RES.Q=Q;
+  // v133 : variante SANS appoint pour le croisement (ligne « B · Consommation — sans appoint »)
+  var Qna=Q1,Hna=Qna*1000/(24*dj),Pna=Hna*dT()*mult;
+  RES.CNA=Pna;RES.QNA=Qna;
 }
 
 // --- Croisement
-var RES={A:0,B:0,C:0,Q:0};
+var RES={A:0,B:0,C:0,Q:0,CNA:0,QNA:0,PSEL:0};
 function calcX(){
   var g=geo();
-  var PA=RES.A,PC=RES.C;
-  var vals=[["A · Bâtiment & travaux (parois)",PA],["B · Consommation réelle",PC]].filter(function(v){return v[1]>0});
-  var max=Math.max.apply(null,vals.map(function(v){return v[1]}))||1;
+  var PA=RES.A;
+  var PBna=RES.QNA>0?RES.CNA:0; // B sans appoint (toujours si conso principale saisie)
+  var PBa=($("f-2on")&&$("f-2on").checked&&parseFloat($("f2-qte")?$("f2-qte").value:0)>0)?RES.C:0; // B avec appoint (si case + conso appoint)
+  var rows=[];
+  if(PA>0)rows.push({id:"a",lbl:"A · Bâtiment & travaux (parois)",p:PA});
+  if(PBna>0)rows.push({id:"bna",lbl:"B · Consommation — sans appoint",p:PBna});
+  if(PBa>0)rows.push({id:"ba",lbl:"B · Consommation — avec appoint",p:PBa});
+  var max=Math.max.apply(null,rows.map(function(r){return r.p}).concat([0]))||1;
   var colors=["#e36414","#0f4c5c","#5f0f40"];
-  var html=vals.map(function(v,i){
-    return "<div style='margin:10px 0'><b style='font-size:.8rem'>"+v[0]+"</b> : "+fmt(v[1]/1000,1)+" kW ("+fmt(v[1]/g.Sh,0)+" W/m²)"+
-    "<div class='bar-wrap'><div class='bar' style='width:"+Math.round(v[1]/max*100)+"%;background:"+colors[i%3]+"'>"+Math.round(v[1]/max*100)+"%</div></div></div>";
+  // état des cases « retenue » lu AVANT réécriture du HTML (les cases sont recréées à chaque calc)
+  var states={};
+  rows.forEach(function(r){var c=$("x-k"+r.id);states[r.id]=c?c.checked:true});
+  var html=rows.map(function(r,i){
+    return "<div style='margin:10px 0'><label style='display:flex;align-items:center;gap:8px'><input type='checkbox' id='x-k"+r.id+"' style='width:auto' "+(states[r.id]?"checked":"")+" onchange='calc()'> <b style='font-size:.8rem'>"+r.lbl+"</b></label>"+
+    " <b style='font-size:.8rem'></b><span style='font-size:.85rem'>"+fmt(r.p/1000,1)+" kW ("+fmt(r.p/g.Sh,0)+" W/m²)</span>"+
+    "<div class='bar-wrap'><div class='bar' style='width:"+Math.round(r.p/max*100)+"%;background:"+colors[i%3]+"'>"+Math.round(r.p/max*100)+"%</div></div></div>";
   }).join("");
   $("x-list").innerHTML=html;
-  if(vals.length){
-    var ps=vals.map(function(v){return v[1]});
-    var moy=ps.reduce(function(a,b){return a+b},0)/ps.length;
-    var wP=moy;
-    $("X-P").textContent=fmt(wP/1000,1)+" kW";
-    var ecart=(Math.max.apply(null,ps)-Math.min.apply(null,ps))/moy*100;
+  var ps=rows.filter(function(r){return states[r.id]}).map(function(r){return r.p});
+  var wP=ps.length?ps.reduce(function(a,b){return a+b},0)/ps.length:0;
+  $("X-P").textContent=wP>0?fmt(wP/1000,1)+" kW":"-";
+  if(ps.length>1){
+    var ecart=(Math.max.apply(null,ps)-Math.min.apply(null,ps))/wP*100;
     $("X-ec").innerHTML=fmt(ecart,0)+" % <span class='tag "+(ecart<15?"ok":ecart<30?"warn":"bad")+"'>"+(ecart<15?"cohérent":ecart<30?"à creuser":"divergent")+"</span>";
-    var Q=RES.Q>0?RES.Q:(wP*1000/((parseFloat($("c-tint").value)||21)-parseFloat($("c-zone").value)))*parseFloat($("c-dj").value)*24/1000*0.75;
-    $("X-Q").textContent=fmt(Q,0);
-    $("X-spec").textContent=fmt(Q/g.Sh,0);
-    var adv="";
-    if(ecart>=30)adv+="<p class='hint' style='color:var(--warn)'>⚠️ Écart important : vérifiez les surfaces, le K choisi et la consommation déclarée (année complète ? ECS ? annexe chauffée ?). La consommation inclut le comportement réel (intermittence) et sous-estime la puissance de relance.</p>";
-    adv+="<p class='hint'>💡 Puissance de production à prévoir ≥ "+fmt(wP/1000,1)+" kW, + 10-20 % de marge de relance pour chaudière (moins pour PAC bien dimensionnée). Vérifier aussi le besoin d'ECS et l'éventuel chauffe-eau.</p>";
-    $("x-advise").innerHTML=adv;
-  } else {$("X-P").textContent="-";$("X-ec").textContent="-";$("X-Q").textContent="-";$("X-spec").textContent="-";}
+  } else $("X-ec").textContent="-";
+  var Q=RES.Q>0?RES.Q:(wP>0?(wP*1000/dT())*parseFloat($("c-dj").value)*24/1000*0.75:0);
+  $("X-Q").textContent=Q>0?fmt(Q,0)+" kWh/an":"-";
+  // v133 : puissance retenue pour la suite de l'étude
+  var xs=$("x-sel")?$("x-sel").value:"pond";
+  if($("x-man"))$("x-man").style.display=xs==="man"?"block":"none";
+  var Pres=0;
+  if(xs==="a")Pres=PA;else if(xs==="bna")Pres=PBna;else if(xs==="ba")Pres=PBa;
+  else if(xs==="man")Pres=(parseFloat($("x-man")?$("x-man").value:0)||0)*1000;
+  else Pres=wP;
+  RES.PSEL=Pres; // consommé plus tard par les autres modules (radiateurs, chaudière...)
+  $("x-selout").textContent=Pres>0?fmt(Pres/1000,1)+" kW":"-";
+  $("x-wm2").textContent=Pres>0&&g.Sh>0?fmt(Pres/g.Sh,0)+" W/m²":"-";
+  $("x-wm3").textContent=Pres>0&&g.V>0?fmt(Pres/g.V,0)+" W/m³":"-";
+  var adv="";
+  if(ps.length>1){var ec=(Math.max.apply(null,ps)-Math.min.apply(null,ps))/wP*100;
+    if(ec>=30)adv+="<p class='hint' style='color:var(--warn)'>⚠️ Écart important : vérifiez les surfaces, le K choisi et la consommation déclarée (année complète ? ECS ? annexe chauffée ?). La consommation inclut le comportement réel (intermittence) et sous-estime la puissance de relance.</p>";}
+  if(Pres>0)adv+="<p class='hint'>💡 Puissance de production à prévoir ≥ "+fmt(Pres/1000,1)+" kW, + 10-20 % de marge de relance pour chaudière (moins pour PAC bien dimensionnée). Vérifier aussi le besoin d'ECS et l'éventuel chauffe-eau.</p>";
+  $("x-advise").innerHTML=adv;
 }
 function calc(){updateGeo();calcB();calcC();calcX()}
 
@@ -1472,7 +1510,7 @@ SUBTABS.forEach(function(t){
   $("subnav").appendChild(b);
 });
 function tileGo(lbl){document.querySelectorAll("nav button").forEach(function(x){if(x.textContent.indexOf(lbl)>=0)x.click()})}
-["g-in","g-A","g-shape","g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-fac","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-infSel","c-vmcSel","c-vmcQ","c-pont","f-type","f-qte","f-chaud","f-ecs","f2-type","f2-qte","f2-chaud","f2-usage","f2-tc","f-2on","f-tint","f-hiver","f-exp"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
+["g-in","g-A","g-shape","g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-fac","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-infSel","c-vmcSel","c-vmcQ","c-pont","f-type","f-qte","f-chaud","f-ecs","f2-type","f2-qte","f2-chaud","f2-usage","f2-tc","f-2on","f-tint","f-hiver","f-exp","x-sel","x-man"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
 $("k-profil").addEventListener("change",applyProfil);
 $("app-ver").textContent=APP_VER;
 if(location.protocol==="https:"&&"serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
