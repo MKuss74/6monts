@@ -205,14 +205,15 @@ del{opacity:.55}
   </div>
   <div class="card" style="margin-top:14px">
     <h2>Sauvegarde &amp; synchro</h2>
-    <p class="hint">Tous les modules en un fichier : chauffage + boiler + plans.</p>
+    <p class="hint">Le Drive est la mémoire principale de l'app (dossier applicatif de votre compte Google) ; cet appareil garde une copie de travail. Le bouton 💾 Sauver le projet enregistre en local ET envoie sur le Drive (si pas de réseau : un message indique que c'est gardé en local seulement). En cas de différence, 🔄 Synchroniser demande quelle version conserver. Sur un nouvel appareil, ou avant une visite sans réseau : 📥 Charger le Drive.</p>
     <div class="row" style="margin-top:4px;background:#fdf3d3;border:1px solid #f5b800;border-radius:10px;padding:8px">
       <div><button class="minor" style="width:100%" onclick="exportAll()">🗄️ Exporter TOUT (fichier)</button></div>
       <div><button class="minor" style="width:100%" onclick="$('imp-all').click()">📥 Importer TOUT</button><input type="file" id="imp-all" accept=".json,application/json" style="display:none" onchange="importAll(this)"></div>
     </div>
     <div class="row" style="margin-top:6px;background:#fdf3d3;border:1px solid #f5b800;border-radius:10px;padding:8px">
-      <div><button class="minor" style="width:100%" onclick="gDriveSave()">☁️ Sauvegarder sur Drive</button></div>
-      <div><button class="minor" style="width:100%" onclick="gDriveRestore()">☁️ Restaurer depuis Drive</button></div>
+      <div><button class="minor" style="width:100%" onclick="saveAll()">☁️ Sauvegarder TOUT (local + Drive)</button></div>
+      <div><button class="minor" style="width:100%" onclick="syncAll()">🔄 Synchroniser avec le Drive</button></div>
+      <div><button class="minor" style="width:100%" onclick="driveLoadAll()">📥 Charger le Drive (hors-ligne)</button></div>
     </div>
   </div>
 </section>
@@ -1132,7 +1133,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v124 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v125 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1519,6 +1520,7 @@ function prjSave(){ // sauvegarde TOUS les modules dans le projet courant
     localStorage.setItem("prj-list",JSON.stringify(all));
     prjBanner();prjListRefresh();
     var m=prjMods(all[PRJ.name].data),u=[];if(m.chauf)u.push("besoin thermique");if(m.boiler)u.push("boiler");if(m.bois)u.push("chaudière bois");if(m.plan)u.push("plans");
+    saveAll(true); // v125 : 💾 = local + envoi Drive silencieux (message seulement si hors-ligne ou souci)
     alert("Projet « "+PRJ.name+" » sauvegardé ✓ ("+(u.length?u.join(" + "):"aucun module rempli")+")");
   }catch(e){alert(plQuotaMsg(e))}
 }
@@ -4989,50 +4991,120 @@ function allCounts(all){ // nombre d'éléments par module dans un jeu de donné
   return ["vc-list","bo-list","wb-list","pl-list","prj-list"].map(function(k){return Object.keys((all&&all[k])||{}).length});
 }
 function allData(){
-  var all={_app:APP_VER};
+  var all={_app:APP_VER,_ts:Date.now()};
   ["vc-list","bo-list","wb-list","pl-list","prj-list"].forEach(function(k){all[k]=JSON.parse(localStorage.getItem(k)||"{}")});
   return all;
 }
-function gDriveSave(){
-  gTokRequest(function(t){
-    var all=allData(),body=JSON.stringify(all);
-    fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent("name='6monts-sauvegarde.json' and 'appDataFolder' in parents and trashed=false")+"&fields=files(id,modifiedTime)&orderBy=modifiedTime desc&spaces=appDataFolder",{headers:{Authorization:"Bearer "+t}})
-    .then(function(r){return r.json()})
-    .then(function(list){
-      if(list.error){alert("Échec Drive (sauvegarde) : "+(list.error.message||list.error.status||"?"));return}
-      var id=(list.files&&list.files[0]&&list.files[0].id)||null;
-      var meta={name:"6monts-sauvegarde.json",mimeType:"application/json"};
-      if(!id)meta.parents=["appDataFolder"];
-      var b="6monts"+Date.now(),del="\r\n--"+b+"\r\n";
-      var parts=del+"Content-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+del+"Content-Type: application/json\r\n\r\n"+body+"\r\n--"+b+"--";
-      var url=id?"https://www.googleapis.com/upload/drive/v3/files/"+id+"?uploadType=multipart":"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
-      fetch(url,{method:id?"PATCH":"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"multipart/related; boundary="+b},body:parts})
-      .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})
-      .then(function(){var c=allCounts(all);alert("Sauvegardé sur Drive ✓ · "+c[3]+" projet(s), "+c[0]+" projet(s) chauffage, "+c[1]+" fiche(s) boiler, "+c[4]+" fiche(s) bois, "+c[2]+" plan(s) · "+all._app+(c[0]+c[1]+c[2]+c[3]+c[4]===0?"\n⚠️ ATTENTION : 0 élément sauvegardé !":""))})
-      .catch(function(e){alert("Échec sauvegarde Drive : "+e.message)});
-    })
-    .catch(function(e){alert("Échec accès Drive : "+e.message)});
+// --- v125 : le Drive est la mémoire principale, le navigateur garde une copie locale (cache de synchro) ---
+// Garde-fous anti-perte : toute écriture qui SUPPRIME ou VIDE des éléments existants déclenche un message
+// listant exactement ce qui serait perdu, avec confirmation obligatoire.
+var KNAMES={"prj-list":"projet","vc-list":"chantier chauffage","bo-list":"fiche boiler","wb-list":"fiche bois","pl-list":"plan"};
+function allDesc(all){var c=allCounts(all);return c[4]+" projet(s) · "+c[0]+" besoin(s) thermique(s) · "+c[1]+" fiche(s) boiler · "+c[2]+" fiche(s) bois · "+c[3]+" plan(s)"} // v125 : ordre [vc,bo,wb,pl,prj] — libellés corrigés (inversés projet/plan/bois avant v125)
+function allWhen(ts){if(!ts)return "?";var d=new Date(ts);return d.toLocaleDateString("fr-BE")+" "+d.toLocaleTimeString("fr-BE",{hour:"2-digit",minute:"2-digit"})}
+function lossReport(src,dst){ // ce qui serait PERDU si on remplaçait dst par src
+  var lost=[],shrunk=[];
+  ["vc-list","bo-list","wb-list","pl-list","prj-list"].forEach(function(k){
+    var A=(src&&src[k])||{},B=(dst&&dst[k])||{};
+    Object.keys(B).forEach(function(n){
+      if(!(n in A))lost.push(KNAMES[k]+" « "+n+" »");
+      else{var szB=JSON.stringify(B[n]).length,szA=JSON.stringify(A[n]).length;
+        if(szA<szB*0.5)shrunk.push(KNAMES[k]+" « "+n+" » ("+(100-Math.round(szA*100/szB))+" % plus petit)")}
+    });
   });
+  return {lost:lost,shrunk:shrunk};
 }
-function gDriveRestore(){
+function lossList(rep){return rep.lost.concat(rep.shrunk).join("\n· ")}
+function gFileList(t){return fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent("name='6monts-sauvegarde.json' and 'appDataFolder' in parents and trashed=false")+"&fields=files(id,modifiedTime)&orderBy=modifiedTime desc&spaces=appDataFolder",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json()})}
+function gDownload(t,id){return fetch("https://www.googleapis.com/drive/v3/files/"+id+"?alt=media",{headers:{Authorization:"Bearer "+t}}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}).then(function(txt){return JSON.parse(txt)})}
+function gUpload(t,id,all){ // crée (id=null) ou remplace la sauvegarde Drive
+  var body=JSON.stringify(all);
+  var meta={name:"6monts-sauvegarde.json",mimeType:"application/json"};if(!id)meta.parents=["appDataFolder"];
+  var b="6monts"+Date.now(),del="\r\n--"+b+"\r\n";
+  var parts=del+"Content-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+del+"Content-Type: application/json\r\n\r\n"+body+"\r\n--"+b+"--";
+  var url=id?"https://www.googleapis.com/upload/drive/v3/files/"+id+"?uploadType=multipart":"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
+  return fetch(url,{method:id?"PATCH":"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"multipart/related; boundary="+b},body:parts}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()});
+}
+function clMark(all){ // mémoire de synchro locale (état au moment de la dernière sauvegarde/synchro)
+  try{localStorage.setItem("cl-cache",JSON.stringify(all));localStorage.setItem("cl-sync",String(Date.now()))}catch(e){}
+}
+function stripAll(all){var o={};["vc-list","bo-list","wb-list","pl-list","prj-list"].forEach(function(k){o[k]=(all&&all[k])||{}});return o}
+function replaceAll(all){["vc-list","bo-list","wb-list","pl-list","prj-list"].forEach(function(k){try{localStorage.setItem(k,JSON.stringify((all&&all[k])||{}))}catch(e){}})} // remplacement intégral (choix explicite)
+function saveAll(silent){ // v125 : local garanti + envoi Drive ; silent=true → appelé par 💾 (message seulement en cas de souci)
+  var all=allData();
+  var offlineMsg=function(){alert("Pas de réseau : données sauvegardées en LOCAL uniquement ✓.\nUtilisez 🔄 Synchroniser avec le Drive une fois reconnecté : il proposera d'envoyer le local.")};
+  if(!navigator.onLine){offlineMsg();return}
   gTokRequest(function(t){
-    fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent("name='6monts-sauvegarde.json' and 'appDataFolder' in parents and trashed=false")+"&fields=files(id,modifiedTime)&orderBy=modifiedTime desc&spaces=appDataFolder",{headers:{Authorization:"Bearer "+t}})
-    .then(function(r){return r.json()})
+    gFileList(t)
+    .then(function(list){
+      if(list.error){alert("Échec Drive (accès) : "+(list.error.message||list.error.status||"?"));offlineMsg();return}
+      var id=(list.files&&list.files[0]&&list.files[0].id)||null;
+      function okUp(){clMark(all);if(!silent)alert("Sauvegardé ✓ (local + Drive)\n· "+allDesc(all)+" · "+APP_VER)}
+      if(!id){gUpload(t,null,all).then(okUp).catch(function(e){alert("Échec sauvegarde Drive : "+e.message);offlineMsg()});return}
+      gDownload(t,id).then(function(drv){
+        var rep=lossReport(all,drv);
+        if(rep.lost.length||rep.shrunk.length){
+          if(silent){alert("⚠️ Drive NON mis à jour : il contient des éléments absents ou plus complets que cet appareil :\n· "+lossList(rep)+"\n\nLe local est bien sauvegardé ✓. Utilisez 🔄 Synchroniser avec le Drive pour choisir ce qu'il faut garder.");return null}
+          if(!confirm("⚠️ ATTENTION : la sauvegarde va ÉCRASER sur le Drive des éléments plus complets :\n· "+lossList(rep)+"\n\nC'est peut-être une erreur (appareil neuf, données non chargées ?).\nVoulez-vous vraiment continuer ?")){alert("Sauvegarde Drive annulée (le local reste sauvegardé ✓).");return null}
+        }
+        return gUpload(t,id,all).then(okUp);
+      }).catch(function(e){alert("Échec sauvegarde Drive : "+e.message);offlineMsg()});
+    })
+    .catch(function(e){alert("Échec accès Drive : "+e.message);offlineMsg()});
+  },function(){offlineMsg()});
+}
+function driveLoadAll(){ // v125 : fusion du Drive dans le local (garde tout ce qui existe déjà) — nouvel appareil / préparation hors-ligne
+  gTokRequest(function(t){
+    gFileList(t)
     .then(function(list){
       if(list.error){alert("Échec Drive (accès) : "+(list.error.message||list.error.status||"?"));return}
-      if(!list.files||!list.files.length){alert("Aucune sauvegarde trouvée sur Drive (vérifier que c'est le même compte Google que lors de la sauvegarde)");return}
-      var when=(list.files[0].modifiedTime||"").replace("T"," ").slice(0,16);
-      return fetch("https://www.googleapis.com/drive/v3/files/"+list.files[0].id+"?alt=media",{headers:{Authorization:"Bearer "+t}})
-      .then(function(r){return r.text()})
-      .then(function(txt){
-        var imported=JSON.parse(txt);
-        var c=allCounts(imported);
-        var n=mergeImported(imported);
+      if(!list.files||!list.files.length){alert("Aucune sauvegarde trouvée sur ce compte Google.\n(Vérifier que c'est le même compte Google que celui utilisé pour sauvegarder.)");return}
+      return gDownload(t,list.files[0].id).then(function(drv){
+        var cur=allData(),rep=lossReport(drv,cur);
+        if(rep.shrunk.length&&!confirm("⚠️ ATTENTION : le Drive contient des éléments PLUS PAUVRES que le local (même nom, moins de données) :\n· "+lossList({lost:[],shrunk:rep.shrunk})+"\n\nLes charger écrasera ces versions locales. Continuer ?"))return;
+        var n=mergeImported(drv);
         loadList();loadBoList();loadBoisList();loadPlList();prjListRefresh();
-        alert("Restauré depuis Drive ✓ : "+n+" élément(s) fusionné(s)\nSauvegarde du "+when+" ("+(imported._app||"?")+") · contient "+c[3]+" projet(s), "+c[0]+" projet(s) chauffage, "+c[1]+" fiche(s) boiler, "+c[4]+" fiche(s) bois, "+c[2]+" plan(s)");
+        clMark(allData());
+        alert("Chargé depuis le Drive ✓ : "+n+" élément(s)\n· "+allDesc(drv)+"\n· sauvegarde du "+allWhen(drv._ts||Date.parse(list.files[0].modifiedTime))+(drv._app?" · "+drv._app:"")+"\nTout est maintenant disponible hors-ligne sur cet appareil.");
       });
     })
-    .catch(function(e){alert("Échec restauration Drive : "+e.message)});
+    .catch(function(e){alert("Échec chargement Drive : "+e.message)});
+  });
+}
+function syncAll(){ // v125 : compare local et Drive ; en cas de différence, demande quelle version conserver
+  if(!navigator.onLine){alert("Pas de réseau : impossible de synchroniser maintenant.\n(Vos données locales sont intactes ; relancez 🔄 une fois reconnecté.)");return}
+  gTokRequest(function(t){
+    gFileList(t)
+    .then(function(list){
+      if(list.error){alert("Échec Drive (accès) : "+(list.error.message||list.error.status||"?"));return}
+      var cur=allData();
+      if(!list.files||!list.files.length){
+        if(confirm("Le Drive ne contient aucune sauvegarde.\nEnvoyer les données de cet appareil ?\n· "+allDesc(cur)))
+          gUpload(t,null,cur).then(function(){clMark(cur);alert("Envoyé sur le Drive ✓\n· "+allDesc(cur))}).catch(function(e){alert("Échec envoi : "+e.message)});
+        return;
+      }
+      return gDownload(t,list.files[0].id).then(function(drv){
+        var drvTs=(drv&&drv._ts)||Date.parse(list.files[0].modifiedTime)||0;
+        if(JSON.stringify(stripAll(cur))===JSON.stringify(stripAll(drv))){clMark(cur);alert("Tout est à jour ✓ (local = Drive)\n· "+allDesc(drv));return}
+        var rL=lossReport(drv,cur),rD=lossReport(cur,drv); // pertes si on garde l'autre version
+        var m="Des différences ont été détectées entre cet appareil et le Drive :";
+        m+="\n\n· LOCAL : "+allDesc(cur);
+        m+="\n· DRIVE : "+allDesc(drv)+" (du "+allWhen(drvTs)+")";
+        m+="\n\nQuelle version conserver ?";
+        m+="\n\nOK → garder le DRIVE (copié sur cet appareil)"+((rL.lost.length||rL.shrunk.length)?"\n   ⚠ perdrait : "+lossList(rL):"");
+        m+="\nAnnuler → garder le LOCAL (copié sur le Drive)"+((rD.lost.length||rD.shrunk.length)?"\n   ⚠ perdrait : "+lossList(rD):"");
+        if(confirm(m)){
+          if((rL.lost.length||rL.shrunk.length)&&!confirm("⚠️ CONFIRMATION : le Drive va remplacer cet appareil, cela va perdre :\n· "+lossList(rL)+"\n\nContinuer quand même ?"))return;
+          replaceAll(drv);loadList();loadBoList();loadBoisList();loadPlList();prjListRefresh();
+          clMark(allData());
+          alert("Local remplacé par le Drive ✓\n· "+allDesc(drv)+"\n(Réouvrez votre projet depuis la liste si besoin.)");
+        }else{
+          if((rD.lost.length||rD.shrunk.length)&&!confirm("⚠️ CONFIRMATION : le local va remplacer le Drive, cela va perdre :\n· "+lossList(rD)+"\n\nContinuer quand même ?"))return;
+          cur._ts=Date.now();
+          gUpload(t,list.files[0].id,cur).then(function(){clMark(cur);alert("Drive remplacé par le local ✓\n· "+allDesc(cur))}).catch(function(e){alert("Échec envoi : "+e.message)});
+        }
+      });
+    })
+    .catch(function(e){alert("Échec synchronisation : "+e.message)});
   });
 }
 function exportAll(){
