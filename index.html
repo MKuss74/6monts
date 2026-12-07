@@ -259,8 +259,8 @@ del{opacity:.55}
       </select></div>
     </div>
     <div class="row3">
-      <div><label>Longueur (m)</label><input type="number" id="g-L" value="10" min="1" step="0.1"></div>
-      <div><label>Largeur (m)</label><input type="number" id="g-W" value="8" min="1" step="0.1"></div>
+      <div><label>Longueur (m)</label><input type="number" id="g-L" value="" min="1" step="0.1" placeholder="—"></div>
+      <div><label>Largeur (m)</label><input type="number" id="g-W" value="" min="1" step="0.1" placeholder="—"></div>
       <div><label>Niveaux dans le volume (RDC inclus)</label><input type="number" id="g-n" value="3" min="1" step="1"></div>
     </div>
     <div class="row">
@@ -556,18 +556,19 @@ del{opacity:.55}
 <section id="s-pp">
   <div class="card">
     <h2>Pièce par pièce · puissance de chauffage</h2>
-    <div class="kpi">
-      <div><div class="lab">Puissance bâtiment (kW)</div><div class="val"><input type="number" id="pp-pw" step="0.5" min="0" style="width:90px;font-size:1.05rem" oninput="ppPwIn(this.value)"></div></div>
-      <div><div class="lab">Besoin surfacique</div><div class="val" id="pp-wm2">-</div></div>
-      <div><div class="lab">Besoin volumique</div><div class="val" id="pp-wm3">-</div></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:.85rem;background:#fdf3d3;border:1px solid #f5b800;border-radius:10px;padding:6px 10px">
+      <div>⚡ Puissance bâtiment : <b id="pp-pw" style="font-size:1.02rem;color:#b06000">-</b></div>
+      <div><span id="pp-wm2">-</span></div>
+      <div><span id="pp-wm3">-</span></div>
     </div>
-    <p class="hint">Puissance pré-remplie depuis le croisement (puissance retenue de l'étude) ; sans étude, saisissez-la directement. W/m² et W/m³ recalculés en direct.</p>
+    <p class="hint">Puissance reprise du croisement (puissance retenue de l'étude). Pour une saisie manuelle : onglet Croisement → méthode « Puissance manuelle ». Sans étude, aucune puissance n'est définie.</p>
     <div class="row">
       <div><label>Source des pièces</label><select id="pp-src" onchange="ppSrcChg(this.value)">
         <option value="man" selected>Saisie manuelle</option>
         <option value="plan">Depuis le module 📐 Plans</option>
       </select></div>
       <div><label>&nbsp;</label><button class="minor" id="pp-fromplan" style="display:none" onclick="ppPlanModal()">🔄 Importer / mettre à jour depuis le plan…</button></div>
+      <div><label>&nbsp;</label><button class="minor" onclick="ppAdd()">➕ Ajouter une ligne</button></div>
     </div>
     <div style="overflow-x:auto">
       <table style="width:100%;border-collapse:collapse;font-size:.85rem">
@@ -577,7 +578,7 @@ del{opacity:.55}
     </div>
     <div id="pp-sum"></div>
     <div class="row noprint" style="margin-top:10px">
-      <div><button class="minor" onclick="ppAdd()">➕ Ajouter une pièce</button></div>
+      <div><button class="minor" onclick="ppAdd()">➕ Ajouter une ligne</button></div>
       <div><button class="primary" onclick="printRap('pp')">🖨️ Imprimer / PDF pièce par pièce</button></div>
     </div>
   </div>
@@ -1211,7 +1212,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v136 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v137 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"]];
 var curSub="s-projet";
@@ -1533,11 +1534,11 @@ function calcX(){
 function calc(){updateGeo();calcB();calcC();calcX()}
 
 // --- Pièce par pièce (v135) : répartition de la puissance par pièce, semi-indépendant du reste de l'étude ---
-var PP={src:"man",pw:0,rows:[]};
+var PP={src:"man",rows:[]};
 function ppEsc(t){return plEsc(t).replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function ppTb(){return parseFloat($("c-tint").value)||21}
 function ppTe(){var z=parseFloat($("c-zone").value);return isNaN(z)?-8:z}
-function ppPbat(){return PP.pw>0?PP.pw*1000:(RES.PSEL>0?RES.PSEL:0)}
+function ppPbat(){return RES.PSEL>0?RES.PSEL:0}
 function ppCalc(){ // recalcule les cellules calculées + totaux SANS reconstruire le tbody (préserve la saisie en cours)
   var pw=ppPbat(),Te=ppTe(),Tb=ppTb(),dT=Math.max(1,Tb-Te);
   var Vtot=0;PP.rows.forEach(function(r){Vtot+=(parseFloat(r.s)||0)*(parseFloat(r.h)||0)});
@@ -1549,12 +1550,12 @@ function ppCalc(){ // recalcule les cellules calculées + totaux SANS reconstrui
     Ptot+=P;
     var tv=$("pp-v-"+i),tp=$("pp-p-"+i);
     if(tv)tv.textContent=fmt(v,1);
-    if(tp)tp.innerHTML="<b>"+fmt(P,0)+" W</b> <span class='hint'>("+fmt(P/1000,2)+" kW)</span>";
+    if(tp)tp.innerHTML="<b>"+fmt(P,0)+" W</b>";
   });
   var ec=pw>0?((Ptot-pw)/pw*100):null;
   $("pp-sum").innerHTML=PP.rows.length?"<div class='kpi' style='margin-top:10px'>"+
-    "<div><div class='lab'>Total pièces</div><div class='val'>"+fmt(Ptot/1000,1)+" kW</div></div>"+
-    "<div><div class='lab'>Puissance bâtiment (référence)</div><div class='val'>"+(pw>0?fmt(pw/1000,1)+" kW":"-")+"</div></div>"+
+    "<div><div class='lab'>Total pièces</div><div class='val'>"+fmt(Ptot,0)+" W</div></div>"+
+    "<div><div class='lab'>Puissance bâtiment (référence)</div><div class='val'>"+(pw>0?fmt(pw,0)+" W":"-")+"</div></div>"+
     "<div><div class='lab'>Écart vs bâtiment</div><div class='val'>"+(ec==null?"-":fmt(ec,0)+" %")+"</div></div></div>"+
     "<p class='hint'>P pièce = P bâtiment × (volume pièce ÷ volume total saisi) × (T°pièce − T°ext) ÷ (T°étude − T°ext). Écart ≠ 0 % : T° différentes de l'étude (24 vs 21 °C ≈ +14 %) et/ou volumes du tableau ≠ volume protégé de l'étude.</p>":
     "<p class='hint'>Aucune pièce : ajoutez des lignes ➕ ou importez depuis le module 📐 Plans.</p>";
@@ -1564,8 +1565,7 @@ function ppRender(){
   $("pp-src").value=PP.src;
   $("pp-fromplan").style.display=PP.src==="plan"?"inline-block":"none";
   var g=geo(),pw=ppPbat();
-  $("pp-pw").value=PP.pw>0?PP.pw:"";
-  $("pp-pw").placeholder=pw>0?fmt(pw/1000,1)+" kW (croisement)":"kW";
+  $("pp-pw").textContent=pw>0?fmt(pw,0)+" W":"-";
   $("pp-wm2").textContent=(pw>0&&g.Sh>0)?fmt(pw/g.Sh,0)+" W/m²":"-";
   $("pp-wm3").textContent=(pw>0&&g.V>0)?fmt(pw/g.V,0)+" W/m³":"-";
   var Tb=ppTb(),h="";
@@ -1582,7 +1582,6 @@ function ppRender(){
   ppCalc();
 }
 function ppSet(i,k,v){PP.rows[i][k]=v;ppCalc()}
-function ppPwIn(v){PP.pw=parseFloat(v)||0;var g=geo(),pw=ppPbat();$("pp-wm2").textContent=(pw>0&&g.Sh>0)?fmt(pw/g.Sh,0)+" W/m²":"-";$("pp-wm3").textContent=(pw>0&&g.V>0)?fmt(pw/g.V,0)+" W/m³":"-";ppCalc()}
 function ppAdd(){PP.rows.push({n:"",s:"",h:2.5,t:ppTb()});ppRender()}
 function ppDel(i){PP.rows.splice(i,1);ppRender()}
 function ppSrcChg(v){PP.src=v;$("pp-fromplan").style.display=v==="plan"?"inline-block":"none";if(v==="plan")ppRender()}
@@ -1625,7 +1624,7 @@ function ppPlanApply(){
 }
 function ppReport(inc){
   var c=ppCalc(),g=geo();
-  var ref=(c.pw>0)?fmt(c.pw/1000,1)+" kW · "+(g.Sh>0?fmt(c.pw/g.Sh,0)+" W/m²":"")+" · "+(g.V>0?fmt(c.pw/g.V,0)+" W/m³":""):"non définie";
+  var ref=(c.pw>0)?fmt(c.pw,0)+" W · "+(g.Sh>0?fmt(c.pw/g.Sh,0)+" W/m²":"")+" · "+(g.V>0?fmt(c.pw/g.V,0)+" W/m³":""):"non définie";
   var h="<div class='print-only' style='display:none'>"+LOGO_INLINE+"<strong style='font-size:1.15rem'>6Monts · Besoin thermique pièce par pièce</strong>"+
     "<div style='font-size:.85rem;opacity:.75;margin-top:2px'>Client : "+(PRJ.name||"-")+"   |   Adresse : "+(PRJ.adr||"-")+"   |   Date : "+isoDate("")+"</div>"+
     "<div style='height:3px;background:#f5b800;margin:8px 0 14px;border-radius:2px'></div></div><div class='repv'>";
@@ -1635,9 +1634,9 @@ function ppReport(inc){
     var v=(parseFloat(r.s)||0)*(parseFloat(r.h)||0);
     var Ti=parseFloat(r.t);if(isNaN(Ti))Ti=c.Tb;
     var P=c.Vtot>0?c.pw*(v/c.Vtot)*Math.max(0,Ti-c.Te)/Math.max(1,c.Tb-c.Te):0;
-    h+="<tr><td>"+plEsc(r.n||"-")+"</td><td>"+(r.s||"-")+"</td><td>"+(r.h||"-")+"</td><td>"+fmt(v,1)+"</td><td>"+(isNaN(parseFloat(r.t))?c.Tb:r.t)+"</td><td>"+fmt(P,0)+" W ("+fmt(P/1000,2)+" kW)</td></tr>";
+    h+="<tr><td>"+plEsc(r.n||"-")+"</td><td>"+(r.s||"-")+"</td><td>"+(r.h||"-")+"</td><td>"+fmt(v,1)+"</td><td>"+(isNaN(parseFloat(r.t))?c.Tb:r.t)+"</td><td>"+fmt(P,0)+" W</td></tr>";
   });
-  h+="<tr class='hl'><td><b>TOTAL</b></td><td></td><td></td><td><b>"+fmt(c.Vtot,1)+"</b></td><td></td><td><b>"+fmt(c.Ptot,0)+" W ("+fmt(c.Ptot/1000,1)+" kW)</b></td></tr></table>";
+  h+="<tr class='hl'><td><b>TOTAL</b></td><td></td><td></td><td><b>"+fmt(c.Vtot,1)+"</b></td><td></td><td><b>"+fmt(c.Ptot,0)+" W</b></td></tr></table>";
   if(PP.rows.length===0)h+="<p class='hint'>Aucune pièce saisie.</p>";
   if(inc)h+=thBuildHTML();
   $("pp-report").innerHTML=h+"</div>";
@@ -1680,7 +1679,7 @@ function currentProjData(){
     rows.push({t:tr.querySelector(".t").value,a:tr.querySelector(".a").value,c:tr.querySelector(".c").value,al:tr.querySelector(".al").value,u:tr.querySelector(".u").value});
   });
   data._rows=rows;
-  data._pp={src:PP.src,pw:PP.pw,rows:JSON.parse(JSON.stringify(PP.rows))};
+  data._pp={src:PP.src,rows:JSON.parse(JSON.stringify(PP.rows))};
   return data;
 }
 function saveProj(){
@@ -1720,7 +1719,7 @@ function applyProjData(d){
     tr.querySelector(".a").value=r.a;tr.querySelector(".al").value=r.al;
     tr.querySelector(".c").value=r.c;tr.querySelector(".u").value=r.u;
   });
-  if(d._pp){PP.src=d._pp.src||"man";PP.pw=parseFloat(d._pp.pw)||0;PP.rows=(d._pp.rows||[]).map(function(r){return{n:r.n||"",s:r.s,h:r.h,t:r.t}});ppRender()}
+  if(d._pp){PP.src=d._pp.src||"man";PP.rows=(d._pp.rows||[]).map(function(r){return{n:r.n||"",s:r.s,h:r.h,t:r.t}});ppRender()}
   calc();
 }
 function loadProj(n){
