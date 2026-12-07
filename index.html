@@ -1132,7 +1132,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v123 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v124 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -2091,8 +2091,8 @@ function plObjSVG(o,oi,gcol){ // dessin centré sur (0,0), en unites du plan (gc
   }
   var mt=PL._om?PL._om.get(o):null; // numero si doublons du meme type
   if(mt&&mt.num){
-    h+="<circle cx='"+(wu/2)+"' cy='"+(-hu/2)+"' r='7' fill='#16324f' stroke='#fff' stroke-width='"+(0.7*kk)+"'/>";
-    h+="<text x='"+(wu/2)+"' y='"+(-hu/2+2.8)+"' text-anchor='middle' font-size='8' font-weight='700' fill='#fff' pointer-events='none'>"+mt.num+"</text>";
+    h+="<circle cx='"+(wu/2)+"' cy='"+(-hu/2)+"' r='"+(3.4*kk)+"' fill='#16324f' stroke='#fff' stroke-width='"+(0.7*kk)+"'/>";
+    h+="<text x='"+(wu/2)+"' y='"+(-hu/2+1.1*kk)+"' text-anchor='middle' font-size='"+(2.8*kk)+"' font-weight='700' fill='#fff' pointer-events='none'>"+mt.num+"</text>";
   }
   h+="</g>";
   return h;
@@ -2902,8 +2902,8 @@ function plRender(){
           else{h+="<path d='M"+P1.x+" "+P1.y+" A"+rl+" "+rl+" 0 0 "+sw+" "+E.x+" "+E.y+"' fill='none' stroke='"+jcol+"' stroke-width='"+(0.8*k)+"/>";h+="<line x1='"+P0.x+"' y1='"+P0.y+"' x2='"+E.x+"' y2='"+E.y+"' stroke='"+jcol+"' stroke-width='"+(1.3*k)+"/>"}
         }
         var bcx2=(P0.x+P1.x)/2,bcy2=(P0.y+P1.y)/2; // petit numero d'identification
-        h+="<circle cx='"+bcx2+"' cy='"+bcy2+"' r='"+(4.2*k)+"' fill='"+jcol+"' stroke='#fff' stroke-width='"+(0.9*k)+"/>";
-        h+="<text x='"+bcx2+"' y='"+(bcy2+1.5*k)+"' text-anchor='middle' font-size='"+(3.6*k)+"' font-weight='700' fill='#fff' pointer-events='none'>"+(op.n||"?")+"</text>";
+        h+="<circle cx='"+bcx2+"' cy='"+bcy2+"' r='"+(3.1*k)+"' fill='"+jcol+"' stroke='#fff' stroke-width='"+(0.9*k)+"/>";
+        h+="<text x='"+bcx2+"' y='"+(bcy2+0.95*k)+"' text-anchor='middle' font-size='"+(2.6*k)+"' font-weight='700' fill='#fff' pointer-events='none'>"+(op.n||"?")+"</text>";
       });
     });
   PL.rooms.forEach(function(Rm,ri){ // 4) cotations allégées + sommets
@@ -3260,7 +3260,11 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     var wS2=-1,wbS2=plRad(15);
     segsS.forEach(function(g,idx){var dd=plPtSegDist(p,R.pts[g[0]],R.pts[g[1]]);if(dd<wbS2){wbS2=dd;wS2=idx}});
     if(wS2>=0){plSelWall(wS2);return}
-    PL.sel=-1;$("pl-lenbox").style.display="none";plRender();return;
+    PL.sel=-1;$("pl-lenbox").style.display="none";
+    var rTap=null,rTapA=Infinity; // v124 : tap dans une pièce (pas sur un élément) → la rendre ACTIVE (ses cotes et notations s'affichent)
+    PL.rooms.forEach(function(Rm,ri2){if(Rm.closed&&Rm.pts.length>2&&(Rm.fl||0)===(PL.floor||0)&&plInside(Rm,p)){var arT=Math.abs(plRoomArea(Rm));if(arT<rTapA){rTapA=arT;rTap=Rm}}});
+    if(rTap){var riT=PL.rooms.indexOf(rTap);if(riT!==PL.active&&riT>=0){PL.active=riT;PL.pen=-1;PL.opSel=-1;plRefreshRooms()}}
+    plRender();return;
   }
   if(PL.mode==="obj"){ // 📦 : poser un objet ou en saisir un existant
     if(!(PL.scale>0)){alert("Définissez d'abord l'échelle : mode 👉, touchez un mur, tapez sa longueur réelle.");return}
