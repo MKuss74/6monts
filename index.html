@@ -561,7 +561,7 @@ del{opacity:.55}
       <div><span id="pp-wm2">-</span></div>
       <div><span id="pp-wm3">-</span></div>
     </div>
-    <p class="hint">Puissance reprise du croisement (puissance retenue de l'étude). Pour une saisie manuelle : onglet Croisement → méthode « Puissance manuelle ». Sans étude, aucune puissance n'est définie.</p>
+    <p class="hint">Puissance reprise du croisement (puissance retenue de l'étude). Chaque pièce est calculée avec le coefficient de l'étude (W/m³ ou W/m²) : encodez seulement les pièces qui vous intéressent, le total restera inférieur à la puissance bâtiment (différence = pièces non encodées). Pour une saisie manuelle : onglet Croisement → « Puissance manuelle ».</p>
     <div class="row">
       <div><label>Source des pièces</label><select id="pp-src" onchange="ppSrcChg(this.value)">
         <option value="man" selected>Saisie manuelle</option>
@@ -1212,7 +1212,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v137 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v138 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"]];
 var curSub="s-projet";
@@ -1539,27 +1539,42 @@ function ppEsc(t){return plEsc(t).replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function ppTb(){return parseFloat($("c-tint").value)||21}
 function ppTe(){var z=parseFloat($("c-zone").value);return isNaN(z)?-8:z}
 function ppPbat(){return RES.PSEL>0?RES.PSEL:0}
+function ppCtx(){ // contexte de calcul v138 : coefficient de l'étude par pièce (plus de prorata du volume saisi)
+  var pw=ppPbat(),Te=ppTe(),Tb=ppTb(),dT=Math.max(1,Tb-Te),g=geo();
+  var mode=(g.V>0)?"vol":((g.Sh>0)?"surf":"prorata"); // coefficient volumique W/m³, sinon surfacique W/m², sinon prorata du saisi (warning)
+  var coef=pw>0?(mode==="vol"?pw/g.V:(mode==="surf"?pw/g.Sh:0)):0;
+  var Stot=0,Vtot=0;PP.rows.forEach(function(r){var s=parseFloat(r.s)||0;Stot+=s;Vtot+=s*(parseFloat(r.h)||0)});
+  var cov=mode==="vol"?(g.V>0?Vtot/g.V:null):(mode==="surf"?(g.Sh>0?Stot/g.Sh:null):null);
+  return {pw:pw,Te:Te,Tb:Tb,dT:dT,mode:mode,coef:coef,Stot:Stot,Vtot:Vtot,cov:cov,g:g};
+}
+function ppPi(r,c){ // puissance d'une pièce : coefficient (W/m³ × volume ou W/m² × surface) × pondération T° ; prorata du saisi seulement sans géométrie
+  var s=parseFloat(r.s)||0,v=s*(parseFloat(r.h)||0);
+  var Ti=parseFloat(r.t);if(isNaN(Ti))Ti=c.Tb;
+  var P=(c.mode==="prorata")?((c.Vtot>0)?c.pw*(v/c.Vtot):0):(c.coef*(c.mode==="vol"?v:s));
+  P=P*Math.max(0,Ti-c.Te)/c.dT;
+  return {v:v,P:P};
+}
 function ppCalc(){ // recalcule les cellules calculées + totaux SANS reconstruire le tbody (préserve la saisie en cours)
-  var pw=ppPbat(),Te=ppTe(),Tb=ppTb(),dT=Math.max(1,Tb-Te);
-  var Vtot=0;PP.rows.forEach(function(r){Vtot+=(parseFloat(r.s)||0)*(parseFloat(r.h)||0)});
-  var Ptot=0;
+  var c=ppCtx(),pw=c.pw,Ptot=0;
   PP.rows.forEach(function(r,i){
-    var v=(parseFloat(r.s)||0)*(parseFloat(r.h)||0);
-    var Ti=parseFloat(r.t);if(isNaN(Ti))Ti=Tb;
-    var P=Vtot>0?pw*(v/Vtot)*Math.max(0,Ti-Te)/dT:0;
-    Ptot+=P;
+    var q=ppPi(r,c);
+    Ptot+=q.P;
     var tv=$("pp-v-"+i),tp=$("pp-p-"+i);
-    if(tv)tv.textContent=fmt(v,1);
-    if(tp)tp.innerHTML="<b>"+fmt(P,0)+" W</b>";
+    if(tv)tv.textContent=fmt(q.v,1);
+    if(tp)tp.innerHTML="<b>"+fmt(q.P,0)+" W</b>";
   });
   var ec=pw>0?((Ptot-pw)/pw*100):null;
+  var covTxt=(c.cov==null?"-":fmt(c.cov*100,0)+" %");
+  var warn=(c.mode==="prorata"&&pw>0)?"<p class='hint' style='color:var(--warn)'>⚠️ Aucune géométrie d'étude : la puissance bâtiment est répartie au prorata des volumes encodés. Pour un calcul correct (coefficient W/m³ ou W/m²), encodez les dimensions dans l'onglet Géométrie.</p>":"";
   $("pp-sum").innerHTML=PP.rows.length?"<div class='kpi' style='margin-top:10px'>"+
-    "<div><div class='lab'>Total pièces</div><div class='val'>"+fmt(Ptot,0)+" W</div></div>"+
-    "<div><div class='lab'>Puissance bâtiment (référence)</div><div class='val'>"+(pw>0?fmt(pw,0)+" W":"-")+"</div></div>"+
-    "<div><div class='lab'>Écart vs bâtiment</div><div class='val'>"+(ec==null?"-":fmt(ec,0)+" %")+"</div></div></div>"+
-    "<p class='hint'>P pièce = P bâtiment × (volume pièce ÷ volume total saisi) × (T°pièce − T°ext) ÷ (T°étude − T°ext). Écart ≠ 0 % : T° différentes de l'étude (24 vs 21 °C ≈ +14 %) et/ou volumes du tableau ≠ volume protégé de l'étude.</p>":
+    "<div><div class='lab'>Total pièces encodées</div><div class='val'>"+fmt(Ptot,0)+" W</div></div>"+
+    "<div><div class='lab'>Puissance bâtiment</div><div class='val'>"+(pw>0?fmt(pw,0)+" W":"-")+"</div></div>"+
+    "<div><div class='lab'>Couverture bâtiment</div><div class='val'>"+covTxt+"</div></div>"+
+    "<div><div class='lab'>Écart vs bâtiment</div><div class='val'>"+(ec==null?"-":fmt(ec,0)+" %")+"</div></div></div>"+warn+
+    "<p class='hint'>Chaque pièce est calculée avec le coefficient de l'étude ("+(c.mode==="vol"?"W/m³ × volume":(c.mode==="surf"?"W/m² × surface":""))+"), pondéré par sa T° (T°ext = "+c.Te+" °C). Si vous n'encodez que certaines pièces, le total est naturellement inférieur à la puissance bâtiment : la différence correspond aux pièces non encodées (couloirs, pièces sans radiateur...). La couverture indique la part du bâtiment représentée par les lignes du tableau.</p>":
     "<p class='hint'>Aucune pièce : ajoutez des lignes ➕ ou importez depuis le module 📐 Plans.</p>";
-  return {Ptot:Ptot,Vtot:Vtot,pw:pw,Te:Te,Tb:Tb};
+  c.Ptot=Ptot;
+  return c;
 }
 function ppRender(){
   $("pp-src").value=PP.src;
@@ -1628,13 +1643,14 @@ function ppReport(inc){
   var h="<div class='print-only' style='display:none'>"+LOGO_INLINE+"<strong style='font-size:1.15rem'>6Monts · Besoin thermique pièce par pièce</strong>"+
     "<div style='font-size:.85rem;opacity:.75;margin-top:2px'>Client : "+(PRJ.name||"-")+"   |   Adresse : "+(PRJ.adr||"-")+"   |   Date : "+isoDate("")+"</div>"+
     "<div style='height:3px;background:#f5b800;margin:8px 0 14px;border-radius:2px'></div></div><div class='repv'>";
+  var meth=c.mode==="vol"?"coefficient volumique de l'étude ("+fmt(c.coef,0)+" W/m³ × volume pièce)":(c.mode==="surf"?"coefficient surfacique de l'étude ("+fmt(c.coef,0)+" W/m² × surface pièce)":"répartition au prorata des volumes encodés (sans géométrie d'étude)");
+  var couvTxt=(c.cov==null?"-":fmt(c.cov*100,0)+" % du "+(c.mode==="vol"?"volume":"surface")+" bâtiment");
   h+="<table class='rep'><tr><th colspan='6'>Répartition pièce par pièce — référence bâtiment : "+ref+"</th></tr>"+
+    "<tr><td colspan='6' class='repwide'>Méthode : "+meth+" · pondération T° (T°ext = "+c.Te+" °C) · couverture : "+couvTxt+" · les pièces non encodées (couloirs, sans radiateur...) ne sont pas comptées dans le total.</td></tr>"+
     "<tr><th>Pièce</th><th>Surface m²</th><th>HsP m</th><th>Volume m³</th><th>T° °C</th><th>Puissance</th></tr>";
   PP.rows.forEach(function(r){
-    var v=(parseFloat(r.s)||0)*(parseFloat(r.h)||0);
-    var Ti=parseFloat(r.t);if(isNaN(Ti))Ti=c.Tb;
-    var P=c.Vtot>0?c.pw*(v/c.Vtot)*Math.max(0,Ti-c.Te)/Math.max(1,c.Tb-c.Te):0;
-    h+="<tr><td>"+plEsc(r.n||"-")+"</td><td>"+(r.s||"-")+"</td><td>"+(r.h||"-")+"</td><td>"+fmt(v,1)+"</td><td>"+(isNaN(parseFloat(r.t))?c.Tb:r.t)+"</td><td>"+fmt(P,0)+" W</td></tr>";
+    var q=ppPi(r,c);
+    h+="<tr><td>"+plEsc(r.n||"-")+"</td><td>"+(r.s||"-")+"</td><td>"+(r.h||"-")+"</td><td>"+fmt(q.v,1)+"</td><td>"+(isNaN(parseFloat(r.t))?c.Tb:r.t)+"</td><td>"+fmt(q.P,0)+" W</td></tr>";
   });
   h+="<tr class='hl'><td><b>TOTAL</b></td><td></td><td></td><td><b>"+fmt(c.Vtot,1)+"</b></td><td></td><td><b>"+fmt(c.Ptot,0)+" W</b></td></tr></table>";
   if(PP.rows.length===0)h+="<p class='hint'>Aucune pièce saisie.</p>";
