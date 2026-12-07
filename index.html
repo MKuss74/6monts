@@ -1121,7 +1121,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v117 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v118 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -2713,9 +2713,9 @@ function plRender(){
       var m=Rm.pts.length,cx2=0,cy2=0,ar2=0,j2;
       for(j2=0;j2<m;j2++){var q1=Rm.pts[j2],q2=Rm.pts[(j2+1)%m],cr=q1.x*q2.y-q2.x*q1.y;ar2+=cr;cx2+=(q1.x+q2.x)*cr;cy2+=(q1.y+q2.y)*cr}
       if(Math.abs(ar2)>0.001){cx2/=3*ar2;cy2/=3*ar2}else{cx2=0;cy2=0;for(j2=0;j2<m;j2++){cx2+=Rm.pts[j2].x;cy2+=Rm.pts[j2].y}cx2/=m;cy2/=m}
-      h+="<text x='"+cx2+"' y='"+(cy2+3)+"' text-anchor='middle' font-size='8' fill='#8a9aa4' font-style='italic' pointer-events='none'>"+plEsc(Rm.name)+"</text>";
+      h+="<text x='"+cx2+"' y='"+(cy2+2)+"' text-anchor='middle' font-size='5.5' fill='#8a9aa4' font-style='italic' pointer-events='none'>"+plEsc(Rm.name)+"</text>";
     });
-    h+="<text x='"+(vb.x+8)+"' y='"+(vb.y+16)+"' font-size='9' fill='#7f97a3' font-style='italic'>"+plEsc(PL.floors[PL.ghost].name)+" (transparence)</text>";
+    h+="<text x='"+(vb.x+6)+"' y='"+(vb.y+11)+"' font-size='6' fill='#7f97a3' font-style='italic'>"+plEsc(PL.floors[PL.ghost].name)+" (transparence)</text>";
     h+="</g>";
   }
   h+="<g opacity='"+(PL.ghost!=null?".85":"1")+"'>"; // étage courant légèrement transparent quand l'étage voisin est affiché (dessous visible)
@@ -2757,7 +2757,7 @@ function plRender(){
       var a1=Math.atan2(Rm.pts[i].y-prev.y,Rm.pts[i].x-prev.x),a2=Math.atan2(next.y-Rm.pts[i].y,next.x-Rm.pts[i].x);
       var turn=(a2-a1)*180/Math.PI;turn=((turn%360)+360)%360;if(turn>180)turn-=360;
       var deg=Math.round(180-turn),mid=a1+(a2-a1)/2;
-      h+="<text x='"+(Rm.pts[i].x+Math.cos(mid)*15)+"' y='"+(Rm.pts[i].y+Math.sin(mid)*15+3)+"' text-anchor='middle' font-size='8' font-weight='700' pointer-events='none' fill='"+(Math.abs(deg-90)<3?"#f5b800":(act?"#a8bac4":"#c8d6dd"))+"'>"+deg+"</text>";
+      h+="<text x='"+(Rm.pts[i].x+Math.cos(mid)*11)+"' y='"+(Rm.pts[i].y+Math.sin(mid)*11+2)+"' text-anchor='middle' font-size='5' font-weight='700' pointer-events='none' fill='"+(Math.abs(deg-90)<3?"#f5b800":(act?"#a8bac4":"#c8d6dd"))+"'>"+deg+"</text>";
     }
   });
   (PL.lines||[]).forEach(function(ln,li){ // 2bis) traits d'annotation (ni mur ni cote) : séparation de zone, faîtage...
@@ -2781,7 +2781,7 @@ function plRender(){
       var aA1=Math.atan2(cy-b1.y,cx-b1.x),aA2=Math.atan2(b2.y-cy,b2.x-cx); // v115 : entrant + sortant (même formule que les murs)
       var turnA=(aA2-aA1)*180/Math.PI;turnA=((turnA%360)+360)%360;if(turnA>180)turnA-=360;
       var degA=Math.round(180-turnA),midA=aA1+(aA2-aA1)/2;
-      h+="<text x='"+(cx+Math.cos(midA)*13)+"' y='"+(cy+Math.sin(midA)*13+2.8)+"' text-anchor='middle' font-size='7.5' font-weight='700' pointer-events='none' fill='"+(Math.abs(degA-90)<3?"#f5b800":"#8a9aa4")+"'>"+degA+"</text>";
+      h+="<text x='"+(cx+Math.cos(midA)*10)+"' y='"+(cy+Math.sin(midA)*10+2)+"' text-anchor='middle' font-size='5' font-weight='700' pointer-events='none' fill='"+(Math.abs(degA-90)<3?"#f5b800":"#8a9aa4")+"'>"+degA+"</text>";
     });
   }
   (PL.pipes||[]).forEach(function(pp,pi){ // 2ter) tuyauterie : chaque polyligne = un tronçon (EF/EC/chauffage)
@@ -2814,7 +2814,7 @@ function plRender(){
       if(qi4===0||typeof q4.z!=="number")return;
       var up=q4.up===1;
       h+=plPipeArrowSVG(q4.x,q4.y,col,w,up?1:-1); // v103 : flèche 45° (montée ↑ / descente ↓) + barre au bout
-      h+="<text x='"+q4.x+"' y='"+(up?q4.y-6.6:q4.y+10.4)+"' font-size='6' font-weight='bold' text-anchor='middle' fill='"+col+"'>"+q4.z.toFixed(2).replace(".",",")+" m</text>";
+      h+="<text x='"+q4.x+"' y='"+(up?q4.y-5:q4.y+8)+"' font-size='4.5' font-weight='bold' text-anchor='middle' fill='"+col+"'>"+q4.z.toFixed(2).replace(".",",")+" m</text>";
     });
     [pp.pts[0],pp.pts[pp.pts.length-1]].forEach(function(qe){ // v99 : connecteur — le bout du tuyau touche un symbole raccordable
       if(!qe||typeof qe.z==="number")return;
@@ -2889,7 +2889,7 @@ function plRender(){
         }
         var bcx2=(P0.x+P1.x)/2,bcy2=(P0.y+P1.y)/2; // petit numero d'identification
         h+="<circle cx='"+bcx2+"' cy='"+bcy2+"' r='6.5' fill='"+jcol+"' stroke='#fff' stroke-width='1.2'/>";
-        h+="<text x='"+bcx2+"' y='"+(bcy2+2.6)+"' text-anchor='middle' font-size='8' font-weight='700' fill='#fff' pointer-events='none'>"+(op.n||"?")+"</text>";
+        h+="<text x='"+bcx2+"' y='"+(bcy2+2)+"' text-anchor='middle' font-size='5.5' font-weight='700' fill='#fff' pointer-events='none'>"+(op.n||"?")+"</text>";
       });
     });
   PL.rooms.forEach(function(Rm,ri){ // 4) cotations allégées + sommets
@@ -2901,7 +2901,7 @@ function plRender(){
     segs.forEach(function(g,idx){
       var a=Rm.pts[g[0]],b=Rm.pts[g[1]];
       if(PL.scale>0||act){
-        var LuL=plDist(a,b),lk=act&&Rm.locks[idx],bw=act?32:26;
+        var LuL=plDist(a,b),lk=act&&Rm.locks[idx],bw=act?21:18; // v118 : cotes compactes (grand écran → zoom dispo)
         var wti=Rm.closed?plWtIn(Rm,idx):0; // longueur intérieure : moitiés des murs d'angle (par mur)
         var lab=PL.scale>0?(Math.round((LuL*PL.scale-wti)*100)+" cm"):"? cm";
         var mx,my,ang=0;
@@ -2928,12 +2928,12 @@ function plRender(){
               var u0=Math.max(0,Math.min(LuL,op.a/PL.scale)),u1=Math.max(0,Math.min(LuL,(op.a+op.l)/PL.scale));
               var nc=[];cuts.forEach(function(c){if(u1<=c[0]||u0>=c[1])nc.push(c);else{if(u0>c[0])nc.push([c[0],u0]);if(u1<c[1])nc.push([u1,c[1]])}});cuts=nc});
             var bgap=null;cuts.forEach(function(c){if(!bgap||c[1]-c[0]>bgap[1]-bgap[0])bgap=c});
-            if(bgap&&bgap[1]-bgap[0]>=Math.max(28,bw+8)){mx=a.x+(b.x-a.x)*(bgap[0]+bgap[1])/(2*LuL);my=a.y+(b.y-a.y)*(bgap[0]+bgap[1])/(2*LuL)}
+            if(bgap&&bgap[1]-bgap[0]>=Math.max(18,bw+6)){mx=a.x+(b.x-a.x)*(bgap[0]+bgap[1])/(2*LuL);my=a.y+(b.y-a.y)*(bgap[0]+bgap[1])/(2*LuL)}
           }
         }
         h+="<g transform='rotate("+ang+" "+mx+" "+my+")'>"+
-           "<rect x='"+(mx-bw/2)+"' y='"+(my-6)+"' width='"+bw+"' height='12' rx='3' fill='#fff' fill-opacity='.9'"+(lk?" stroke='#f5b800' stroke-width='1'":"")+"/>"+
-           "<text x='"+mx+"' y='"+(my+2)+"' text-anchor='middle' pointer-events='none' font-size='"+(act?9:8)+"' font-weight='"+(lk?600:400)+"' fill='"+(lk?"#b8860b":(act?"#5f7c8a":"#b6c4cc"))+"'>"+lab+"</text></g>";
+           "<rect x='"+(mx-bw/2)+"' y='"+(my-4)+"' width='"+bw+"' height='8' rx='2' fill='#fff' fill-opacity='.9'"+(lk?" stroke='#f5b800' stroke-width='1'":"")+"/>"+
+           "<text x='"+mx+"' y='"+(my+1.5)+"' text-anchor='middle' pointer-events='none' font-size='"+(act?5.5:5)+"' font-weight='"+(lk?600:400)+"' fill='"+(lk?"#b8860b":(act?"#5f7c8a":"#b6c4cc"))+"'>"+lab+"</text></g>";
       }
     });
     if(!PL.printAll)Rm.pts.forEach(function(p,idx){h+="<circle cx='"+p.x+"' cy='"+p.y+"' r='"+(act?5.5:3)+"' fill='"+(act?(PL.drag===idx?"#f5b800":(bandG>0?"#fff":"#16324f")):(bandG>0?"#fff":"#9db4c0"))+"' stroke='"+(act?"#16324f":"#9db4c0")+"' stroke-width='"+(act?2:1)+"'/>"});
@@ -2942,8 +2942,8 @@ function plRender(){
       for(j2=0;j2<m;j2++){var q1=Rm.pts[j2],q2=Rm.pts[(j2+1)%m],cr=q1.x*q2.y-q2.x*q1.y;ar2+=cr;cx2+=(q1.x+q2.x)*cr;cy2+=(q1.y+q2.y)*cr}
       if(Math.abs(ar2)>0.001){cx2/=3*ar2;cy2/=3*ar2}else{cx2=0;cy2=0;for(j2=0;j2<m;j2++){cx2+=Rm.pts[j2].x;cy2+=Rm.pts[j2].y}cx2/=m;cy2/=m}
       h+=PL.showNames
-        ?"<text x='"+cx2+"' y='"+(cy2+4)+"' text-anchor='middle' font-size='"+Math.max(8,PL.vb.w/46)+"' font-weight='700' fill='#16324f' fill-opacity='.75' pointer-events='none'>"+plEsc(Rm.name)+"</text>"
-        :"<text x='"+cx2+"' y='"+(cy2+2.5)+"' text-anchor='middle' font-size='7' font-style='italic' fill='#9fb0ba' pointer-events='none'>"+plEsc(Rm.name)+"</text>";
+        ?"<text x='"+cx2+"' y='"+(cy2+2.5)+"' text-anchor='middle' font-size='"+Math.max(5.5,PL.vb.w/64)+"' font-weight='700' fill='#16324f' fill-opacity='.75' pointer-events='none'>"+plEsc(Rm.name)+"</text>"
+        :"<text x='"+cx2+"' y='"+(cy2+1.5)+"' text-anchor='middle' font-size='5' font-style='italic' fill='#9fb0ba' pointer-events='none'>"+plEsc(Rm.name)+"</text>";
     }
   });
   if(PL.pen>=0&&R.pts[PL.pen]&&!R.closed)h+="<circle cx='"+R.pts[PL.pen].x+"' cy='"+R.pts[PL.pen].y+"' r='10' fill='none' stroke='#f5b800' stroke-width='2'/>";
@@ -2980,19 +2980,19 @@ function plRender(){
     plObjCorners(PL.objs[PL.objSel]).forEach(function(c,k){
       var on=PL.posObj.corner===k;
       h+="<circle cx='"+c.x+"' cy='"+c.y+"' r='8' fill='"+(on?"#f5b800":"#fff")+"' stroke='#f5b800' stroke-width='2'/>";
-      h+="<text x='"+c.x+"' y='"+(c.y+2.8)+"' text-anchor='middle' font-size='8' font-weight='700' fill='"+(on?"#fff":"#b8860b")+"' pointer-events='none'>"+(k+1)+"</text>";
+      h+="<text x='"+c.x+"' y='"+(c.y+2)+"' text-anchor='middle' font-size='5.5' font-weight='700' fill='"+(on?"#fff":"#b8860b")+"' pointer-events='none'>"+(k+1)+"</text>";
     });
-    h+="<text x='"+(vb.x+8)+"' y='"+(vb.y+30)+"' font-size='9' fill='#b8860b'>📍 Position précise : "+(PL.posObj.stage===1?"touchez le coin NUMÉROTÉ de l'objet à placer.":"touchez le coin de MUR de référence : les distances demandées seront le long du mur et perpendiculairement (intérieur = positif).")+"</text>";
+    h+="<text x='"+(vb.x+6)+"' y='"+(vb.y+21)+"' font-size='6.5' fill='#b8860b'>📍 Position précise : "+(PL.posObj.stage===1?"touchez le coin NUMÉROTÉ de l'objet à placer.":"touchez le coin de MUR de référence : les distances demandées seront le long du mur et perpendiculairement (intérieur = positif).")+"</text>";
   }
   if(PL.posOp&&PL.opSel>=0&&(plR().ops||[])[PL.opSel]){ // tâche D : les 2 coins du mur de référence
     var Rq=plR(),opq=Rq.ops[PL.opSel],gsq=plSegsOf(Rq)[opq.w];
     if(gsq){[Rq.pts[gsq[0]],Rq.pts[gsq[1]]].forEach(function(c,k){
       h+="<circle cx='"+c.x+"' cy='"+c.y+"' r='8' fill='#fff' stroke='#f5b800' stroke-width='2'/>";
-      h+="<text x='"+c.x+"' y='"+(c.y+2.8)+"' text-anchor='middle' font-size='8' font-weight='700' fill='#b8860b' pointer-events='none'>"+(k===0?"A":"B")+"</text>";
+      h+="<text x='"+c.x+"' y='"+(c.y+2)+"' text-anchor='middle' font-size='5.5' font-weight='700' fill='#b8860b' pointer-events='none'>"+(k===0?"A":"B")+"</text>";
     });
-    h+="<text x='"+(vb.x+8)+"' y='"+(vb.y+30)+"' font-size='9' fill='#b8860b'>📍 Position précise : touchez le coin de mur (A ou B) servant de référence, puis la distance du bord de l'ouverture en cm.</text>";}
+    h+="<text x='"+(vb.x+6)+"' y='"+(vb.y+21)+"' font-size='6.5' fill='#b8860b'>📍 Position précise : touchez le coin de mur (A ou B) servant de référence, puis la distance du bord de l'ouverture en cm.</text>";}
   }
-  if(!anyPts)h+="<text x='"+(vb.x+vb.w/2)+"' y='"+(vb.y+vb.h/2)+"' text-anchor='middle' fill='#8aa0ab' font-size='13'>Mode ✏️ : touchez ici pour poser le premier angle de la pièce</text>";
+  if(!anyPts)h+="<text x='"+(vb.x+vb.w/2)+"' y='"+(vb.y+vb.h/2)+"' text-anchor='middle' fill='#8aa0ab' font-size='9'>Mode ✏️ : touchez ici pour poser le premier angle de la pièce</text>";
   { // escaliers des étages VOISINS, dessinés EN DERNIER (par-dessus le remplissage blanc des pièces, éditeur ET impression) : fl-1 « up » (monte ici) + fl+1 « down » (descend ici)
     if((PL.floor||0)>0&&PL.ghost!==((PL.floor||0)-1)){h+="<g opacity='.55'>";
       (PL.objs||[]).forEach(function(o){if(!o||o.t!=="stair"||o.dir==="down"||(o.fl||0)!==((PL.floor||0)-1))return;h+=plObjSVG(o,-1,"#8a9aa4")});
