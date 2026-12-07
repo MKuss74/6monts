@@ -109,7 +109,7 @@ td input,td select{padding:6px;font-size:.85rem}
   #pl-wrap{display:grid;grid-template-columns:minmax(0,1fr) 328px;gap:10px;align-items:start;margin-top:8px}
   #pl-main{min-width:0}
   #pl-side{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;padding:8px;background:#fafcfd;border:1px solid #e4ecf2;border-radius:12px}
-  #pl-main #pl-svg{width:100%!important;height:auto!important;max-height:calc(100vh - 30px)}
+  #pl-main #pl-svg{width:100%!important;height:auto!important;max-height:calc(100vh - 170px);max-height:calc(100dvh - 170px)} /* v115 : le dessin tient TOUJOURS dans l'écran visible */
   #pl-side label{font-size:.72rem}
   #pl-side input,#pl-side select{font-size:.85rem;padding:6px 8px}
   #pl-side button{font-size:.85rem}
@@ -1121,7 +1121,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v114 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v115 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -2760,6 +2760,21 @@ function plRender(){
     h+="<circle cx='"+PL.penL.x+"' cy='"+PL.penL.y+"' r='4' fill='#fff' stroke='#f5b800' stroke-width='2'/>";
     if(PL.hoverL)h+="<line x1='"+PL.penL.x+"' y1='"+PL.penL.y+"' x2='"+PL.hoverL.x+"' y2='"+PL.hoverL.y+"' stroke='#f5b800' stroke-width='1.8' stroke-linecap='round' stroke-dasharray='"+(PL.lineDash?"7 5":"1 4")+"' opacity='.85'/>";
   }
+  if(!PL.printAll){ // v115 : angles des sommets de traits (chaînes connectées), comme les murs — à l'écran, pas à l'impression
+    var segsA=[];
+    (PL.lines||[]).forEach(function(ln,li){if(!ln||!ln.a||!ln.b)return;segsA.push([ln.a,ln.b]);segsA.push([ln.b,ln.a])});
+    if(PL.penL&&PL.hoverL){segsA.push([PL.penL,PL.hoverL]);segsA.push([PL.hoverL,PL.penL])} // angle en cours de tracé inclus
+    var vmapA={};
+    segsA.forEach(function(sg){var kA=Math.round(sg[0].x*10)+"|"+Math.round(sg[0].y*10);(vmapA[kA]=vmapA[kA]||[]).push(sg[1])});
+    Object.keys(vmapA).forEach(function(kA){
+      var arrA=vmapA[kA];if(!arrA||arrA.length<2)return; // sommet isolé : pas d'angle
+      var cA=kA.split("|"),cx=+cA[0]/10,cy=+cA[1]/10,b1=arrA[0],b2=arrA[1];
+      var aA1=Math.atan2(cy-b1.y,cx-b1.x),aA2=Math.atan2(b2.y-cy,b2.x-cx); // v115 : entrant + sortant (même formule que les murs)
+      var turnA=(aA2-aA1)*180/Math.PI;turnA=((turnA%360)+360)%360;if(turnA>180)turnA-=360;
+      var degA=Math.round(180-turnA),midA=aA1+(aA2-aA1)/2;
+      h+="<text x='"+(cx+Math.cos(midA)*13)+"' y='"+(cy+Math.sin(midA)*13+2.8)+"' text-anchor='middle' font-size='7.5' font-weight='700' pointer-events='none' fill='"+(Math.abs(degA-90)<3?"#f5b800":"#8a9aa4")+"'>"+degA+"</text>";
+    });
+  }
   (PL.pipes||[]).forEach(function(pp,pi){ // 2ter) tuyauterie : chaque polyligne = un tronçon (EF/EC/chauffage)
     if(!pp||!pp.pts||pp.pts.length<2)return;
     if(PL.printAll&&!PL.printMEP)return; // v102 : impression classique → aucun tuyau ni accessoire à l'impression
@@ -3200,7 +3215,7 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     var piS=-1,pbS=plRad(10);(PL.pipes||[]).forEach(function(pp,pi){if(!pp||!pp.pts)return;if((pp.fl||0)!==(PL.floor||0))return;for(var i2=0;i2<pp.pts.length-1;i2++){var dp=plPtSegDist(p,pp.pts[i2],pp.pts[i2+1]);if(dp<pbS){pbS=dp;piS=pi}}});
     if(piS>=0){PL.pipeSel=piS;PL.lineSel=-1;PL.objSel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";PL.mode="pipe";plMode("pipe");$("pl-pipe-d").value=PL.pipes[piS].d||20;$("pl-pose").value=(PL.pipes[piS].h!=null?PL.pipes[piS].h:0.5);plRender();return}
     PL.pipeSel=-1;
-    var liS=-1,lbS=plRad(10);(PL.lines||[]).forEach(function(ln,li){if(!ln||!ln.a)return;var dd=plPtSegDist(p,ln.a,ln.b);if(dd<lbS){lbS=dd;liS=li}});
+    var liS=-1,lbS=plRad(12);(PL.lines||[]).forEach(function(ln,li){if(!ln||!ln.a)return;var dd=plPtSegDist(p,ln.a,ln.b);if(dd<lbS){lbS=dd;liS=li}});
     if(liS>=0){PL.lineSel=liS;PL.opSel=-1;PL.objSel=-1;$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plShowLineLen();plRender();return}
     PL.lineSel=-1;$("pl-lenbox").style.display="none";
     var oiS=plObjAt(p);
@@ -3251,14 +3266,14 @@ $("pl-svg").addEventListener("pointerdown",function(e){
       if(plDist(p,ln.a)<leD){leD=plDist(p,ln.a);leI=li;leK="a"}
       if(plDist(p,ln.b)<leD){leD=plDist(p,ln.b);leI=li;leK="b"}});
     if(leI>=0){plPush();PL.lineDrag={i:leI,k:leK};PL._lex=leI;plRender();return}
+    var lbI=-1,lbD=plRad(12); // v115 : corps du trait AVANT sommets/murs (sinon un trait posé sur un mur est impossible à saisir) + rayon 12
+    (PL.lines||[]).forEach(function(ln,li){if(!ln)return;var dd=plPtSegDist(p,ln.a,ln.b);if(dd<lbD){lbD=dd;lbI=li}});
+    if(lbI>=0){plPush();var ln2=PL.lines[lbI];PL.lineDrag={i:lbI,k:null,start:p,orig:{a:{x:ln2.a.x,y:ln2.a.y},b:{x:ln2.b.x,y:ln2.b.y}}};PL._lex=lbI;plRender();return}
     var best=-1,bd=plRad(17);for(i=0;i<n;i++){var d=plDist(p,R.pts[i]);if(d<bd){bd=d;best=i}}
     if(best>=0){plPush();PL.drag=best;R.locks=[];plRender();return}
     var segsM=plSegs(),wm=-1,wbm=plRad(15); // saisir un mur = déplacer toute la pièce
     segsM.forEach(function(g,idx){var dd=plPtSegDist(p,R.pts[g[0]],R.pts[g[1]]);if(dd<wbm){wbm=dd;wm=idx}});
     if(wm>=0){plRoomDragStart(R,p);return}
-    var lbI=-1,lbD=plRad(10); // saisir un trait (corps) = le déplacer en entier
-    (PL.lines||[]).forEach(function(ln,li){if(!ln)return;var dd=plPtSegDist(p,ln.a,ln.b);if(dd<lbD){lbD=dd;lbI=li}});
-    if(lbI>=0){plPush();var ln2=PL.lines[lbI];PL.lineDrag={i:lbI,k:null,start:p,orig:{a:{x:ln2.a.x,y:ln2.a.y},b:{x:ln2.b.x,y:ln2.b.y}}};PL._lex=lbI;plRender();return}
     PL.panning={x0:e.clientX,y0:e.clientY,vb:{x:PL.vb.x,y:PL.vb.y,w:PL.vb.w,h:PL.vb.h}}; // fond : déplacement de la vue
     return;
   }
@@ -3338,15 +3353,15 @@ $("pl-svg").addEventListener("pointermove",function(e){
   if(PL.lineDrag&&PL.lines[PL.lineDrag.i]){ // déplacement d'un trait : extrémité (aimantée) ou trait entier
     var lnD=PL.lines[PL.lineDrag.i],qL2=p;
     var vD=plVertSnap(p,-1,-1);
+    if(vD&&PL.lineDrag.k){var kp0=lnD[PL.lineDrag.k];if(kp0&&Math.abs(vD.x-kp0.x)<0.051&&Math.abs(vD.y-kp0.y)<0.051)vD=null} // v115 : ne pas se re-aimanter sur son propre point de colle (sinon l'angle collé est indéplaçable)
     if(vD){qL2={x:vD.x,y:vD.y}}
     else if(PL.ortho&&PL.lineDrag.k){var qD=plSnap(p,lnD[PL.lineDrag.k==="a"?"b":"a"]);qL2={x:qD.x,y:qD.y}}
     qL2={x:Math.round(qL2.x*10)/10,y:Math.round(qL2.y*10)/10};
     if(PL.lineDrag.k){ // v114 : l'angle déplacé entraîne les traits connectés (même point partagé)
       var pk=lnD[PL.lineDrag.k];plLnMovePt(pk.x,pk.y,qL2.x,qL2.y,PL.lineDrag.i);lnD[PL.lineDrag.k]={x:qL2.x,y:qL2.y}}
     else{var dL={x:qL2.x-PL.lineDrag.start.x,y:qL2.y-PL.lineDrag.start.y};
-      var na2={x:Math.round((PL.lineDrag.orig.a.x+dL.x)*10)/10,y:Math.round((PL.lineDrag.orig.a.y+dL.y)*10)/10},nb2={x:Math.round((PL.lineDrag.orig.b.x+dL.x)*10)/10,y:Math.round((PL.lineDrag.orig.b.y+dL.y)*10)/10};
-      plLnMovePt(lnD.a.x,lnD.a.y,na2.x,na2.y,PL.lineDrag.i);plLnMovePt(lnD.b.x,lnD.b.y,nb2.x,nb2.y,PL.lineDrag.i); // v114 : trait entier : les voisins suivent les extrémités
-      lnD.a={x:na2.x,y:na2.y};lnD.b={x:nb2.x,y:nb2.y}}
+      lnD.a={x:Math.round((PL.lineDrag.orig.a.x+dL.x)*10)/10,y:Math.round((PL.lineDrag.orig.a.y+dL.y)*10)/10};
+      lnD.b={x:Math.round((PL.lineDrag.orig.b.x+dL.x)*10)/10,y:Math.round((PL.lineDrag.orig.b.y+dL.y)*10)/10}} /* v115 : corps du trait = DÉTACHABLE : les voisins ne suivent PAS (comme un mur d'une autre pièce) ; l'ANGLE, lui, garde la chaîne */
     plRender();return;
   }
   if(PL.drag>=0){
