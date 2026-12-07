@@ -71,6 +71,10 @@ body.pc-boiler #s-home{display:none!important}}
 .chk label{display:flex;align-items:center;gap:5px;font-weight:600;color:var(--accent)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(min-width:900px){.row{grid-template-columns:repeat(3,1fr)}.row>div:only-child{grid-column:1/-1}}
+.row4{display:grid;grid-template-columns:1fr 1fr;gap:10px} /* v132 : bloc appoint — 4 champs sur UNE ligne en PC */
+@media(min-width:900px){.row4{grid-template-columns:repeat(4,1fr)}}
+.row4 label{font-size:.72rem}
+.row4 select,.row4 input{width:100%}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .hint{font-size:.75rem;color:#667;margin-top:3px;line-height:1.3}
 table{width:100%;border-collapse:collapse;font-size:.85rem}
@@ -413,8 +417,9 @@ del{opacity:.55}
         <option value="0.75">≈ 75 % (grosse famille / ECS solaire)</option>
       </select></div>
     </div>
-    <div class="row" style="margin-top:8px;background:#fdf3d3;border:1px solid #f5b800;border-radius:10px;padding:8px">
+    <div style="margin-top:8px;background:#fdf3d3;border:1px solid #f5b800;border-radius:10px;padding:8px">
       <div><label style="display:flex;align-items:center;gap:6px;margin-top:0"><input type="checkbox" id="f-2on" style="width:auto"> 2e combustible (appoint, ex. poêle à bois)</label></div>
+      <div class="row4" style="margin-top:6px">
       <div><label>Combustible appoint</label><select id="f2-type">
         <option value="buches" selected>Bûches (stères)</option>
         <option value="gaz">Gaz naturel (m³)</option>
@@ -438,8 +443,13 @@ del{opacity:.55}
         <option value="0.60">Vieille chaudière avant 1990 (60 %)</option>
         <option value="1.00">Électricité (100 %)</option>
       </select></div>
+      <div><label>Usage de l'appoint</label><select id="f2-usage">
+        <option value="nc" selected>Chauffage d'appoint — même consigne 21 °C</option>
+        <option value="conf">Confort / loisir — chauffe plus chaud</option>
+      </select><input type="number" id="f2-tc" value="22.5" min="19" max="26" step="0.5" style="display:none;margin-top:6px" title="T° moyenne quand l'appoint tourne"></div>
+      </div>
     </div>
-    <p class="hint" style="margin-top:6px">2e combustible : la case ☑ détermine s'il est pris en compte dans le calcul de puissance (décochez pour tester la puissance du chauffage principal seul, par ex. poêle à bois seul ou mazout seul). La part chauffage (ECS) s'applique aux deux combustibles. PCI bûches : 1 700 kWh/stère (bois dur séché, ~20 % d'humidité).</p>
+    <p class="hint" style="margin-top:6px">2e combustible : la case ☑ détermine s'il est pris en compte dans le calcul de puissance (décochez pour tester la puissance du chauffage principal seul, par ex. poêle à bois seul ou mazout seul). Usage « confort / loisir » : un poêle qui chauffe à 22-23 °C brûle plus que le besoin réel à 21 °C → ses kWh sont pondérés (21−15)/(T°confort−15), ex. 22,5 °C → 80 %. La part chauffage (ECS) s'applique aux deux combustibles. PCI bûches : 1 700 kWh/stère (bois dur séché, ~20 % d'humidité).</p>
     <div class="row">
       <div><label>T° intérieure réelle vs 21 °C</label><input type="number" id="f-tint" value="20" step="0.5"></div>
       <div><label>Hiver de l'année mesurée</label><select id="f-hiver">
@@ -1139,7 +1149,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v131 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v132 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1378,13 +1388,17 @@ function calcB(){
 }
 
 // --- Méthode C
-function calcC(){ // v95 : 2 combustibles (principal + appoint, case ☑ pour inclure l'appoint dans la puissance)
+function calcC(){ // v95 : 2 combustibles (principal + appoint, case ☑ pour inclure l'appoint dans la puissance) — v132 : appoint confort pondéré
   var t=$("f-type").value,q=parseFloat($("f-qte").value)||0,r=parseFloat($("f-chaud").value),part=parseFloat($("f-ecs").value);
   var hiv=parseFloat($("f-hiver").value),tint=parseFloat($("f-tint").value)||20;
   var Q1=q*PCI[t]*r*part*hiv*(tint/21);
   var on2=!!($("f-2on")&&$("f-2on").checked);
   var t2=$("f2-type")?$("f2-type").value:"mazout",q2=parseFloat($("f2-qte")?$("f2-qte").value:0)||0,r2=parseFloat($("f2-chaud")?$("f2-chaud").value:0.78)||0.78;
-  var Q2=on2?q2*PCI[t2]*r2*part*hiv*(tint/21):0;
+  // v132 : poêle de confort/loisir — il chauffe plus chaud que la consigne chaudière : seule la part utile à 21 °C compte
+  var us2=$("f2-usage")?$("f2-usage").value:"nc",tc2=parseFloat($("f2-tc")?$("f2-tc").value:0)||22.5;
+  if($("f2-tc"))$("f2-tc").style.display=us2==="conf"?"block":"none";
+  var pond=us2==="conf"?Math.max(0.5,Math.min(1,6/Math.max(1,tc2-15))):1; // (21−15)/(T°confort−15), base DJU 15/15
+  var Q2=on2?q2*PCI[t2]*r2*part*hiv*(tint/21)*pond:0;
   var Q=Q1+Q2;
   var dj=parseFloat($("c-dj").value);
   var H=Q*1000/(24*dj);
@@ -1393,7 +1407,11 @@ function calcC(){ // v95 : 2 combustibles (principal + appoint, case ☑ pour in
   $("C-Q").textContent=fmt(Q,0);$("C-H").textContent=fmt(H,0);
   $("C-need").textContent=fmt(Q,0);$("C-P").textContent=fmt(P/1000,1)+" kW";
   var det="1er : "+fmt(Q1,0)+" kWh/an (PCI "+PCI[t]+" × rendement "+Math.round(r*100)+"% × part "+Math.round(part*100)+"%)";
-  if(q2>0)det+=" · appoint : "+fmt(Q2,0)+" kWh/an"+(on2?" (INCLUS dans la puissance)":" (exclu — case décochée)");
+  if(q2>0){
+    det+=" · appoint : "+fmt(Q2,0)+" kWh/an"+(on2?" (INCLUS dans la puissance":" (exclu — case décochée");
+    if(on2&&us2==="conf")det+=", pondérés à "+Math.round(pond*100)+" % : confort "+fmt(tc2,1)+" °C vs consigne 21 °C (base DJU 15 °C)";
+    det+=")";
+  }
   det+=" · DJU "+dj+" · P moyenne 24h/24 = "+fmt(Peq/1000,1)+" kW · ×"+mult+" (marge design du projet) → P design = "+fmt(P/1000,1)+" kW";
   $("C-detail").textContent=det;
   RES.C=P;RES.Q=Q;
@@ -1454,7 +1472,7 @@ SUBTABS.forEach(function(t){
   $("subnav").appendChild(b);
 });
 function tileGo(lbl){document.querySelectorAll("nav button").forEach(function(x){if(x.textContent.indexOf(lbl)>=0)x.click()})}
-["g-in","g-A","g-shape","g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-fac","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-infSel","c-vmcSel","c-vmcQ","c-pont","f-type","f-qte","f-chaud","f-ecs","f2-type","f2-qte","f2-chaud","f-2on","f-tint","f-hiver","f-exp"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
+["g-in","g-A","g-shape","g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-fac","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-infSel","c-vmcSel","c-vmcQ","c-pont","f-type","f-qte","f-chaud","f-ecs","f2-type","f2-qte","f2-chaud","f2-usage","f2-tc","f-2on","f-tint","f-hiver","f-exp"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
 $("k-profil").addEventListener("change",applyProfil);
 $("app-ver").textContent=APP_VER;
 if(location.protocol==="https:"&&"serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
