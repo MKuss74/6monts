@@ -309,6 +309,7 @@ del{opacity:.55}
         <option value="2900">± 2 900 (Ardenne / altitudes)</option>
       </select></div>
       <div><label>Ventilation / étanchéité</label><select id="c-ventSel">
+        <option value="0.3">Pas de VMC — infiltrations seules (≈ 0,3 vol/h)</option>
         <option value="0.4">Neuve très étanche (infiltrométrie OK, VMC double flux)</option>
         <option value="0.5">Construction récente 2013+, étanchéité soignée</option>
         <option value="0.7">1990 - 2012, menuiseries correctes</option>
@@ -1131,7 +1132,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v122 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v123 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1208,7 +1209,7 @@ function fmt(x,d){return x.toLocaleString("fr-BE",{minimumFractionDigits:d===und
 var PROFILS={
  "160":{mur:0,toit:0,fen:0,sol:0,pl:0,zt:0,zm:0,vent:"1.2"},
  "120":{mur:0,toit:1,fen:0,sol:0,pl:0,zt:1,zm:0,vent:"0.9"},
- "95":{mur:0,toit:2,fen:2,sol:0,pl:0,zt:2,zm:0,vent:"0.9"},
+ "95":{mur:0,toit:2,fen:2,sol:0,pl:0,zt:2,zm:0,vent:"0.5"},
  "70":{mur:3,toit:3,fen:1,sol:1,pl:1,zt:3,zm:3,vent:"0.7"},
  "65":{mur:3,toit:3,fen:2,sol:1,pl:1,zt:3,zm:3,vent:"0.7"},
  "55":{mur:4,toit:4,fen:2,sol:2,pl:1,zt:4,zm:4,vent:"0.7"},
