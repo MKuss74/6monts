@@ -246,6 +246,11 @@ del{opacity:.55}
         <option value="int" selected>Dimensions INTÉRIEURES</option>
         <option value="ext">Dimensions EXTÉRIEURES (comme PEB/EN 12831)</option>
       </select></div>
+      <div><label>Façades exposées</label><select id="g-fac">
+        <option value="4" selected>4 façades (maison isolée)</option>
+        <option value="3">3 façades (1 côté mitoyen)</option>
+        <option value="2">2 façades (entre 2 voisins)</option>
+      </select></div>
       <div><label>Épaisseur des murs ext.</label><select id="g-mur">
         <option value="0.15">Ossature bois / murs fins (10-20 cm)</option>
         <option value="0.25" selected>Brique pleine ou bloc creux (20-30 cm)</option>
@@ -1126,7 +1131,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v121 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v122 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1137,7 +1142,9 @@ function geo(){
   var Le=L,We=W;
   if($("g-dims")&&$("g-dims").value==="int"){var e=parseFloat($("g-mur").value)||0.25;Le=L+2*e;We=W+2*e;}
   var SLAB=0.28; // ép. plancher intermédiaire : en dimensions ext. (EN 12831), la hauteur de façade de chaque niveau inclut le plancher
-  var wallGross=2*(Le+We)*(n*h+(n-1)*SLAB);
+  var F=Math.max(2,Math.min(4,parseInt($("g-fac")?$("g-fac").value:"4")||4)); // v122 : façades exposées (2 = entre voisins, 3 = 1 mitoyen, 4 = isolée) ; mitoyennes = les grands côtés
+  var perExpo=2*(Le+We)-(F<4?(4-F)*Math.max(Le,We):0); // périmètre déperditif : côtés mitoyens retirés du calcul des murs
+  var wallGross=perExpo*(n*h+(n-1)*SLAB);
   var sel=$("g-winSel")?$("g-winSel").value:"0.17";
   var win;
   if(sel==="manuel")win=parseFloat($("g-win").value)||0;
@@ -1147,8 +1154,8 @@ function geo(){
   var ang=Math.min(70,Math.max(15,parseFloat($("g-pente")?$("g-pente").value:"40")||40))*Math.PI/180;
   var roof,pign=0;
   if(mode==="plat"){roof=Le*We;}
-  else{roof=Le*We/Math.cos(ang);pign=We*We*Math.tan(ang)/2;}
-  if(mode==="pente"||mode==="perdus")roof+=pign; // combles chauffés ou perdus : rampants + pignons
+  else{roof=Le*We/Math.cos(ang);pign=Math.pow(Math.min(Le,We),2)*Math.tan(ang)/2;} // v122 : pignons sur les PETITS côtés (faîtage le long du grand côté)
+  if(mode==="pente"||mode==="perdus")roof+=2*pign; // v122 : les DEUX pignons comptés (avant : un seul)
   var At=wallA+roof+Le*We;
   var V=Le*We*n*h;
   // niveaux avec émetteur de chauffage (les autres restent dans le volume protégé, T° d'équilibre)
@@ -1160,11 +1167,11 @@ function geo(){
   var uCount=n-hCount;
   var Vheat=Le*We*hCount*h;
   var wallPerLvl=wallGross/n, winPerLvl=win/n;
-  var uWalls=uCount>0?(wallPerLvl-winPerLvl)*uCount+pign*uCount:0;
+  var uWalls=uCount>0?(wallPerLvl-winPerLvl)*uCount+2*pign*uCount:0;
   var uRoof=(uCount>0||mode==="perdus")?roof:0;  // zone non chauffée : dernier niveau OU combles perdus (rampants + pignons)
   var A_slab=Le*We;                        // plancher entre partie chauffée et zone non chauffée
   return {L:L,W:W,Le:Le,We:We,n:n,h:h,V:V,Vheat:Vheat,At:At,Sh:L*W*hCount,hCount:hCount,uCount:uCount,wallGross:wallGross,
-          uWalls:uWalls,uRoof:uRoof,A_slab:A_slab,win:win,winRatio:wallGross>0?win/wallGross:0,roof:mode};
+          uWalls:uWalls,uRoof:uRoof,A_slab:A_slab,win:win,winRatio:wallGross>0?win/wallGross:0,roof:mode,F:F};
 }
 function updateGeo(){
   var g=geo(),C=Ccompacite(g.V,g.At);
@@ -1173,8 +1180,8 @@ function updateGeo(){
   $("o-Sh").textContent=fmt(g.Sh,0)+" m²";
   $("o-C").textContent=fmt(C,2);
   $("g-win").style.display=$("g-winSel").value==="manuel"?"block":"none";
-  var t="Surface de vitrage retenue : "+fmt(g.win,1)+" m² ("+fmt(g.winRatio*100,0)+" % des murs) · At = murs + toiture + sol";
-  t+=($("g-dims")&&$("g-dims").value==="int")?" · Dimensions extérieures calculées : "+fmt(g.Le,2)+" × "+fmt(g.We,2)+" m":" · Dimensions extérieures saisies directement";
+  var t="Surface de vitrage retenue : "+fmt(g.win,1)+" m² ("+fmt(g.winRatio*100,0)+" % des murs exposés) · At = murs + toiture + sol";
+  t+=($("g-dims")&&$("g-dims").value==="int")?" · Dimensions extérieures calculées : "+fmt(g.Le,2)+" × "+fmt(g.We,2)+" m":" · Dimensions extérieures saisies directement";if(g.F<4)t+=" · "+g.F+" façades exposées : "+(4-g.F)+" côté"+((4-g.F)>1?"s":"")+" mitoyen"+((4-g.F)>1?"s":"")+" retiré"+((4-g.F)>1?"s":"")+" du calcul des murs";
   if(g.roof==="perdus")t+=" · Combles perdus : le plancher du grenier reprend l'isolation « toiture » du profil, la toiture au-dessus (rampants + pignons) reste non isolée → le grenier tombe à T° d'équilibre ≈ extérieure. Simulez l'isolation de la toiture dans l'onglet A pour réchauffer le grenier.";
   if(g.uCount>0)t+=" · ⚠️ "+g.uCount+" niveau(x) dans le volume SANS radiateur : T° d'équilibre (EN 12831), ventilation sur le volume chauffé ("+fmt(g.Vheat,0)+" m³). Pour la zone : encodez son plafond (vers la zone chauffée), la toiture AU-DESSUS (plat ou rampants) et ses murs.";
   $("o-geo").textContent=t;
@@ -1410,7 +1417,7 @@ SUBTABS.forEach(function(t){
   $("subnav").appendChild(b);
 });
 function tileGo(lbl){document.querySelectorAll("nav button").forEach(function(x){if(x.textContent.indexOf(lbl)>=0)x.click()})}
-["g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-ventSel","c-pont","f-type","f-qte","f-chaud","f-ecs","f2-type","f2-qte","f2-chaud","f-2on","f-tint","f-hiver","f-exp","p-nom","p-adr","p-date"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
+["g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-fac","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-ventSel","c-pont","f-type","f-qte","f-chaud","f-ecs","f2-type","f2-qte","f2-chaud","f-2on","f-tint","f-hiver","f-exp","p-nom","p-adr","p-date"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
 $("k-profil").addEventListener("change",applyProfil);
 $("p-date").valueAsDate=new Date();
 $("app-ver").textContent=APP_VER;
