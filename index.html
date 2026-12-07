@@ -311,16 +311,19 @@ del{opacity:.55}
         <option value="2500" selected>± 2 500 (Wallonie moyenne)</option>
         <option value="2900">± 2 900 (Ardenne / altitudes)</option>
       </select></div>
-      <div><label>Ventilation / étanchéité</label><select id="c-ventSel">
-        <option value="0.3">Pas de VMC — infiltrations seules (≈ 0,3 vol/h)</option>
-        <option value="0.4">Neuve très étanche (infiltrométrie OK, VMC double flux)</option>
-        <option value="0.5">Construction récente 2013+, étanchéité soignée</option>
-        <option value="0.7">1990 - 2012, menuiseries correctes</option>
-        <option value="0.9" selected>Maison ancienne correcte, menuiseries récentes</option>
-        <option value="1.2">Vieille maison, courants d'air, menuiseries usées</option>
-        <option value="n50">Test d'étanchéité connu : saisir n50 (avancé)</option>
-        <option value="manuel">Préciser le taux (avancé)</option>
-      </select><input type="number" id="c-vent" value="0.9" min="0.1" step="0.1" style="display:none;margin-top:6px"></div>
+      <div><label>Étanchéité / infiltrations d'air</label><select id="c-infSel">
+        <option value="0.3" selected>Ancien non étanche (≈ 0,3 vol/h)</option>
+        <option value="0.2">Rénové, menuiseries DV (≈ 0,2 vol/h)</option>
+        <option value="0.1">Neuf / étanche (≈ 0,1 vol/h)</option>
+        <option value="n50">Test d'étanchéité connu : n50 (avancé)</option>
+        <option value="manuel">Préciser le taux vol/h (avancé)</option>
+      </select><input type="number" id="c-vent" value="" min="0.1" step="0.1" style="display:none;margin-top:6px"></div>
+      <div><label>VMC</label><select id="c-vmcSel">
+        <option value="none" selected>Pas de VMC</option>
+        <option value="sf">Simple flux (≈ 0,5 vol/h)</option>
+        <option value="df70">Double flux — récup 70 % (≈ 0,5 vol/h)</option>
+        <option value="df85">Double flux — récup 85 % (≈ 0,5 vol/h)</option>
+      </select><input type="number" id="c-vmcQ" value="" min="0" step="5" placeholder="débit manuel m³/h (vide = auto)" style="display:none;margin-top:6px"></div>
     </div>
     <div class="row">
       <div><label>Ponts thermiques (forfait)</label><select id="c-pont">
@@ -1136,7 +1139,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v130 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v131 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -1213,37 +1216,47 @@ function updateGeo(){
 function Ccompacite(V,At){return At>0?V/At:0}
 function umRef(C){return C<1?1:(C>4?2:(C+2)/3)}
 function dT(){return (parseFloat($("c-tint").value)||21)-parseFloat($("c-zone").value)}
-function vent(){
-  var sel=$("c-ventSel").value;
-  var n;
-  if(sel==="manuel")n=parseFloat($("c-vent").value)||0.8;
-  else if(sel==="n50"){ // EN 12831 : infiltrations design = n50/20 (essai sous 50 Pa)
+var VENT_TXT=""; // v131 : décomposition affichée dans le détail de la méthode B
+function vent(){ // v131 : infiltration et VMC DÉCOUPLÉES : Hv = 0,34 × (qInf + qVmc × (1 − rendement récupérateur))
+  var V=geo().Vheat;
+  var isel=$("c-infSel").value,qInf=0;
+  if(isel==="n50"){ // EN 12831 : infiltrations design = n50/20 (essai sous 50 Pa)
     var v=parseFloat($("c-vent").value);
     if(isNaN(v)||v<1){v=6;$("c-vent").value="6";}
-    n=v/20;
+    qInf=v/20*V;
+  } else if(isel==="manuel"){qInf=(parseFloat($("c-vent").value)||0)*V}
+  else qInf=parseFloat(isel)*V;
+  var vsel=$("c-vmcSel").value,eta=0,qVmc=0;
+  if(vsel!=="none"){ // débit VMC : manuel en m³/h si saisi, sinon ≈ 0,5 vol/h ; double flux : seule la part non récupérée compte
+    var q=parseFloat($("c-vmcQ").value);
+    qVmc=q>0?q:0.5*V;
+    if(vsel==="df70")eta=0.7;
+    if(vsel==="df85")eta=0.85;
   }
-  else n=parseFloat(sel);
-  $("c-vent").style.display=(sel==="manuel"||sel==="n50")?"block":"none";
-  return 0.34*n*geo().Vheat;
+  $("c-vent").style.display=(isel==="n50"||isel==="manuel")?"block":"none";
+  $("c-vmcQ").style.display=vsel==="none"?"none":"block";
+  var Hv=0.34*(qInf+qVmc*(1-eta));
+  VENT_TXT="Ventilation Hv = "+fmt(Hv,0)+" W/K = 0,34 × (infiltrations "+fmt(qInf,0)+" m³/h + VMC "+(qVmc>0?fmt(qVmc,0)+" m³/h"+(eta>0?" × (1 − "+Math.round(eta*100)+" %)":""):"0")+")";
+  return Hv;
 }
 function fmt(x,d){return x.toLocaleString("fr-BE",{minimumFractionDigits:d===undefined?1:d,maximumFractionDigits:d===undefined?1:d})}
 
 // --- Profils de départ : compositions types + étanchéité associées
 var PROFILS={
- "160":{mur:0,toit:0,fen:0,sol:0,pl:0,zt:0,zm:0,vent:"1.2"},
- "120":{mur:0,toit:1,fen:0,sol:0,pl:0,zt:1,zm:0,vent:"0.9"},
- "95":{mur:0,toit:2,fen:2,sol:0,pl:0,zt:2,zm:0,vent:"0.5"},
- "70":{mur:3,toit:3,fen:1,sol:1,pl:1,zt:3,zm:3,vent:"0.7"},
- "65":{mur:3,toit:3,fen:2,sol:1,pl:1,zt:3,zm:3,vent:"0.7"},
- "55":{mur:4,toit:4,fen:2,sol:2,pl:1,zt:4,zm:4,vent:"0.7"},
- "45":{mur:5,toit:4,fen:2,sol:3,pl:2,zt:4,zm:4,vent:"0.5"},
- "35":{mur:6,toit:4,fen:3,sol:3,pl:2,zt:4,zm:4,vent:"0.4"},
- "16":{mur:6,toit:4,fen:3,sol:3,pl:2,zt:4,zm:4,vent:"0.4"}
+ "160":{mur:0,toit:0,fen:0,sol:0,pl:0,zt:0,zm:0,inf:"0.3",vmc:"none"},
+ "120":{mur:0,toit:1,fen:0,sol:0,pl:0,zt:1,zm:0,inf:"0.3",vmc:"none"},
+ "95":{mur:0,toit:2,fen:2,sol:0,pl:0,zt:2,zm:0,inf:"0.3",vmc:"none"},
+ "70":{mur:3,toit:3,fen:1,sol:1,pl:1,zt:3,zm:3,inf:"0.2",vmc:"sf"},
+ "65":{mur:3,toit:3,fen:2,sol:1,pl:1,zt:3,zm:3,inf:"0.2",vmc:"sf"},
+ "55":{mur:4,toit:4,fen:2,sol:2,pl:1,zt:4,zm:4,inf:"0.2",vmc:"sf"},
+ "45":{mur:5,toit:4,fen:2,sol:3,pl:2,zt:4,zm:4,inf:"0.1",vmc:"sf"},
+ "35":{mur:6,toit:4,fen:3,sol:3,pl:2,zt:4,zm:4,inf:"0.1",vmc:"df70"},
+ "16":{mur:6,toit:4,fen:3,sol:3,pl:2,zt:4,zm:4,inf:"0.1",vmc:"df85"}
 };
 var CURPROFIL=null;
 function applyProfil(){
   CURPROFIL=PROFILS[$("k-profil").value]||null;
-  if(CURPROFIL&&$("c-ventSel").value!=="manuel"&&$("c-ventSel").value!=="n50"&&$("c-vent").style.display==="none")$("c-ventSel").value=CURPROFIL.vent;
+  if(CURPROFIL&&$("c-infSel").value!=="manuel"&&$("c-infSel").value!=="n50"&&$("c-vent").style.display==="none")$("c-infSel").value=CURPROFIL.inf; if(CURPROFIL)$("c-vmcSel").value=CURPROFIL.vmc; // v131 : profil = état typique du bâtiment, ajuster ensuite si besoin
   preFill();
 }
 function setComp(tr,idx){
@@ -1360,7 +1373,7 @@ function calcB(){
   $("B-P").textContent=fmt(P/1000,1)+" kW";
   $("B-Hv").textContent=fmt(Hv,0);
   $("B-G").textContent=g.Vheat>0?fmt((Ht+Hpt+Hv)/g.Vheat,2):"-";
-  $("B-detail").textContent="Nb de parois encodées : "+rows.length+" · Ventilation Hv = "+fmt(Hv,0)+" W/K · Ponts thermiques forfait : +"+fmt(Hpt,0)+" W/K ("+Math.round(pontF*100)+" % de Ht) · ΔT = "+dT()+" K"+zoneTxt;
+  $("B-detail").textContent="Nb de parois encodées : "+rows.length+" · "+VENT_TXT+" · Ponts thermiques forfait : +"+fmt(Hpt,0)+" W/K ("+Math.round(pontF*100)+" % de Ht) · ΔT = "+dT()+" K"+zoneTxt;
   RES.A=P;
 }
 
@@ -1441,7 +1454,7 @@ SUBTABS.forEach(function(t){
   $("subnav").appendChild(b);
 });
 function tileGo(lbl){document.querySelectorAll("nav button").forEach(function(x){if(x.textContent.indexOf(lbl)>=0)x.click()})}
-["g-in","g-A","g-shape","g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-fac","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-ventSel","c-pont","f-type","f-qte","f-chaud","f-ecs","f2-type","f2-qte","f2-chaud","f-2on","f-tint","f-hiver","f-exp"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
+["g-in","g-A","g-shape","g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-fac","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-infSel","c-vmcSel","c-vmcQ","c-pont","f-type","f-qte","f-chaud","f-ecs","f2-type","f2-qte","f2-chaud","f-2on","f-tint","f-hiver","f-exp"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
 $("k-profil").addEventListener("change",applyProfil);
 $("app-ver").textContent=APP_VER;
 if(location.protocol==="https:"&&"serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
@@ -1480,6 +1493,8 @@ function loadList(){
   });
 }
 function applyProjData(d){
+  var VENT_OLD={"0.3":["0.3","none"],"0.4":["0.1","df85"],"0.5":["0.2","sf"],"0.7":["0.2","sf"],"0.9":["0.3","sf"],"1.2":["0.3","sf"],"n50":["n50","none"],"manuel":["manuel","none"]}; // v131 : ancien c-ventSel -> (infiltrations, VMC)
+  if(d.c_ventSel===undefined&&d["c-ventSel"]!==undefined){var vo=VENT_OLD[d["c-ventSel"]]||["0.3","none"];if($("c-infSel"))$("c-infSel").value=vo[0];if($("c-vmcSel"))$("c-vmcSel").value=vo[1];}
   var WIN_OLD={"0.10":"0.17","0.15":"0.17","0.20":"0.22","0.28":"0.30"}; // ratios v29- → v30
   Object.keys(d).forEach(function(k){if(k!=="_rows"&&k.indexOf("bo-")!==0&&k.indexOf("pl-")!==0&&$(k))$(k).value=(k==="g-winSel"&&WIN_OLD[d[k]])||d[k]});
   var tb=$("b-table").querySelector("tbody");tb.innerHTML="";
