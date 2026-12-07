@@ -50,6 +50,11 @@ body.pc-boiler #s-home{display:none!important}}
 .subnav button{flex:1;min-width:110px;border:1px solid #cfd8dc;background:#fff;color:var(--accent);border-radius:10px;padding:7px 6px;font-size:.8rem;font-weight:600;cursor:pointer}
 .subnav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
 #th-report{display:none}
+#pp-report{display:none}
+#pp-modal{position:fixed;inset:0;background:rgba(10,20,30,.45);z-index:200;display:none;align-items:center;justify-content:center;padding:16px}
+#pp-modal-box{background:#fff;border-radius:14px;max-width:560px;width:100%;max-height:80vh;overflow:auto;padding:16px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#s-pp table td,#s-pp table th{border-bottom:1px solid #e3eaf0}
+.pp-in{width:100%;min-width:64px;padding:4px 6px;border:1px solid #cfd9e2;border-radius:6px;font-size:.85rem}
 .rep.wide td:first-child{width:auto}
 #bo-report{display:none}
 .repwrap{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
@@ -162,6 +167,8 @@ del{opacity:.55}
 #pl-print .psvg{margin-top:10px}
 @media print{body.pc-plan section{display:none!important}body.pc-plan header{display:none!important}body.pc-plan #pl-print{display:block!important}}
 @media print{nav,header button,.noprint{display:none}section{display:block!important}header{background:#fff;color:#16324f;box-shadow:none;border-bottom:2px solid #f5b800}header .sub{opacity:.7}body.pc-boiler section:not(#s-boiler){display:none!important}body.pc-bois section:not(#s-bois){display:none!important}body.pc-chauf #s-boiler{display:none!important}body.pc-plan section:not(#s-plans){display:none!important}body.pc-chauf section:not(#s-chauf){display:none!important}} /* v116 : le rapport besoin thermique imprime SEUL, pas les fiches/plan/clim */
+@media print{body.pc-pp section{display:none!important}body.pc-pp #subnav{display:none!important}body.pc-pp #s-chauf{display:block!important}body.pc-pp #s-chauf>*:not(#pp-report){display:none!important}body.pc-pp #pp-report{display:block!important}} /* v135 : le pièce par pièce imprime seul (ou avec l'étude si confirmé) */
+@media print{#pp-report .rep{font-size:.72rem}#pp-report .rep th{padding:2px 6px;font-size:.72rem}#pp-report .rep td{padding:1px 6px}}
 </style>
 </head>
 <body>
@@ -231,6 +238,7 @@ del{opacity:.55}
 <section id="s-chauf">
   <div class="subnav" id="subnav"></div>
   <div id="th-report" style="display:none"></div>
+  <div id="pp-report" style="display:none"></div>
 </section>
 
 <section id="s-projet">
@@ -505,7 +513,7 @@ del{opacity:.55}
         </select><input type="number" id="x-man" value="" min="1" step="0.5" placeholder="Puissance en kW" style="display:none;margin-top:6px"></div>
       </div>
       <div class="kpi" style="margin-top:10px">
-        <div><div class="lab">Puissance retenue</div><div class="val" id="x-selout" style="font-size:1.25rem;color:#b06000">-</div></div>
+        <div><div class="lab">Puissance retenue</div><div class="val" id="x-selout" style="font-size:1.25rem;color:#b06000;background:#fff;border:2px solid #f5b800;border-radius:8px;padding:2px 10px;display:inline-block">-</div></div>
         <div><div class="lab">Besoin surfacique</div><div class="val" id="x-wm2">- W/m²</div></div>
         <div><div class="lab">Besoin volumique</div><div class="val" id="x-wm3">- W/m³</div></div>
       </div>
@@ -542,6 +550,37 @@ del{opacity:.55}
       <li>Estimations indicatives à usage de visite chantier : pour un dimensionnement réglementaire, faire réaliser un calcul PEB/EN 12831 complet.</li>
     </ul>
   </div>
+</section>
+
+<section id="s-pp">
+  <div class="card">
+    <h2>Pièce par pièce · puissance de chauffage</h2>
+    <div class="kpi">
+      <div><div class="lab">Puissance bâtiment (kW)</div><div class="val"><input type="number" id="pp-pw" step="0.5" min="0" style="width:90px;font-size:1.05rem" oninput="ppPwIn(this.value)"></div></div>
+      <div><div class="lab">Besoin surfacique</div><div class="val" id="pp-wm2">-</div></div>
+      <div><div class="lab">Besoin volumique</div><div class="val" id="pp-wm3">-</div></div>
+    </div>
+    <p class="hint">Puissance pré-remplie depuis le croisement (puissance retenue de l'étude) ; sans étude, saisissez-la directement. W/m² et W/m³ recalculés en direct.</p>
+    <div class="row">
+      <div><label>Source des pièces</label><select id="pp-src" onchange="ppSrcChg(this.value)">
+        <option value="man" selected>Saisie manuelle</option>
+        <option value="plan">Depuis le module 📐 Plans</option>
+      </select></div>
+      <div><label>&nbsp;</label><button class="minor" id="pp-fromplan" style="display:none" onclick="ppPlanModal()">🔄 Importer / mettre à jour depuis le plan…</button></div>
+    </div>
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:.85rem">
+        <thead><tr style="background:#16324f;color:#fff;text-align:left"><th style="padding:5px 8px">Pièce</th><th style="padding:5px 8px">Surface m²</th><th style="padding:5px 8px">HsP m</th><th style="padding:5px 8px">Volume m³</th><th style="padding:5px 8px">T° °C</th><th style="padding:5px 8px">Puissance</th><th style="padding:5px 4px"></th></tr></thead>
+        <tbody id="pp-tbody"></tbody>
+      </table>
+    </div>
+    <div id="pp-sum"></div>
+    <div class="row noprint" style="margin-top:10px">
+      <div><button class="minor" onclick="ppAdd()">➕ Ajouter une pièce</button></div>
+      <div><button class="primary" onclick="printRap('pp')">🖨️ Imprimer / PDF pièce par pièce</button></div>
+    </div>
+  </div>
+  <div id="pp-modal" style="display:none" onclick="if(event.target===this)ppModalClose()"><div id="pp-modal-box"></div></div>
 </section>
 
 <section id="s-boiler">
@@ -1171,9 +1210,9 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v134 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v135 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
-var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
+var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"]];
 var curSub="s-projet";
 
 function geo(){
@@ -1492,6 +1531,117 @@ function calcX(){
 }
 function calc(){updateGeo();calcB();calcC();calcX()}
 
+// --- Pièce par pièce (v135) : répartition de la puissance par pièce, semi-indépendant du reste de l'étude ---
+var PP={src:"man",pw:0,rows:[]};
+function ppEsc(t){return plEsc(t).replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+function ppTb(){return parseFloat($("c-tint").value)||21}
+function ppTe(){var z=parseFloat($("c-zone").value);return isNaN(z)?-8:z}
+function ppPbat(){return PP.pw>0?PP.pw*1000:(RES.PSEL>0?RES.PSEL:0)}
+function ppCalc(){ // recalcule les cellules calculées + totaux SANS reconstruire le tbody (préserve la saisie en cours)
+  var pw=ppPbat(),Te=ppTe(),Tb=ppTb(),dT=Math.max(1,Tb-Te);
+  var Vtot=0;PP.rows.forEach(function(r){Vtot+=(parseFloat(r.s)||0)*(parseFloat(r.h)||0)});
+  var Ptot=0;
+  PP.rows.forEach(function(r,i){
+    var v=(parseFloat(r.s)||0)*(parseFloat(r.h)||0);
+    var Ti=parseFloat(r.t);if(isNaN(Ti))Ti=Tb;
+    var P=Vtot>0?pw*(v/Vtot)*Math.max(0,Ti-Te)/dT:0;
+    Ptot+=P;
+    var tv=$("pp-v-"+i),tp=$("pp-p-"+i);
+    if(tv)tv.textContent=fmt(v,1);
+    if(tp)tp.innerHTML="<b>"+fmt(P,0)+" W</b> <span class='hint'>("+fmt(P/1000,2)+" kW)</span>";
+  });
+  var ec=pw>0?((Ptot-pw)/pw*100):null;
+  $("pp-sum").innerHTML=PP.rows.length?"<div class='kpi' style='margin-top:10px'>"+
+    "<div><div class='lab'>Total pièces</div><div class='val'>"+fmt(Ptot/1000,1)+" kW</div></div>"+
+    "<div><div class='lab'>Puissance bâtiment (référence)</div><div class='val'>"+(pw>0?fmt(pw/1000,1)+" kW":"-")+"</div></div>"+
+    "<div><div class='lab'>Écart vs bâtiment</div><div class='val'>"+(ec==null?"-":fmt(ec,0)+" %")+"</div></div></div>"+
+    "<p class='hint'>P pièce = P bâtiment × (volume pièce ÷ volume total saisi) × (T°pièce − T°ext) ÷ (T°étude − T°ext). Écart ≠ 0 % : T° différentes de l'étude (24 vs 21 °C ≈ +14 %) et/ou volumes du tableau ≠ volume protégé de l'étude.</p>":
+    "<p class='hint'>Aucune pièce : ajoutez des lignes ➕ ou importez depuis le module 📐 Plans.</p>";
+  return {Ptot:Ptot,Vtot:Vtot,pw:pw,Te:Te,Tb:Tb};
+}
+function ppRender(){
+  $("pp-src").value=PP.src;
+  $("pp-fromplan").style.display=PP.src==="plan"?"inline-block":"none";
+  var g=geo(),pw=ppPbat();
+  $("pp-pw").value=PP.pw>0?PP.pw:"";
+  $("pp-pw").placeholder=pw>0?fmt(pw/1000,1)+" kW (croisement)":"kW";
+  $("pp-wm2").textContent=(pw>0&&g.Sh>0)?fmt(pw/g.Sh,0)+" W/m²":"-";
+  $("pp-wm3").textContent=(pw>0&&g.V>0)?fmt(pw/g.V,0)+" W/m³":"-";
+  var Tb=ppTb(),h="";
+  PP.rows.forEach(function(r,i){
+    h+="<tr><td><input type='text' class='pp-in' value=\""+ppEsc(r.n)+"\" placeholder='Pièce' oninput=\"ppSet("+i+",'n',this.value)\"></td>"+
+      "<td><input type='number' class='pp-in' step='0.1' min='0' value='"+(r.s==null?"":r.s)+"' oninput=\"ppSet("+i+",'s',this.value)\"></td>"+
+      "<td><input type='number' class='pp-in' step='0.05' min='0' value='"+(r.h==null?"":r.h)+"' oninput=\"ppSet("+i+",'h',this.value)\"></td>"+
+      "<td id='pp-v-"+i+"'>0</td>"+
+      "<td><input type='number' class='pp-in' step='0.5' value='"+(r.t==null?"":r.t)+"' placeholder='"+Tb+"' oninput=\"ppSet("+i+",'t',this.value)\"></td>"+
+      "<td id='pp-p-"+i+"'>0</td>"+
+      "<td><button class='minor' style='margin:0;padding:3px 8px' onclick='ppDel("+i+")'>✕</button></td></tr>";
+  });
+  $("pp-tbody").innerHTML=h;
+  ppCalc();
+}
+function ppSet(i,k,v){PP.rows[i][k]=v;ppCalc()}
+function ppPwIn(v){PP.pw=parseFloat(v)||0;var g=geo(),pw=ppPbat();$("pp-wm2").textContent=(pw>0&&g.Sh>0)?fmt(pw/g.Sh,0)+" W/m²":"-";$("pp-wm3").textContent=(pw>0&&g.V>0)?fmt(pw/g.V,0)+" W/m³":"-";ppCalc()}
+function ppAdd(){PP.rows.push({n:"",s:"",h:2.5,t:ppTb()});ppRender()}
+function ppDel(i){PP.rows.splice(i,1);ppRender()}
+function ppSrcChg(v){PP.src=v;$("pp-fromplan").style.display=v==="plan"?"inline-block":"none";if(v==="plan")ppRender()}
+function ppModalClose(){$("pp-modal").style.display="none"}
+function ppPlanModal(){
+  var rms=PL.rooms.map(function(R,i){return {R:R,i:i}}).filter(function(o){return o.R.closed&&o.R.pts.length>2});
+  if(!rms.length){alert("Aucune pièce fermée dans le module 📐 Plans : dessinez d'abord les pièces.");return}
+  var h="<div style='font-weight:700;font-size:1.05rem'>🔄 Importer / mettre à jour depuis le plan</div>";
+  if(!(PL.scale>0))h+="<p class='hint' style='color:var(--warn)'>⚠️ Échelle du plan non définie : les surfaces importées vaudront 0. Définissez l'échelle dans Plans (mode 👉) ou corrigez les surfaces après import.</p>";
+  h+="<p class='hint' style='margin:4px 0 8px'>Cochez les pièces à ajouter ou mettre à jour. Les lignes non cochées (et vos modifications) ne seront PAS touchées.</p>";
+  rms.forEach(function(o){
+    var R=o.R,n=(R.name||"").trim()||("Pièce "+(o.i+1));
+    var fl=R.fl||0,fn=((PL.floors[fl]||{}).name)||("Étage "+fl);
+    var s=plRoomArea(R),hs=R.h||2.5;
+    var ex=null;PP.rows.forEach(function(r){if(((r.n||"").trim().toLowerCase())===n.toLowerCase())ex=r});
+    var st,chk;
+    if(!ex){st="<span style='color:#1e9e50'>🆕 absente du tableau</span>";chk=true}
+    else if(Math.abs((parseFloat(ex.s)||0)-s)<0.15&&Math.abs((parseFloat(ex.h)||0)-hs)<0.05){st="<span style='color:#567'>✓ identique</span>";chk=false}
+    else{st="<span style='color:#b06000'>⚠️ différente — tableau : "+(ex.s||"?")+" m² · "+(ex.h||"?")+" m ↔ plan : "+fmt(s,1)+" m² · "+fmt(hs,2)+" m</span>";chk=true}
+    h+="<label style='display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px solid #eee'><input type='checkbox' class='ppm' value='"+o.i+"' "+(chk?"checked":"")+" style='margin-top:2px'><div><b>"+ppEsc(n)+"</b> <span style='opacity:.6;font-size:.8rem'>· "+ppEsc(fn)+" · "+fmt(s,1)+" m² · HsP "+fmt(hs,2)+" m</span><br>"+st+"</div></label>";
+  });
+  var orph=PP.rows.filter(function(r){var nm=(r.n||"").trim().toLowerCase();return nm&&!PL.rooms.some(function(R){return ((R.name||"").trim().toLowerCase())===nm})}).length;
+  if(orph)h+="<p class='hint' style='margin-top:8px'>ℹ️ "+orph+" ligne(s) du tableau absente(s) du plan : non modifiée(s).</p>";
+  h+="<div style='margin-top:12px;display:flex;gap:8px'><button class='primary' onclick='ppPlanApply()'>Appliquer la sélection</button><button class='minor' onclick='ppModalClose()'>Annuler</button></div>";
+  $("pp-modal-box").innerHTML=h;
+  $("pp-modal").style.display="flex";
+}
+function ppPlanApply(){
+  var sel=[];$("pp-modal-box").querySelectorAll("input.ppm:checked").forEach(function(c){sel.push(parseInt(c.value))});
+  var Tb=ppTb(),add=0,upd=0;
+  sel.forEach(function(ri){
+    var R=PL.rooms[ri];if(!R)return;
+    var n=(R.name||"").trim()||("Pièce "+(ri+1));
+    var s=Math.round(plRoomArea(R)*100)/100,hs=R.h||2.5;
+    var ex=null;PP.rows.forEach(function(r){if(((r.n||"").trim().toLowerCase())===n.toLowerCase())ex=r});
+    if(ex){ex.s=s;ex.h=hs;upd++}else{PP.rows.push({n:n,s:s,h:hs,t:Tb});add++}
+  });
+  ppModalClose();ppRender();
+  alert(add+" pièce(s) ajoutée(s), "+upd+" mise(s) à jour.");
+}
+function ppReport(inc){
+  var c=ppCalc(),g=geo();
+  var ref=(c.pw>0)?fmt(c.pw/1000,1)+" kW · "+(g.Sh>0?fmt(c.pw/g.Sh,0)+" W/m²":"")+" · "+(g.V>0?fmt(c.pw/g.V,0)+" W/m³":""):"non définie";
+  var h="<div class='print-only' style='display:none'>"+LOGO_INLINE+"<strong style='font-size:1.15rem'>6Monts · Besoin thermique pièce par pièce</strong>"+
+    "<div style='font-size:.85rem;opacity:.75;margin-top:2px'>Client : "+(PRJ.name||"-")+"   |   Adresse : "+(PRJ.adr||"-")+"   |   Date : "+isoDate("")+"</div>"+
+    "<div style='height:3px;background:#f5b800;margin:8px 0 14px;border-radius:2px'></div></div><div class='repv'>";
+  h+="<table class='rep'><tr><th colspan='6'>Répartition pièce par pièce — référence bâtiment : "+ref+"</th></tr>"+
+    "<tr><th>Pièce</th><th>Surface m²</th><th>HsP m</th><th>Volume m³</th><th>T° °C</th><th>Puissance</th></tr>";
+  PP.rows.forEach(function(r){
+    var v=(parseFloat(r.s)||0)*(parseFloat(r.h)||0);
+    var Ti=parseFloat(r.t);if(isNaN(Ti))Ti=c.Tb;
+    var P=c.Vtot>0?c.pw*(v/c.Vtot)*Math.max(0,Ti-c.Te)/Math.max(1,c.Tb-c.Te):0;
+    h+="<tr><td>"+plEsc(r.n||"-")+"</td><td>"+(r.s||"-")+"</td><td>"+(r.h||"-")+"</td><td>"+fmt(v,1)+"</td><td>"+(isNaN(parseFloat(r.t))?c.Tb:r.t)+"</td><td>"+fmt(P,0)+" W ("+fmt(P/1000,2)+" kW)</td></tr>";
+  });
+  h+="<tr class='hl'><td><b>TOTAL</b></td><td></td><td></td><td><b>"+fmt(c.Vtot,1)+"</b></td><td></td><td><b>"+fmt(c.Ptot,0)+" W ("+fmt(c.Ptot/1000,1)+" kW)</b></td></tr></table>";
+  if(PP.rows.length===0)h+="<p class='hint'>Aucune pièce saisie.</p>";
+  if(inc)h+=thBuildHTML();
+  $("pp-report").innerHTML=h+"</div>";
+}
+
 // --- UI wiring
 TABS.forEach(function(t,i){
   var b=document.createElement("button");b.textContent=t[1];
@@ -1508,6 +1658,7 @@ function showSub(id){
   curSub=id;
   SUBTABS.forEach(function(t){$(t[0]).classList.remove("active")});
   $(id).classList.add("active");
+  if(id==="s-pp")ppRender();
   document.querySelectorAll("#subnav button").forEach(function(x){x.classList.toggle("active",x.dataset.sub===id)});
 }
 SUBTABS.forEach(function(t){
@@ -1528,6 +1679,7 @@ function currentProjData(){
     rows.push({t:tr.querySelector(".t").value,a:tr.querySelector(".a").value,c:tr.querySelector(".c").value,al:tr.querySelector(".al").value,u:tr.querySelector(".u").value});
   });
   data._rows=rows;
+  data._pp={src:PP.src,pw:PP.pw,rows:JSON.parse(JSON.stringify(PP.rows))};
   return data;
 }
 function saveProj(){
@@ -1567,6 +1719,7 @@ function applyProjData(d){
     tr.querySelector(".a").value=r.a;tr.querySelector(".al").value=r.al;
     tr.querySelector(".c").value=r.c;tr.querySelector(".u").value=r.u;
   });
+  if(d._pp){PP.src=d._pp.src||"man";PP.pw=parseFloat(d._pp.pw)||0;PP.rows=(d._pp.rows||[]).map(function(r){return{n:r.n||"",s:r.s,h:r.h,t:r.t}});ppRender()}
   calc();
 }
 function loadProj(n){
@@ -1589,7 +1742,7 @@ function prjDataCollect(){return{chauf:currentProjData(),boiler:boData(),bois:wb
 function prjMods(d){ // détection automatique des modules utilisés
   var m={chauf:false,boiler:false,bois:false,plan:false,clim:false};if(!d)return m;
   var c=d.chauf||{};
-  m.chauf=!!((c._rows&&c._rows.length)||["g-L","g-W","g-h","g-n","c-dj","f-qte"].some(function(k){var v=String(c[k]==null?"":c[k]).trim();if(!v)return false;var d=String((typeof DEFV!=="undefined"&&DEFV[k])||"").trim();return !d||v!==d})); // pas de faux positif : les champs g-*/f-qte ont des valeurs par défaut
+  m.chauf=!!((c._rows&&c._rows.length)||(c._pp&&c._pp.rows&&c._pp.rows.length)||["g-L","g-W","g-h","g-n","c-dj","f-qte"].some(function(k){var v=String(c[k]==null?"":c[k]).trim();if(!v)return false;var d=String((typeof DEFV!=="undefined"&&DEFV[k])||"").trim();return !d||v!==d})); // pas de faux positif : les champs g-*/f-qte ont des valeurs par défaut
   var b=d.boiler||{};
   m.boiler=!!["bo-users","bo-concerne","bo-date","bo-type","bo-motif","bo-rem-pl","bo-rem-thd","bo-air"].some(function(k){return b[k]&&String(b[k]).trim()!==""});
   var w=d.bois||{};
@@ -1733,15 +1886,15 @@ function prjReset(){ // v71 : bouton « Nouveau projet » : backup auto PUIS eff
 // --- Module Boiler ECS (indépendant) ---
 function isoDate(v){var d=v?new Date(v+"T12:00:00"):new Date();var p=function(n){return ("0"+n).slice(-2)};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
 function printFileName(m){ // tâche M : NOM DU PROJET-6Monts-MODULE-AAAA-MM-JJ (v74 : aussi module Plans, v94 : fiche bois)
-  var mod=(m==="boiler")?"Fiche boiler":(m==="bois")?"Fiche chaudière bois":(m==="chauf"?"Rapport besoin thermique":(m==="plan"?"Plan":"Module"));
+  var mod=(m==="boiler")?"Fiche boiler":(m==="bois")?"Fiche chaudière bois":(m==="chauf"?"Rapport besoin thermique":(m==="plan"?"Plan":(m==="pp"?"Pièce par pièce":"Module")));
   var dv=(m==="boiler")?($("bo-date")&&$("bo-date").value):((m==="bois")?($("wb-date")&&$("wb-date").value):""); // v130 : module chauf = date du jour (rubrique Projet supprimée, infos reprises sur l'accueil)
   var nom=(PRJ&&PRJ.name?String(PRJ.name):"Projet").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()||"Projet";
   return nom+"-6Monts-"+mod+"-"+isoDate(dv);
 }
-function printRap(m){if(m==="boiler")boReport();if(m==="chauf")thReport();if(m==="bois")boisReport();document.body.classList.add(m==="boiler"?"pc-boiler":(m==="bois"?"pc-bois":"pc-chauf"));
+function printRap(m){if(m==="boiler")boReport();if(m==="chauf")thReport();if(m==="bois")boisReport();if(m==="pp")ppReport(confirm("Imprimer aussi l'étude des besoins thermiques (croisement) à la suite du pièce par pièce ?"));document.body.classList.add(m==="pp"?"pc-pp":(m==="boiler"?"pc-boiler":(m==="bois"?"pc-bois":"pc-chauf")));
   var t=document.title;try{document.title=printFileName(m)}catch(e){}
   window.print();
-  setTimeout(function(){document.body.classList.remove("pc-boiler","pc-chauf","pc-bois");try{document.title=t}catch(e){}},800)}
+  setTimeout(function(){document.body.classList.remove("pc-boiler","pc-chauf","pc-bois","pc-pp");try{document.title=t}catch(e){}},800)}
 function boCalc(){
   var n=parseInt($("bo-users").value)||0;
   $("bo-volhint").textContent=n?("élec ≈ "+Math.min(300,Math.max(100,Math.ceil(n/2)*100))+" L · thermodyn. ≈ "+(n<=3?150:(n<=5?200:250))+" L"):"-";
@@ -5017,7 +5170,7 @@ function thGroups(){
 function thSelLabel(){ // v134 : libellé de la méthode choisie pour la puissance retenue
   return {"pond":"Puissance pondérée (moyenne des lignes cochées)","a":"Méthode A · Bâtiment & travaux (parois)","bna":"Méthode B · Consommation — sans appoint","ba":"Méthode B · Consommation — avec appoint","man":"Puissance manuelle"}[($("x-sel")||{}).value]||"-";
 }
-function thReport(){
+function thBuildHTML(){
   var G=thGroups();
   var h="<div class='print-only' style='display:none'>"+LOGO_INLINE+"<strong style='font-size:1.15rem'>6Monts · Rapport besoin thermique</strong>"+
     "<div style='font-size:.85rem;opacity:.75;margin-top:2px'>Client : "+(PRJ.name||"-")+"   |   Adresse : "+(PRJ.adr||"-")+"   |   Date : "+isoDate("")+"</div>"+
@@ -5036,8 +5189,9 @@ function thReport(){
      " &nbsp;·&nbsp; Méthode : <b>"+thSelLabel()+"</b>"+
      " &nbsp;·&nbsp; "+(($("x-wm2")||{}).textContent||"-")+
      " &nbsp;·&nbsp; "+(($("x-wm3")||{}).textContent||"-")+"</td></tr></table>";
-  $("th-report").innerHTML=h+"</div>";
+  return h+"</div>";
 }
+function thReport(){$("th-report").innerHTML=thBuildHTML()}
 function boReport(){ // v77 : flux en bloc avec lignes .reprow (l'imprimante fragmente ENTRE les lignes,
   // plus de saut de toute la grille en page 2) — Motif en haut pleine largeur, Contexte G + Démontage D,
   // Nouveau boiler G + Thd D, Plomberie scindée en 2 tableaux côte à côte
