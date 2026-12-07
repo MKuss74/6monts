@@ -1003,12 +1003,13 @@ del{opacity:.55}
       <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plObjApply()">✓ Appliquer</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plObjDel()">🗑️ Supprimer</button></div>
     </div>
-    <div class="row noprint" style="margin-top:10px;grid-template-columns:repeat(5,1fr)">
+    <div class="row noprint" style="margin-top:10px;grid-template-columns:repeat(6,1fr)">
       <div><button class="pl-mode on" id="pl-m-ortho" style="width:100%">🧲 90° ON</button></div>
       <div><button class="minor" id="pl-m-ramp" style="width:100%" onclick="plRampToggle()">📐₂ Longueur rampant</button></div>
       <div><button class="minor" id="pl-close" style="width:100%;display:none" onclick="plClose()">✅ Fermer</button></div>
       <div><button class="minor" style="width:100%" onclick="plUndo()">↺ Annuler</button></div>
       <div><button class="minor" style="width:100%" onclick="plClear()">🗑️ Effacer</button></div>
+      <div><button class="minor" style="width:100%" onclick="plDebugExport()">🐛 Diagnostic</button></div>
     </div>
     <div class="row noprint" style="margin-top:10px;grid-template-columns:1fr 1fr">
       <div><button class="primary" style="width:100%" onclick="plPrint()">🖨️ Imprimer le plan</button></div>
@@ -1133,7 +1134,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v126 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v127 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -4139,6 +4140,23 @@ function plDelWall(idx){ // supprime le mur de la pièce active
   PL.sel=-1;$("pl-lenbox").style.display="none";plRender();
 }
 function plClose(){var R=plR();if(R.pts.length>=3){plPush();R.closed=true;PL.pen=-1;PL.hover=null;plHspShow();plRender()}}
+function plDebugExport(){ // v127 : diagnostic affichage plan — télécharge EXACTEMENT ce que le navigateur affiche (SVG innerHTML réel) + état complet
+  try{
+    var s=$("pl-svg"),real=(s&&s.innerHTML)||"";
+    var out={
+      _diag:"6Monts diagnostic plan",app:APP_VER,when:new Date().toISOString(),ua:(navigator.userAgent||""),
+      svgLen:real.length,svg:real,
+      pl:{vb:PL.vb,vbw0:PL.vbw0,active:PL.active,floor:PL.floor,solo:PL.solo,printAll:PL.printAll,printMEP:PL.printMEP,cotes:PL.cotes,mode:PL.mode,ghost:PL.ghost,scale:PL.scale,wt:PL.wt,margin:PL.margin,objSel:PL.objSel,opSel:PL.opSel,sel:PL.sel,drag:PL.drag,pen:PL.pen,k:PL._k},
+      rooms:PL.rooms.map(function(r){return{name:r.name,fl:(r.fl||0),pts:(r.pts||[]).length,closed:!!r.closed,ops:(r.ops||[]).length}}),
+      objs:PL.objs.map(function(o){return{t:o.t,x:o.x,y:o.y,fl:(o.fl||0)}})
+    };
+    var blob=new Blob([JSON.stringify(out)],{type:"application/json"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+    a.download="pl-diagnostic-"+(PRJ.name||"plan")+"-"+Date.now()+".json";
+    document.body.appendChild(a);a.click();a.remove();
+    alert("Diagnostic téléchargé ✓\nEnvoyez ce fichier (pl-diagnostic-….json) avec le rapport de bug : il contient exactement ce que l'écran affiche à cet instant.");
+  }catch(e){alert("Diagnostic impossible : "+e.message)}
+}
 function plClear(ask){ // v93 : confirmation avant de tout effacer (pièce + traits + tuyauterie de l'étage)
   if(ask!==false&&!confirm("Tout effacer sur CET étage (pièce active, traits, tuyauterie) ?\nRécupérable ensuite par Ctrl+Z ou ↺ Annuler."))return;
   plPush();var R=plR();R.pts=[];R.closed=false;R.locks=[];R.ops=[];PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.hover=null;PL.lines=[];PL.lineSel=-1;PL.penL=null;PL.hoverL=null;PL.pipes=(PL.pipes||[]).filter(function(pp){return (pp.fl||0)!==(PL.floor||0)});PL.fits=(PL.fits||[]).filter(function(fq){return plFitPipe(fq)});PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;PL.fitSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}
