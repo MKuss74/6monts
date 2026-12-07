@@ -53,6 +53,12 @@ body.pc-boiler #s-home{display:none!important}}
 .rep.wide td:first-child{width:auto}
 #bo-report{display:none}
 .repwrap{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.repv{display:block} /* v134 : rapport besoin thermique — parties empilées pleine largeur, tailles homogènes */
+.repv .rep{width:100%;margin-bottom:10px}
+.rep tr.hl td{font-weight:800;background:#fdf3d3} /* v134 : P design de chaque méthode ressort */
+.rep.psel th{background:#b06000} /* v134 : bloc puissance retenue */
+.rep.psel td{background:#fdf3d3;font-weight:700;font-size:.95rem}
+@media print{#th-report .rep{font-size:.72rem}#th-report .rep th{padding:2px 6px;font-size:.72rem}#th-report .rep td{padding:1px 6px}}
 .rep{width:100%;border-collapse:collapse;font-size:.78rem}
 .rep th{background:#16324f;color:#fff;text-align:left;padding:3px 8px;font-size:.8rem}
 .rep td{border:1px solid #d7dee3;padding:2px 8px}
@@ -1165,7 +1171,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v133 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v134 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
@@ -5008,16 +5014,28 @@ function thGroups(){
   if(d.rows.length)G.push(d);
   return G;
 }
+function thSelLabel(){ // v134 : libellé de la méthode choisie pour la puissance retenue
+  return {"pond":"Puissance pondérée (moyenne des lignes cochées)","a":"Méthode A · Bâtiment & travaux (parois)","bna":"Méthode B · Consommation — sans appoint","ba":"Méthode B · Consommation — avec appoint","man":"Puissance manuelle"}[($("x-sel")||{}).value]||"-";
+}
 function thReport(){
   var G=thGroups();
   var h="<div class='print-only' style='display:none'>"+LOGO_INLINE+"<strong style='font-size:1.15rem'>6Monts · Rapport besoin thermique</strong>"+
     "<div style='font-size:.85rem;opacity:.75;margin-top:2px'>Client : "+(PRJ.name||"-")+"   |   Adresse : "+(PRJ.adr||"-")+"   |   Date : "+isoDate("")+"</div>"+
-    "<div style='height:3px;background:#f5b800;margin:8px 0 14px;border-radius:2px'></div></div><div class='repwrap'>";
+    "<div style='height:3px;background:#f5b800;margin:8px 0 14px;border-radius:2px'></div></div><div class='repv'>";
   G.forEach(function(g){
     h+="<table class='rep"+(g.wide?" wide":"")+"'><tr><th colspan='"+(g.wide?5:2)+"'>"+g.t+"</th></tr>";
-    g.rows.forEach(function(r){h+="<tr>"+r.map(function(x){return "<td>"+x+"</td>"}).join("")+"</tr>"});
+    g.rows.forEach(function(r){
+      var hl=r[0]==="Puissance design"; // v134 : P design de la méthode en évidence
+      h+="<tr"+(hl?" class='hl'":"")+">"+r.map(function(x){return "<td>"+x+"</td>"}).join("")+"</tr>";
+    });
     h+="</table>";
   });
+  // v134 : bloc final — puissance retenue + méthode choisie, mis en valeur
+  h+="<table class='rep psel'><tr><th>⭐ PUISSANCE RETENUE POUR LA SUITE DE L'ÉTUDE</th></tr><tr><td class='repwide'>"+
+     "<span style='font-size:1.25rem;font-weight:800'>"+(($("x-selout")||{}).textContent||"-")+"</span>"+
+     " &nbsp;·&nbsp; Méthode : <b>"+thSelLabel()+"</b>"+
+     " &nbsp;·&nbsp; "+(($("x-wm2")||{}).textContent||"-")+
+     " &nbsp;·&nbsp; "+(($("x-wm3")||{}).textContent||"-")+"</td></tr></table>";
   $("th-report").innerHTML=h+"</div>";
 }
 function boReport(){ // v77 : flux en bloc avec lignes .reprow (l'imprimante fragmente ENTRE les lignes,
@@ -5067,6 +5085,7 @@ function emailFiche(){
 function emailRapTh(){
   var G=thGroups();
   G.forEach(function(g){if(g.wide){g.t="Parois détaillées";g.rows=g.rows.map(function(r){return [r[0],r.slice(1).join(" · ")]})}});
+  G.push({t:"⭐ Puissance retenue pour la suite de l'étude",rows:[["Puissance retenue",($("x-selout")||{}).textContent||"-"],["Méthode choisie",thSelLabel()],["Besoin surfacique",($("x-wm2")||{}).textContent||"-"],["Besoin volumique",($("x-wm3")||{}).textContent||"-"]]}); // v134
   var meta={title:"6Monts · Rapport besoin thermique",sub:"Client : "+(PRJ.name||"-")+"   |   Adresse : "+(PRJ.adr||"-")+"   |   Date : "+isoDate("")};
   var pdf=buildTablesPDF(G,meta);
   var fname=printFileName("chauf")+".pdf";
