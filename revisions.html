@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>6Monts · Récupération des sauvegardes Drive</title>
+<style>
+body{font-family:system-ui,-apple-system,sans-serif;max-width:880px;margin:24px auto;padding:0 16px;color:#16324f}
+h1{font-size:1.2rem}h2{font-size:1rem;margin-top:22px}
+button{padding:10px 16px;border:0;border-radius:8px;background:#16324f;color:#fff;font-size:1rem;cursor:pointer}
+button.min{padding:5px 10px;font-size:.85rem;background:#3d6a86}
+table{border-collapse:collapse;width:100%;margin-top:10px}
+td,th{border:1px solid #d5e0e8;padding:6px 8px;font-size:.9rem;text-align:left}
+tr.ok td{background:#eef8f0}tr.bad td{background:#fdeeee}
+#log{white-space:pre-wrap;background:#f4f8fa;border-radius:8px;padding:10px;font-size:.8rem;margin-top:12px}
+.p{opacity:.7;font-size:.85rem}
+</style></head><body>
+<h1>💾 Récupération des sauvegardes Drive 6Monts</h1>
+<p class="p">Outil de secours : lit uniquement l'historique des versions du fichier de sauvegarde de l'app (dossier applicatif Google Drive). Ne modifie rien. Ne cliquez pas sur « Sauvegarder sur Drive » dans l'app tant que la récupération n'est pas faite.</p>
+<button id="go">1 · Se connecter à Google et lister les versions</button>
+<button id="all" style="display:none">2 · Télécharger toutes les versions</button>
+<div id="out"></div>
+<div id="log"></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+"use strict";
+var G_CLIENT_ID="302899830933-6siuqe0n15pp51oelps0f53rpe5sl3u4.apps.googleusercontent.com";
+var tok=null,log=document.getElementById("log"),out=document.getElementById("out"),revs=[];
+function lg(s){log.textContent+=s+"\n"}
+function esc(t){return String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function fmtSize(n){return n>1e6?(n/1e6).toFixed(1)+" Mo":n>1e3?(n/1e3).toFixed(1)+" ko":n+" o"}
+function counts(txt){ // résumé du contenu d'une sauvegarde
+  try{var o=JSON.parse(txt);var ks=["vc-list","bo-list","wb-list","pl-list","prj-list"];
+  return ks.map(function(k){return Object.keys(o[k]||{}).length});}catch(e){return null}
+}
+function api(path){return fetch("https://www.googleapis.com/drive/v3"+path,{headers:{Authorization:"Bearer "+tok}}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status+" sur "+path);return r.json()})}
+function dl(path){return fetch("https://www.googleapis.com/drive/v3"+path,{headers:{Authorization:"Bearer "+tok}}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status+" sur "+path);return r.text()})}
+function save(txt,name){var b=new Blob([txt],{type:"application/json"});var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function when(iso){return String(iso||"").replace("T"," ").slice(0,19)}
+function connect(ok){
+  if(tok){ok();return}
+  if(!window.google||!google.accounts||!google.accounts.oauth2){lg("Module Google non chargé (réseau ?).");return}
+  var tc=google.accounts.oauth2.initTokenClient({client_id:G_CLIENT_ID,scope:"https://www.googleapis.com/auth/drive.appdata",
+    callback:function(r){if(r.error!==undefined){lg("Connexion refusée : "+r.error);return}tok=r.access_token;ok()}});
+  tc.requestAccessToken({prompt:""});
+}
+function run(){
+  connect(function(){
+    api("/files?q="+encodeURIComponent("name='6monts-sauvegarde.json' and 'appDataFolder' in parents and trashed=false")+"&spaces=appDataFolder&orderBy=modifiedTime+desc&fields=files(id,name,modifiedTime,size)")
+    .then(function(list){
+      if(!list.files||!list.files.length){lg("Aucune sauvegarde trouvée sur ce compte Google.");return}
+      var f=list.files[0];
+      lg("Fichier trouvé : "+f.name+" · dernière modif : "+when(f.modifiedTime)+" · "+fmtSize(f.size||0)+" · id "+f.id);
+      if(list.files.length>1)lg("NB : "+list.files.length+" fichiers trouvés (seul le plus récent est analysé).");
+      return api("/files/"+f.id+"/revisions?fields=revisions(id,modifiedTime,size,originalFilename)").then(function(rv){
+        revs=(rv.revisions||[]).slice().reverse(); // du plus ancien au plus récent
+        var h="<h2>"+revs.length+" version(s) conservée(s) par Drive :</h2><table><tr><th>#</th><th>Date</th><th>Taille</th><th>Contenu (projets · chauf · boiler · bois · plans)</th><th></th></tr>";
+        var done=0;
+        revs.forEach(function(r,i){
+          dl("/files/"+f.id+"/revisions/"+r.id+"?alt=media").then(function(txt){
+            var c=counts(txt),n=revs.length-1-i;
+            var nonempty=c&&(c[0]+c[1]+c[2]+c[3]+c[4])>0;
+            h+="<tr class='"+(nonempty?"ok":"bad")+"'><td>v"+(i+1)+"</td><td>"+esc(when(r.modifiedTime))+"</td><td>"+fmtSize(r.size||txt.length)+"</td><td>"+
+              (c?("["+c[3]+" · "+c[0]+" · "+c[1]+" · "+c[4]+" · "+c[2]+"]"+(nonempty?" ✓ contient des données":" ⚠ VIDE")):"⚠ illisible")+"</td>"+
+              "<td><button class='min' onclick='saveRev("+i+")'>Télécharger</button></td></tr>";
+          }).catch(function(e){h+="<tr class='bad'><td>v"+(i+1)+"</td><td>"+esc(when(r.modifiedTime))+"</td><td>"+fmtSize(r.size||0)+"</td><td>⚠ lecture impossible ("+e.message+")</td><td></td></tr>"})
+          .then(function(){done++;if(done===revs.length){h+="</table><p class='p'>Les lignes vertes contiennent des données : téléchargez la plus récente NON vide (et gardez-les toutes de préférence).</p>";out.innerHTML=h;document.getElementById("all").style.display="inline-block"}});
+        });
+        window.__fileId=f.id;
+      });
+    })
+    .catch(function(e){lg("Erreur : "+e.message)});
+  });
+}
+function saveRev(i){dl("/files/"+window.__fileId+"/revisions/"+revs[i].id+"?alt=media").then(function(txt){save(txt,"6monts-sauvegarde-v"+(i+1)+"-"+when(revs[i].modifiedTime).replace(/[: ]/g,"-")+".json");lg("Version v"+(i+1)+" téléchargée.")}).catch(function(e){lg("Téléchargement impossible : "+e.message)})}
+document.getElementById("go").addEventListener("click",run);
+document.getElementById("all").addEventListener("click",function(){
+  var i=0;(function nxt(){if(i>=revs.length)return;saveRev(i++);setTimeout(nxt,400)})()
+});
+</script></body></html>
