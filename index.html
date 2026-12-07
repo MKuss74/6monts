@@ -238,6 +238,18 @@ del{opacity:.55}
     <h2>2. Géométrie du volume protégé</h2>
     <label class="hint" style="font-weight:600">Dimensions extérieures de l'enveloppe chauffée (cave et grenier non chauffés exclus)</label>
     <div class="row3">
+      <div><label>Saisie des dimensions</label><select id="g-in">
+        <option value="dims" selected>Longueur × largeur</option>
+        <option value="surf">Surface totale au sol</option>
+      </select></div>
+      <div id="g-A-wrap" style="display:none"><label>Surface au sol totale (m²)</label><input type="number" id="g-A" value="" min="1" step="1" placeholder="tous niveaux"></div>
+      <div id="g-shape-wrap" style="display:none"><label>Forme du bâtiment</label><select id="g-shape">
+        <option value="c" selected>Compact (≈ carré)</option>
+        <option value="r">Rectangle (jusqu'à ±2:1)</option>
+        <option value="l">L / allongé</option>
+      </select></div>
+    </div>
+    <div class="row3">
       <div><label>Longueur (m)</label><input type="number" id="g-L" value="10" min="1" step="0.1"></div>
       <div><label>Largeur (m)</label><input type="number" id="g-W" value="8" min="1" step="0.1"></div>
       <div><label>Niveaux dans le volume (RDC inclus)</label><input type="number" id="g-n" value="3" min="1" step="1"></div>
@@ -1134,13 +1146,24 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v128 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v129 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
 
 function geo(){
   var L=parseFloat($("g-L").value)||0,W=parseFloat($("g-W").value)||0,n=parseInt($("g-n").value)||1,h=parseFloat($("g-h").value)||2.5;
+  // v129 : saisie alternative par surface totale au sol (somme des niveaux) + forme du bâtiment
+  var inSurf=!!($("g-in")&&$("g-in").value==="surf");
+  if(inSurf){
+    var Atot=parseFloat($("g-A").value)||0;
+    var rr={c:1,r:1.6,l:2.6}[($("g-shape")||{}).value]||1;
+    if(Atot>0){ // empreinte d'un niveau = surface totale ÷ niveaux ; ratio L:W selon la forme (L/allongé ⇒ périmètre ≈ +12-15 % vs carré)
+      var foot=Atot/Math.max(1,n);
+      L=Math.sqrt(foot*rr);W=Math.sqrt(foot/rr);
+      $("g-L").value=Math.round(L*100)/100;$("g-W").value=Math.round(W*100)/100; // dérivation affichée en lecture seule
+    }
+  }
   // dimensions extérieures (PEB/EN 12831) à partir des dimensions saisies
   var Le=L,We=W;
   if($("g-dims")&&$("g-dims").value==="int"){var e=parseFloat($("g-mur").value)||0.25;Le=L+2*e;We=W+2*e;}
@@ -1178,13 +1201,21 @@ function geo(){
 }
 function updateGeo(){
   var g=geo(),C=Ccompacite(g.V,g.At);
+  // v129 : bascule saisie L×W / surface totale
+  var inSurf=!!($("g-in")&&$("g-in").value==="surf");
+  if($("g-A")&&$("g-A").parentNode){$("g-A").parentNode.style.display=inSurf?"block":"none"}
+  if($("g-shape")&&$("g-shape").parentNode){$("g-shape").parentNode.style.display=inSurf?"block":"none"}
+  $("g-L").readOnly=inSurf;$("g-W").readOnly=inSurf;
+  $("g-L").style.background=inSurf?"var(--bg,#eef2f4)":"";$("g-W").style.background=inSurf?"var(--bg,#eef2f4)":"";
+  $("g-L").title=inSurf?"Calculé depuis la surface et la forme":"";$("g-W").title=inSurf?"Calculé depuis la surface et la forme":"";
   $("o-V").textContent=fmt(g.V,0)+" m³";
   $("o-At").textContent=fmt(g.At,0)+" m²";
   $("o-Sh").textContent=fmt(g.Sh,0)+" m²";
   $("o-C").textContent=fmt(C,2);
   $("g-win").style.display=$("g-winSel").value==="manuel"?"block":"none";
   var t="Surface de vitrage retenue : "+fmt(g.win,1)+" m² ("+fmt(g.winRatio*100,0)+" % des murs exposés) · At = murs + toiture + sol";
-  t+=($("g-dims")&&$("g-dims").value==="int")?" · Dimensions extérieures calculées : "+fmt(g.Le,2)+" × "+fmt(g.We,2)+" m":" · Dimensions extérieures saisies directement";if(g.F<4)t+=" · "+g.F+" façades exposées : "+(4-g.F)+" côté"+((4-g.F)>1?"s":"")+" mitoyen"+((4-g.F)>1?"s":"")+" retiré"+((4-g.F)>1?"s":"")+" du calcul des murs";
+  t+=(($("g-dims")&&$("g-dims").value==="int")?" · Dimensions extérieures calculées : "+fmt(g.Le,2)+" × "+fmt(g.We,2)+" m":" · Dimensions extérieures saisies directement");
+  if(inSurf&&(parseFloat($("g-A").value)||0)>0)t+=" · Mode surface : empreinte par niveau ≈ "+fmt((parseFloat($("g-A").value)||0)/Math.max(1,g.n),0)+" m² (surface totale ÷ niveaux), L×W dérivés de la forme du bâtiment";if(g.F<4)t+=" · "+g.F+" façades exposées : "+(4-g.F)+" côté"+((4-g.F)>1?"s":"")+" mitoyen"+((4-g.F)>1?"s":"")+" retiré"+((4-g.F)>1?"s":"")+" du calcul des murs";
   if(g.roof==="perdus")t+=" · Combles perdus : le plancher du grenier reprend l'isolation « toiture » du profil, la toiture au-dessus (rampants + pignons) reste non isolée → le grenier tombe à T° d'équilibre ≈ extérieure. Simulez l'isolation de la toiture dans l'onglet A pour réchauffer le grenier.";
   if(g.uCount>0)t+=" · ⚠️ "+g.uCount+" niveau(x) dans le volume SANS radiateur : T° d'équilibre (EN 12831), ventilation sur le volume chauffé ("+fmt(g.Vheat,0)+" m³). Pour la zone : encodez son plafond (vers la zone chauffée), la toiture AU-DESSUS (plat ou rampants) et ses murs.";
   $("o-geo").textContent=t;
@@ -1420,7 +1451,7 @@ SUBTABS.forEach(function(t){
   $("subnav").appendChild(b);
 });
 function tileGo(lbl){document.querySelectorAll("nav button").forEach(function(x){if(x.textContent.indexOf(lbl)>=0)x.click()})}
-["g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-fac","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-ventSel","c-pont","f-type","f-qte","f-chaud","f-ecs","f2-type","f2-qte","f2-chaud","f-2on","f-tint","f-hiver","f-exp","p-nom","p-adr","p-date"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
+["g-in","g-A","g-shape","g-L","g-W","g-n","g-h","g-win","g-winSel","g-roof","g-rad","g-dims","g-fac","g-mur","g-pente","c-zone","c-tint","c-dj","c-vent","c-ventSel","c-pont","f-type","f-qte","f-chaud","f-ecs","f2-type","f2-qte","f2-chaud","f-2on","f-tint","f-hiver","f-exp","p-nom","p-adr","p-date"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc)});
 $("k-profil").addEventListener("change",applyProfil);
 $("p-date").valueAsDate=new Date();
 $("app-ver").textContent=APP_VER;
