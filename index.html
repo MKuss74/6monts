@@ -146,7 +146,7 @@ del{opacity:.55}
 #pl-print .pinfo{margin:2px 0 8px;font-size:.9rem}
 #pl-print .psvg{margin-top:10px}
 @media print{body.pc-plan section{display:none!important}body.pc-plan header{display:none!important}body.pc-plan #pl-print{display:block!important}}
-@media print{nav,header button,.noprint{display:none}section{display:block!important}header{background:#fff;color:#16324f;box-shadow:none;border-bottom:2px solid #f5b800}header .sub{opacity:.7}body.pc-boiler section:not(#s-boiler){display:none!important}body.pc-bois section:not(#s-bois){display:none!important}body.pc-chauf #s-boiler{display:none!important}body.pc-plan section:not(#s-plans){display:none!important}}
+@media print{nav,header button,.noprint{display:none}section{display:block!important}header{background:#fff;color:#16324f;box-shadow:none;border-bottom:2px solid #f5b800}header .sub{opacity:.7}body.pc-boiler section:not(#s-boiler){display:none!important}body.pc-bois section:not(#s-bois){display:none!important}body.pc-chauf #s-boiler{display:none!important}body.pc-plan section:not(#s-plans){display:none!important}body.pc-chauf section:not(#s-chauf){display:none!important}} /* v116 : le rapport besoin thermique imprime SEUL, pas les fiches/plan/clim */
 </style>
 </head>
 <body>
@@ -629,7 +629,7 @@ del{opacity:.55}
     <h2>📋 Fiches Chantier</h2>
     <p class="hint">Choisissez la fiche de visite correspondant à l'appareil concerné. Chaque fiche se sauvegarde avec le projet (💾) ou indépendamment, s'imprime et s'envoie en PDF.</p>
     <div class="tiles">
-      <div class="tile" onclick="tileGo('Boiler')">
+      <div class="tile" onclick="goBoiler()">
         <div class="ico">🚿</div><h3>Fiche Boiler</h3>
         <p>Relevé complet pour un devis de boiler électrique ou thermodynamique</p>
       </div>
@@ -1121,8 +1121,8 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v115 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
-var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-boiler","🚿 Fiche Boiler"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]];
+var APP_VER="v116 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"]];
 var curSub="s-projet";
 
@@ -1695,6 +1695,12 @@ function goFiches(){ // page Fiches Chantier (tuile de l'accueil)
   document.querySelectorAll("nav button").forEach(function(x){x.classList.remove("active")});
   document.querySelectorAll("section").forEach(function(s){s.classList.remove("active")});
   var s=$("s-fiches");if(s)s.classList.add("active");
+  window.scrollTo(0,0);
+}
+function goBoiler(){ // v116 : ouvrir la fiche boiler depuis la page Fiches Chantier (plus d'onglet direct)
+  document.querySelectorAll("nav button").forEach(function(x){x.classList.remove("active")});
+  document.querySelectorAll("section").forEach(function(s){s.classList.remove("active")});
+  var s=$("s-boiler");if(s)s.classList.add("active");
   window.scrollTo(0,0);
 }
 function goBois(){ // ouvrir la fiche chaudière bois
