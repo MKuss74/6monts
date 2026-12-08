@@ -498,7 +498,6 @@ del{opacity:.55}
   <div class="card">
     <h2>Croisement des méthodes</h2>
     <div id="x-list"></div>
-
     <div class="kpi">
       <div><div class="lab">Puissance pondérée (lignes cochées)</div><div class="val" id="X-P">- kW</div></div>
       <div><div class="lab">Écart max entre méthodes cochées</div><div class="val" id="X-ec">-</div></div>
@@ -999,7 +998,6 @@ del{opacity:.55}
       <div><button class="pl-mode" id="pl-ob-boiler" style="width:100%" onclick="plSetObj('boiler')">🔥 Chaudière</button></div>
       <div><button class="pl-mode" id="pl-ob-tank" style="width:100%" onclick="plSetObj('tank')">🛢️ Ballon</button></div>
       <div><button class="pl-mode" id="pl-ob-fuel" style="width:100%" onclick="plSetObj('fuel')">🛢️ Citerne mazout</button></div>
-
       <div><button class="pl-mode" id="pl-ob-s2dc" style="width:100%" onclick="plSetObj('s2dc')">🔥 Fröling S2 Dual 20</button></div>
       <div><button class="pl-mode" id="pl-ob-rad" style="width:100%" onclick="plSetObj('rad')">♨️ Radiateur</button></div>
       <div><button class="pl-mode" id="pl-ob-stair" style="width:100%" onclick="plSetObj('stair')">🪜 Escalier</button></div>
@@ -1500,7 +1498,6 @@ var RES={A:0,B:0,C:0,Q:0,CNA:0,QNA:0,PSEL:0};
 function calcX(){
   var g=geo();
   var PA=RES.A;
-
   var PBna=RES.QNA>0?RES.CNA:0; // B sans appoint (toujours si conso principale saisie)
   var PBa=($("f-2on")&&$("f-2on").checked&&parseFloat($("f2-qte")?$("f2-qte").value:0)>0)?RES.C:0; // B avec appoint (si case + conso appoint)
   var rows=[];
@@ -2001,7 +1998,6 @@ function goFiches(){ // page Fiches Chantier (tuile de l'accueil)
 function goBoiler(){ // v116 : ouvrir la fiche boiler depuis la page Fiches Chantier (plus d'onglet direct)
   document.querySelectorAll("nav button").forEach(function(x){x.classList.remove("active")});
   document.querySelectorAll("section").forEach(function(s){s.classList.remove("active")});
-
   var s=$("s-boiler");if(s)s.classList.add("active");
   window.scrollTo(0,0);
 }
@@ -2502,7 +2498,6 @@ function plCustText(txt,nm){
   CUI.svg=plCustSan(txt.slice(m.index+m[0].length,end>m.index?end:txt.length));
   CUI.vb=vb;CUI.ports=[];
   if(!$("pl-cust-nom").value)$("pl-cust-nom").value=nm||"Symbole";
-
   if(vb.x===0&&vb.y===0&&vb.w>=30&&vb.w<=3000){$("pl-cust-l").value=Math.round(vb.w/10);$("pl-cust-p").value=Math.round(vb.h/10)} // dessin 1:1 en mm → pré-remplissage
   plCustPrev()}
 function plCustPrev(){
@@ -3003,7 +2998,6 @@ function plRender(){
     h+="<g opacity='.6'>";
     PL.rooms.forEach(function(Rm){if((Rm.fl||0)!==PL.ghost||Rm.pts.length<2)return;
       var m=Rm.pts.length,dg="M"+Rm.pts[0].x+" "+Rm.pts[0].y;for(var k=1;k<Rm.pts.length;k++)dg+="L"+Rm.pts[k].x+" "+Rm.pts[k].y;if(Rm.closed&&Rm.pts.length>2)dg+="Z";
-
       h+="<path d='"+dg+"' fill='"+(Rm.closed&&Rm.pts.length>2?"#f3f6f8":"none")+"' stroke='#9fb0ba' stroke-width='"+(gbGh>0?gbGh:1.6*k)+"' stroke-linejoin='miter' stroke-linecap='butt'/>";
     });
     PL.rooms.forEach(function(Rm2){if((Rm2.fl||0)!==PL.ghost)return; // ouvertures de l'étage voisin : simple trait gris
@@ -3504,7 +3498,6 @@ $("pl-svg").addEventListener("pointerdown",function(e){
   if(PL.mode==="pipe"){ // 🚰 : tuyauterie — chaque polyligne = un tronçon (Ø par tronçon), aimantée sur les tuyaux → Té
     if(PL.pipeFit){plPipeFitPlace(p);return} // v101 : mode pose d'accessoire actif
     var fHit=-1,fdH=plRad(9); // v101 : tap sur un accessoire hébergé → sélection ; re-tap → suppression (AVANT l'édition du tronçon sélectionné : un accessoire n'est pas un point du tuyau)
-
     (PL.fits||[]).forEach(function(f,qi){var cF=plFitPos(f);if(cF&&plDist(cF,p)<fdH){fdH=plDist(cF,p);fHit=qi}});
     if(fHit>=0){if(PL.fitSel===fHit){plPush();PL.fits.splice(fHit,1);PL.fitSel=-1}else PL.fitSel=fHit;plRender();return}
     PL.fitSel=-1;
@@ -4005,7 +3998,6 @@ function plWtIn(R,i){ // retranché à l'axe pour la longueur INTÉRIEURE du mur
   return (plWt(R,(i-1+n)%n)+plWt(R,(i+1)%n))/2}
 function plBand(R,i){ // épaisseur du mur i en unités plan (clampé comme bandG global)
   return (PL.scale>0&&plWt(R,i)>0)?Math.min(60,Math.max(1.5,plWt(R,i)/PL.scale)):0}
-
 function plWtIns(R){ // décalages intérieurs par mur (unités plan), pour plInset
   var n=R.pts.length,o=[],i;if(!(PL.scale>0)){for(i=0;i<n;i++)o.push(0);return o}
   for(i=0;i<n;i++)o.push(plWt(R,i)/2/PL.scale);return o}
@@ -4506,7 +4498,6 @@ function plDelWall(idx){ // supprime le mur de la pièce active
     if(idx===0){plPush();R.pts.shift();R.locks.shift();R.ops=(R.ops||[]).map(function(op){return op.w===0?null:Object.assign({},op,{w:op.w-1})}).filter(Boolean);PL.pen=-1}
     else if(idx===R.pts.length-2){plPush();R.pts.pop();R.locks.pop();R.ops=(R.ops||[]).filter(function(op){return op.w!==idx});PL.pen=R.pts.length-1}
     else{alert("Sur un tracé ouvert, seuls les murs des extrémités peuvent être supprimés.\nFermez d'abord le contour, ou supprimez les murs d'extrémité un par un.");return}
-
   }
   PL.sel=-1;$("pl-lenbox").style.display="none";plRender();
 }
@@ -5007,7 +4998,6 @@ function plFlClose(commit){ // ferme le floater ; commit=true → reporte la val
   var el=PLFL.el; // v113 : restaure l'état readOnly d'origine AVANT tout retour
   if(el){try{el.readOnly=PLFL.ro}catch(e){}}
   var d=$("pl-fl");if(!d){PLFL.el=null;return}
-
   var i=$("pl-flin"),v=i?i.value:null;
   if(commit&&el&&v!=null&&v!==el.value){el.value=v;if(el.onchange)el.onchange.call(el);else if(el.dispatchEvent)el.dispatchEvent(new Event("change"))}
   if(d.parentNode)d.parentNode.removeChild(d);PLFL.el=null;
@@ -5508,7 +5498,6 @@ function syncAll(){ // v125 : compare local et Drive ; en cas de différence, de
           gUpload(t,list.files[0].id,cur).then(function(){clMark(cur);alert("Drive remplacé par le local ✓\n· "+allDesc(cur))}).catch(function(e){alert("Échec envoi : "+e.message)});
         }
       });
-
     })
     .catch(function(e){alert("Échec synchronisation : "+e.message)});
   });
