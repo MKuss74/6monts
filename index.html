@@ -1615,7 +1615,12 @@ function ppSug(r,q,c){ // v150 : suggestion d'émetteur pour la ligne (retourne 
   if(em==="vc"){
     var F=VC_DB[r.vcf||"strada"]||VC_DB.strada;
     if(!r.rty||!r.rht)return {txt:"choisir type/taille"};
-    var fac=(VC_FAC[reg]||1)/((F.exact&&F.refReg)?VC_FAC[F.refReg]:1); // rapport régime/régime de référence
+    var fac; // v152b : base exacte → conversion physique P ∝ (ΔT moyen eau-air)^1,0156, calibrée sur l'outil Jaga (type 11 · 210 · max · 45/40 = 2674 W, erreur < 0,1 %) ; sinon facteurs Jaga linéaires
+    if(F.exact&&F.refReg&&VC_FAC[reg]){
+      var mr1=reg.split("/"),mr2=F.refReg.split("/");
+      var dmr=Math.max(0.5,((parseFloat(mr1[0])+parseFloat(mr1[1]))/2)-Ti),drr=Math.max(0.5,((parseFloat(mr2[0])+parseFloat(mr2[1]))/2)-Ti);
+      fac=Math.pow(dmr/drr,1.0156);
+    }else fac=VC_FAC[reg]||1;
     if(F.exact&&F.p){ // v152 : base exacte (Vertilina) — taille (cm) -> [lent,30dB,max]
       var P=F.p[r.rty]||{};var szs=Object.keys(P).map(Number).sort(function(a,b){return a-b});
       var pick=null,spd=1;
