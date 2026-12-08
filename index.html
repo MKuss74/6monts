@@ -1224,7 +1224,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v145 · 08/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v146 · 08/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"]];
 var curSub="s-projet";
@@ -3738,7 +3738,7 @@ $("pl-svg").addEventListener("pointermove",function(e){
     PL.vb={x:PL.panning.vb.x-(e.clientX-PL.panning.x0)/r2.width*PL.panning.vb.w,
            y:PL.panning.vb.y-(e.clientY-PL.panning.y0)/r2.height*PL.panning.vb.h,
            w:PL.panning.vb.w,h:PL.panning.vb.h};plRender();return}
-  if(PL.bgDrag&&PL.bg){var bdx=p.x-PL.bgDrag.sx,bdy=p.y-PL.bgDrag.sy;
+  if(PL.bgDrag&&PL.bg){var pBg=plXY(e.clientX,e.clientY);var bdx=pBg.x-PL.bgDrag.sx,bdy=pBg.y-PL.bgDrag.sy; // v146 : BUG — p était utilisé AVANT sa définition (var p vient plus bas) → exception à chaque pointermove, le glisser du fond n'a JAMAIS marché (tap de calibrage à la place)
     if(PL.bgDrag.moved||Math.abs(bdx)>plRad(5)||Math.abs(bdy)>plRad(5)){PL.bgDrag.moved=true;var al=plBgAlign(bdx,bdy);bdx=al.dx;bdy=al.dy;PL.bgDrag.snap=al.pt;PL.bg={src:PL.bg.src,x:PL.bgDrag.bx+bdx,y:PL.bgDrag.by+bdy,w:PL.bg.w,h:PL.bg.h,op:PL.bg.op};plRender()} // v145 : aimant sur les murs pendant le glisser
     return}
   e.preventDefault();var p=plXY(e.clientX,e.clientY),R=plR(),n=R.pts.length;
