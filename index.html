@@ -895,7 +895,7 @@ del{opacity:.55}
       <h2 style="margin:0">📐 Plan de pièce</h2>
       <button class="minor noprint" id="pl-helpbtn" style="padding:4px 10px" onclick="plHelpToggle()">❓ Aide</button>
     </div>
-    <p class="hint noprint" id="pl-help" style="display:none;margin-top:8px">Plusieurs étages par plan : ➕ Étage, renommable (ex. RdC, Étage, Toiture) ; chaque étage a ses pièces (➕ Pièce, touchez un sommet existant pour y rattacher la nouvelle, aimanté). « Transparence » : dessinez en pointillé l'étage au-dessus ou en dessous par-dessus votre étage, le magnétisme s'y applique aussi. Pincez à 2 doigts pour zoomer, ou boutons ＋/－/⤢ ; bouton ✥ (à côté du zoom) : glissez pour déplacer le plan ; sur PC/Mac, un clic maintenu sur la molette fait la même chose. ✏️ Tracer : un sommet touché (cerclé doré) devient le départ. Une fois la pièce fermée, le tap suivant crée automatiquement la pièce suivante (plus besoin de ➕ Pièce) ; appuyez-vous sur un mur ou un sommet d'une pièce existante (aimanté n'importe où le long du mur) pour dessiner une pièce mitoyenne sans retracer le mur partagé. 👉 Sélection : touchez un mur → longueur réelle (la 1re mesure met le plan à l'échelle ; cotations verrouillées sur badge doré, libres en gris fin ; 🔓 Libérer déverrouille), épaisseur, hauteur, 🧱 Élévation et sa case « Imprimer l'élévation » ; touchez aussi sommets, ouvertures, objets, traits et tuyaux. ✂️ Mur : supprime le mur touché (un tuyau touché = tronçon ENTIER, avec confirmation ; pour couper en 2 : « ✂ Diviser » dans la barre 🚰). PC/Mac : Ctrl+Z = annuler, Suppr/Retour = effacer la sélection. ➖ Trait : annotation libre (pas un mur) — 1er tap = départ, 2e = arrivée, enchaînable ; type du trait (plein ou pointillé) sous les boutons ; longueur modifiable via 👉 puis « Longueur réelle » (échelle requise) ; effaçable via ✂️. ↺ Annuler défait la dernière action.</p>
+    <p class="hint noprint" id="pl-help" style="display:none;margin-top:8px">Plusieurs étages par plan : ➕ Étage, renommable (ex. RdC, Étage, Toiture) ; chaque étage a ses pièces (➕ Pièce, touchez un sommet existant pour y rattacher la nouvelle, aimanté). « Transparence » : dessinez en pointillé l'étage au-dessus ou en dessous par-dessus votre étage, le magnétisme s'y applique aussi. Pincez à 2 doigts pour zoomer, ou boutons ＋/－/⤢ ; bouton ✥ (à côté du zoom) : glissez pour déplacer le plan ; sur PC/Mac, un clic maintenu sur la molette fait la même chose. ✏️ Tracer : un sommet touché (cerclé doré) devient le départ. Une fois la pièce fermée, le tap suivant crée automatiquement la pièce suivante (plus besoin de ➕ Pièce) ; appuyez-vous sur un mur ou un sommet d'une pièce existante (aimanté n'importe où le long du mur) pour dessiner une pièce mitoyenne sans retracer le mur partagé. 👉 Sélection : touchez un mur → longueur réelle (la 1re mesure met le plan à l'échelle ; cotations verrouillées sur badge doré, libres en gris fin ; 🔓 Libérer déverrouille), épaisseur, hauteur, 🧱 Élévation et sa case « Imprimer l'élévation » ; touchez aussi sommets, ouvertures, objets, traits et tuyaux. ✂️ Mur : supprime le mur touché (un tuyau touché = tronçon ENTIER, avec confirmation ; pour couper en 2 : « ✂ Diviser » dans la barre 🚰). PC/Mac : Ctrl+Z = annuler, Suppr/Retour = effacer la sélection. 🖼️ Fond de plan : importez une photo/un export d'image de votre plan PDF, calibrez-la (2 taps sur un mur de longueur connue + longueur réelle), dessinez par-dessus en transparence, puis retirez-la. ➖ Trait : annotation libre (pas un mur) — 1er tap = départ, 2e = arrivée, enchaînable ; type du trait (plein ou pointillé) sous les boutons ; longueur modifiable via 👉 puis « Longueur réelle » (échelle requise) ; effaçable via ✂️. ↺ Annuler défait la dernière action.</p>
     <div id="pl-wrap">
     <div id="pl-main">
     <div style="position:relative">
@@ -907,7 +907,7 @@ del{opacity:.55}
         <button class="minor" style="margin:0;padding:6px 9px" onclick="plFit()">⤢</button>
       </div>
       <div id="pl-tools">
-        <div class="row3 noprint pl-tools-grid" style="margin-top:10px;grid-template-columns:repeat(9,1fr)">
+        <div class="row3 noprint pl-tools-grid" style="margin-top:10px;grid-template-columns:repeat(10,1fr)">
           <div><button class="pl-mode" id="pl-m-sel" style="width:100%;font-size:1.5em">👉</button></div>
           <div><button class="pl-mode" id="pl-m-draw" style="width:100%;font-size:1.5em">✏️</button></div>
           <div><button class="pl-mode" id="pl-m-move" style="width:100%;font-size:1.5em">↖</button></div>
@@ -917,6 +917,7 @@ del{opacity:.55}
           <div><button class="pl-mode" id="pl-m-obj" style="width:100%;font-size:1.5em">📦</button></div>
           <div><button class="pl-mode" id="pl-m-line" style="width:100%;font-size:1.5em" title="Tracer un trait d'annotation (pas un mur)">➖</button></div>
           <div><button class="pl-mode" id="pl-m-pipe" style="width:100%;font-size:1.5em" title="Tuyauterie : EF / EC / chauffage">🚰</button></div>
+          <div><button class="pl-mode" id="pl-m-bg" style="width:100%;font-size:1.5em" title="Fond de plan : import d'une image + calibrage">🖼️</button></div>
         </div>
       </div>
     </div>
@@ -951,6 +952,15 @@ del{opacity:.55}
             <div><button class="pl-mode" id="pl-lb-0" style="width:100%" onclick="plLineType(0)">─<span> Trait plein</span></button></div>
             <div><button class="pl-mode" id="pl-lb-1" style="width:100%" onclick="plLineType(1)">┄<span> Trait pointillé</span></button></div>
           </div>
+        </div>
+    <div id="pl-bgbar" class="noprint" style="display:none;margin-top:8px">
+          <div class="row3 noprint" style="grid-template-columns:repeat(4,1fr)">
+            <div><button class="minor" style="width:100%" onclick="plBgImport()">📥 Image</button></div>
+            <div><button class="minor" style="width:100%" onclick="plBgOp(-0.15)" title="Moins transparent">◐ −</button></div>
+            <div><button class="minor" style="width:100%" onclick="plBgOp(0.15)" title="Plus opaque">◑ +</button></div>
+            <div><button class="minor" style="width:100%;color:#c0504d" onclick="plBgDel()">🗑️ Retirer</button></div>
+          </div>
+          <p class="hint" style="margin:6px 0 0">🖼️ Fond de plan : glissez l'image pour la placer ; 2 taps sur 2 points de longueur connue (ex. un mur) puis la longueur réelle → image à l'échelle ; réglez la transparence ◐/◑, dessinez par-dessus (✏️), puis 🗑️ Retirer une fois le tracé terminé.</p>
         </div>
     <div id="pl-pipebar" class="noprint" style="display:none;margin-top:8px">
           <div class="row3 noprint" style="grid-template-columns:repeat(8,1fr)">
@@ -1212,7 +1222,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v139 · 08/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v140 · 08/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"]];
 var curSub="s-projet";
@@ -2091,7 +2101,7 @@ function emailFicheBois(){
 ["wb-pn","wb-pn-old","wb-thermo","wb-thermo-fil","wb-ecs","wb-dech","wb-cit","wb-date"].forEach(function(id){var el=$(id);if(el){el.addEventListener("input",wbCalc);el.addEventListener("change",wbCalc)}});
 loadBoisList();
 // --- Module Plans (dessin de pièce à l'échelle) ---
-var PL={rooms:[],active:0,scale:0,mode:"sel",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeD:20,pipeH:0.5,net:"ef",pipeOnly:false,penP:null,hoverP:null,curPipe:-1,fits:[],pipeFit:null,fitSel:-1,printAll:0,printMEP:0,cotes:0,hoverP0:null,elevs:[],elevRC:0.5};
+var PL={rooms:[],active:0,scale:0,mode:"sel",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeD:20,pipeH:0.5,net:"ef",pipeOnly:false,penP:null,hoverP:null,curPipe:-1,fits:[],pipeFit:null,fitSel:-1,printAll:0,printMEP:0,cotes:0,hoverP0:null,elevs:[],elevRC:0.5,bg:null,bgA:null,bgDrag:null};
 var plPtrs={};
 function plNewRoom(name){var fl=(PL.floor||0);var n=1;PL.rooms.forEach(function(r){if((r.fl||0)===fl)n++});return{name:name||("Pièce "+n),pts:[],closed:false,locks:[],ops:[],h:null,fl:fl}}
 function plRoomsOf(fl){return PL.rooms.filter(function(r){return (r.fl||0)===fl})}
@@ -2950,7 +2960,7 @@ document.addEventListener("keydown",function(e){ // v93 : raccourcis clavier du 
   }
 });
 function plPush(){ // historique pour l'annulation
-  PL.history.push({rooms:JSON.parse(JSON.stringify(PL.rooms)),objs:JSON.parse(JSON.stringify(PL.objs)),lines:JSON.parse(JSON.stringify(PL.lines||[])),pipes:JSON.parse(JSON.stringify(PL.pipes||[])),fits:JSON.parse(JSON.stringify(PL.fits||[])),floors:JSON.parse(JSON.stringify(PL.floors||[{name:"Étage 0"}])),active:PL.active,scale:PL.scale,pen:PL.pen,floor:PL.floor||0,elevs:JSON.parse(JSON.stringify(PL.elevs||[]))}); // v107 : + elevs
+  PL.history.push({rooms:JSON.parse(JSON.stringify(PL.rooms)),objs:JSON.parse(JSON.stringify(PL.objs)),lines:JSON.parse(JSON.stringify(PL.lines||[])),pipes:JSON.parse(JSON.stringify(PL.pipes||[])),fits:JSON.parse(JSON.stringify(PL.fits||[])),floors:JSON.parse(JSON.stringify(PL.floors||[{name:"Étage 0"}])),active:PL.active,scale:PL.scale,pen:PL.pen,floor:PL.floor||0,elevs:JSON.parse(JSON.stringify(PL.elevs||[])),bg:PL.bg||null}); // v107 : + elevs ; v140 : + bg (fond de plan)
   if(PL.history.length>60)PL.history.shift();
 }
 function plInside(Rm,p){var i,j,c=false,n=Rm.pts.length;if(!Rm.closed||n<3)return true;
@@ -2979,6 +2989,8 @@ function plRender(){
   var step=vb.w<120?10:(vb.w<240?20:40); // grille adaptée au zoom
   for(i=Math.floor(vb.x/step)*step;i<=vb.x+vb.w;i+=step)h+="<line x1='"+i+"' y1='"+vb.y+"' x2='"+i+"' y2='"+(vb.y+vb.h)+"' stroke='#e3ecf0'/>";
   for(i=Math.floor(vb.y/step)*step;i<=vb.y+vb.h;i+=step)h+="<line x1='"+vb.x+"' y1='"+i+"' x2='"+(vb.x+vb.w)+"' y2='"+i+"' stroke='#e3ecf0'/>";
+  if(PL.bg){h+="<image href=\""+PL.bg.src+"\" x=\""+PL.bg.x+"\" y=\""+PL.bg.y+"\" width=\""+PL.bg.w+"\" height=\""+PL.bg.h+"\" opacity=\""+(typeof PL.bg.op==="number"?PL.bg.op:0.55)+"\" preserveAspectRatio=\"none\"/>";}
+  if(PL.bgA){h+="<circle cx=\""+PL.bgA.x+"\" cy=\""+PL.bgA.y+"\" r=\""+(6*k)+"\" fill=\"none\" stroke=\"#e07b00\" stroke-width=\""+(2.2*k)+"\"/><circle cx=\""+PL.bgA.x+"\" cy=\""+PL.bgA.y+"\" r=\""+(1.8*k)+"\" fill=\"#e07b00\"/>";}
   var anyPts=false;
   var gbGh=(PL.scale>0&&PL.wt>0)?Math.min(60,Math.max(1.5,PL.wt/PL.scale)):0;
   if(PL.ghost!=null&&PL.floors[PL.ghost]){ // étage voisin en transparence : dessin COMPLET (murs, ouvertures, objets, noms) en gris, sans cotes
@@ -3302,8 +3314,46 @@ function plRender(){
   $("pl-info").textContent=n?R.name+" · "+PL.rooms.length+(PL.rooms.length>1?" pièces":" pièce")+" · "+(R.closed?"contour fermé":"contour ouvert")+" · HsP "+(R.h?fmt(R.h,2)+" m":"non saisie")+" · "+(PL.scale>0?"échelle définie ✓":"échelle non définie : mode 👉, touchez un mur, tapez sa longueur réelle."):"";
   $("pl-close").style.display=(n>=3&&!R.closed)?"block":"none";
 }
-function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;PL.posOp=null;PL.panning=null;PL.pinch=null;PL.roomDrag=null;PL.objDrag=null;PL.lineDrag=null;PL._lex=-1;PL.hoverP0=null;if(PL.drag>=0)PL.drag=-1;PL.snapped=false;plPtrs={};if(m!=="line"){PL.penL=null;PL.hoverL=null}if(m!=="pipe"){PL.penP=null;PL.hoverP=null;PL.hoverP0=null;PL.curPipe=-1;PL.pipeSplit=false;PL.pipeFit=null;PL.fitSel=-1}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plRampHide();$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");$("pl-pipebar").style.display=(m==="pipe"?"block":"none");["sel","draw","move","room","len","cut","door","pan","obj","line","pipe"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();if(m==="pipe"){plPipeHi();plPipeSplitHi();plPipeLautoHi();plPipeFitHi()}plRender()}
-["sel","draw","move","room","len","cut","door","pan","obj","line","pipe"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.addEventListener("click",function(){plMode(k)})});
+// --- v140 : 🖼️ fond de plan (image importée, transparente, calibrable, supprimable) ---
+function plBgImport(){ // import d'une image (photo de plan, PDF converti en image) : réduite + JPEG pour rester léger
+  var inp=document.createElement("input");inp.type="file";inp.accept="image/*";
+  inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;
+    var rd=new FileReader();
+    rd.onload=function(){var img=new Image();
+      img.onload=function(){
+        var MAXW=2000,sc=Math.min(1,MAXW/img.width);
+        var cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(img.width*sc));cv.height=Math.max(1,Math.round(img.height*sc));
+        cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+        var src;try{src=cv.toDataURL("image/jpeg",0.72)}catch(e){src=rd.result}
+        plPush();
+        var vb=PL.vb,w2=Math.max(40,vb.w),h2=w2*cv.height/cv.width;
+        PL.bg={src:src,x:vb.x,y:vb.y+(vb.h-h2)/2,w:w2,h:h2,op:0.55};
+        PL.bgA=null;PL.mode="bg";plBgBarHi();plFit();plRender();
+      };
+      img.onerror=function(){alert("Image illisible.")};
+      img.src=rd.result};
+    rd.onerror=function(){alert("Lecture du fichier impossible.")};
+    rd.readAsDataURL(f)};
+  inp.click();
+}
+function plBgBarHi(){var b=$("pl-bgbar");if(b)b.style.display=(PL.mode==="bg"&&PL.bg)?"block":"none"}
+function plBgOp(d){if(!PL.bg)return;PL.bg={src:PL.bg.src,x:PL.bg.x,y:PL.bg.y,w:PL.bg.w,h:PL.bg.h,op:Math.max(0.1,Math.min(1,(typeof PL.bg.op==="number"?PL.bg.op:0.55)+d))};plRender()}
+function plBgDel(){if(!PL.bg)return;if(!confirm("Retirer le fond de plan ?"))return;plPush();PL.bg=null;PL.bgA=null;plMode("sel");plRender()}
+function plBgTap(p){ // 2 taps sur le fond = calibrage : longueur réelle → l'image est mise à l'échelle (autour du 1er point)
+  if(!PL.bg)return;
+  if(!PL.bgA){PL.bgA={x:p.x,y:p.y};return}
+  var A={x:PL.bgA.x,y:PL.bgA.y};PL.bgA=null;
+  var d=plDist(A,p);if(d<plRad(6))return;
+  var defv=(Math.round(d)/100).toFixed(2);
+  var v=prompt("Longueur réelle entre les 2 points marqués\n(ex. un mur de longueur connue, en m) :",defv+" m");
+  if(v==null)return;
+  var L=plParseLen(v);
+  if(!(L>0)){alert("Longueur invalide (ex. 4.25 m ou 425 cm).");return}
+  var f=(L*100)/d;
+  PL.bg={src:PL.bg.src,x:A.x+(PL.bg.x-A.x)*f,y:A.y+(PL.bg.y-A.y)*f,w:PL.bg.w*f,h:PL.bg.h*f,op:PL.bg.op}; // nouvel objet : l'historique garde l'ancien intact
+}
+function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;PL.posOp=null;PL.panning=null;PL.pinch=null;PL.roomDrag=null;PL.objDrag=null;PL.lineDrag=null;PL._lex=-1;PL.hoverP0=null;PL.bgA=null;if(PL.drag>=0)PL.drag=-1;PL.snapped=false;plPtrs={};if(m!=="line"){PL.penL=null;PL.hoverL=null}if(m!=="pipe"){PL.penP=null;PL.hoverP=null;PL.hoverP0=null;PL.curPipe=-1;PL.pipeSplit=false;PL.pipeFit=null;PL.fitSel=-1}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plRampHide();$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");$("pl-pipebar").style.display=(m==="pipe"?"block":"none");$("pl-bgbar").style.display=(m==="bg"&&PL.bg)?"block":"none";["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();if(m==="pipe"){plPipeHi();plPipeSplitHi();plPipeLautoHi();plPipeFitHi()}if(m==="bg"&&!PL.bg)plBgImport();plRender()}
+["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.addEventListener("click",function(){plMode(k)})});
 function plToggleOrtho(){PL.ortho=!PL.ortho;plOrthoBtn();plRender()}
 function plOrthoBtn(){var b=$("pl-m-ortho");b.classList.toggle("on",PL.ortho);b.textContent=PL.ortho?"🧲 90° ON":"🧲 90° OFF";
   b.style.background=PL.ortho?"#f5b800":"";b.style.borderColor=PL.ortho?"#c78f00":"";b.style.color=PL.ortho?"#16324f":"";b.style.fontWeight=PL.ortho?"700":""} // v102 : l'état ortho se voit d'un coup d'œil (bouton jaune vif)
@@ -3391,6 +3441,7 @@ function plZoom(f){var r=$("pl-svg").getBoundingClientRect();plZoomAt(r.left+r.w
 function plFit(){
   var fl=(PL.floor||0),all=[];
   PL.rooms.forEach(function(Rm){var f=(Rm.fl||0);if(f!==fl&&f!==PL.ghost)return;Rm.pts.forEach(function(p){all.push(p)})});
+  if(!all.length&&PL.bg){var bx0=Math.min(PL.bg.x,PL.bg.x+PL.bg.w),bx1=Math.max(PL.bg.x,PL.bg.x+PL.bg.w),by0=Math.min(PL.bg.y,PL.bg.y+PL.bg.h),by1=Math.max(PL.bg.y,PL.bg.y+PL.bg.h);var fw=Math.max(bx1-bx0,10)*1.15,fh=fw*0.75;if(fh<(by1-by0)*1.15){fh=(by1-by0)*1.15;fw=fh/0.75}PL.vbw0=fw;PL.vb={x:(bx0+bx1)/2-fw/2,y:(by0+by1)/2-fh/2,w:fw,h:fh};plRender();return} // v140
   if(!all.length){PL.vb={x:0,y:0,w:400,h:300};PL.vbw0=400;plRender();return}
   var xs=all.map(function(p){return p.x}),ys=all.map(function(p){return p.y});
   var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys);
@@ -3424,6 +3475,11 @@ $("pl-svg").addEventListener("pointerdown",function(e){
   if(PL.posOp){plOpPosPick(p);return} // tâche D : saisie position précise ouverture prioritaire
   if(PL.mode==="pan"){ // déplacement de la vue
     PL.panning={x0:e.clientX,y0:e.clientY,vb:{x:PL.vb.x,y:PL.vb.y,w:PL.vb.w,h:PL.vb.h}};return;
+  }
+  if(PL.mode==="bg"){ // 🖼️ v140 : fond de plan — glisser = déplacer l'image, tap = calibrage (2 points)
+    if(!PL.bg){plBgImport();return}
+    PL.bgDrag={sx:p.x,sy:p.y,px:p.x,py:p.y,bx:PL.bg.x,by:PL.bg.y,moved:false};
+    return;
   }
   if(PL.mode==="line"){ // ➖ : trait d'annotation (pas un mur) — plein ou pointillé, magnétisme, sans cote
     var vL=plVertSnap(p,-1,-1);
@@ -3629,6 +3685,9 @@ $("pl-svg").addEventListener("pointermove",function(e){
     PL.vb={x:PL.panning.vb.x-(e.clientX-PL.panning.x0)/r2.width*PL.panning.vb.w,
            y:PL.panning.vb.y-(e.clientY-PL.panning.y0)/r2.height*PL.panning.vb.h,
            w:PL.panning.vb.w,h:PL.panning.vb.h};plRender();return}
+  if(PL.bgDrag&&PL.bg){var bdx=p.x-PL.bgDrag.sx,bdy=p.y-PL.bgDrag.sy;
+    if(PL.bgDrag.moved||Math.abs(bdx)>plRad(5)||Math.abs(bdy)>plRad(5)){PL.bgDrag.moved=true;PL.bg={src:PL.bg.src,x:PL.bgDrag.bx+bdx,y:PL.bgDrag.by+bdy,w:PL.bg.w,h:PL.bg.h,op:PL.bg.op};plRender()}
+    return}
   e.preventDefault();var p=plXY(e.clientX,e.clientY),R=plR(),n=R.pts.length;
   if(PL.objDrag&&PL.objs[PL.objDrag.i]){PL.objs[PL.objDrag.i].x=Math.round(p.x*10)/10;PL.objs[PL.objDrag.i].y=Math.round(p.y*10)/10;PL.objs[PL.objDrag.i].pos=null;plRender();return}
   if(PL.roomDrag){ // pièce entière suivie du doigt, aimantée sur les sommets ET les murs des autres pièces (v49 : collage n'importe où sur un mur)
@@ -3909,6 +3968,7 @@ function climDel(i){CLIM.rows.splice(i,1);climTable()}
     if(PL.objDrag){PL.objDrag=null;plRender()}
     if(PL.roomDrag){PL.roomDrag=null;plSyncAllTwins();plRender()}
     if(PL.drag>=0){PL.drag=-1;PL.snapped=false;plRender()}
+    if(PL.bgDrag){var bgd=PL.bgDrag;PL.bgDrag=null;if(!bgd.moved&&PL.bg){plBgTap({x:bgd.px,y:bgd.py})}plRender()}
   });
 });
 $("pl-svg").addEventListener("pointerleave",function(){if(PL.hover||PL.hoverL||PL.hoverP0){PL.hover=null;PL.hoverL=null;PL.hoverP0=null;plRender()}});
@@ -4389,7 +4449,7 @@ function plApplyLen(){
 }
 function plUndo(){ // annule la dernière action
   var h=PL.history.pop();
-  if(h){PL.rooms=h.rooms;if(h.objs)PL.objs=h.objs;if(h.lines)PL.lines=h.lines;if(h.pipes)PL.pipes=h.pipes;if(h.fits)PL.fits=h.fits;if(h.floors)PL.floors=h.floors;PL.active=h.active;PL.scale=h.scale;PL.pen=h.pen;if(typeof h.floor==="number"){PL.floor=Math.min(h.floor,PL.floors.length-1)}if(h.elevs)PL.elevs=h.elevs}
+  if(h){PL.rooms=h.rooms;if(h.objs)PL.objs=h.objs;if(h.lines)PL.lines=h.lines;if(h.pipes)PL.pipes=h.pipes;if(h.fits)PL.fits=h.fits;if(h.floors)PL.floors=h.floors;PL.active=h.active;PL.scale=h.scale;PL.pen=h.pen;if(typeof h.floor==="number"){PL.floor=Math.min(h.floor,PL.floors.length-1)}if(h.elevs)PL.elevs=h.elevs;if(h.bg!==undefined)PL.bg=h.bg;PL.bgA=null;PL.bgDrag=null}
   else{var R=plR();if(R.closed)R.closed=false;else R.pts.pop()}
   PL.opSel=-1;$("pl-opbox").style.display="none";
   PL.sel=-1;PL.drag=-1;PL.snapped=false;PL.lineSel=-1;PL.penL=null;PL.hoverL=null;PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;$("pl-lenbox").style.display="none";plRefreshRooms();plRender();
@@ -4432,10 +4492,11 @@ function plDebugExport(){ // v127 : diagnostic affichage plan — télécharge E
 function plClear(ask){ // v93 : confirmation avant de tout effacer (pièce + traits + tuyauterie de l'étage)
   if(ask!==false&&!confirm("Tout effacer sur CET étage (pièce active, traits, tuyauterie) ?\nRécupérable ensuite par Ctrl+Z ou ↺ Annuler."))return;
   plPush();var R=plR();R.pts=[];R.closed=false;R.locks=[];R.ops=[];PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.hover=null;PL.lines=[];PL.lineSel=-1;PL.penL=null;PL.hoverL=null;PL.pipes=(PL.pipes||[]).filter(function(pp){return (pp.fl||0)!==(PL.floor||0)});PL.fits=(PL.fits||[]).filter(function(fq){return plFitPipe(fq)});PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;PL.fitSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}
-function plData(){return{name:(PRJ.name||""),rooms:PL.rooms,objs:PL.objs,lines:PL.lines,pipes:PL.pipes,fits:PL.fits,scale:PL.scale,active:PL.active,wt:PL.wt,margin:PL.margin,floors:PL.floors,floor:PL.floor,elevs:PL.elevs,elevRC:PL.elevRC}}
+function plData(){return{name:(PRJ.name||""),rooms:PL.rooms,objs:PL.objs,lines:PL.lines,pipes:PL.pipes,fits:PL.fits,scale:PL.scale,active:PL.active,wt:PL.wt,margin:PL.margin,floors:PL.floors,floor:PL.floor,elevs:PL.elevs,elevRC:PL.elevRC,bg:PL.bg||null}}
 function applyPlanData(d){
   if(d.rooms){PL.rooms=d.rooms}
   else PL.rooms=[{name:"Pièce 1",pts:d.pts||[],closed:!!d.closed,locks:d.locks||[]}]; // anciens plans mono-pièce
+  PL.bg=(d.bg&&typeof d.bg.src==="string"&&isFinite(d.bg.x)&&isFinite(d.bg.w)&&d.bg.w>0)?{src:d.bg.src,x:d.bg.x,y:d.bg.y,w:d.bg.w,h:d.bg.h,op:(typeof d.bg.op==="number")?d.bg.op:0.55}:null;PL.bgA=null;PL.bgDrag=null; // v140 : fond de plan
   PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0,dir:(o.dir==="down")?"down":undefined,cap:(o.t==="fuel"&&o.cap)?o.cap:undefined,dim:(o.dim===false||o.dim===true)?o.dim:undefined,sid:(o.t==="cust")?o.sid:undefined}});PL.objSel=-1; // v105 : + sid (symbole importé) ; v107 : sid conservé au rechargement
   PL.elevs=(d.elevs||[]).filter(function(e){return e&&PL.rooms[e.ri]&&e.w>=0&&e.w<plSegsOf(PL.rooms[e.ri]).length});PL.elevRC=(typeof d.elevRC==="number"&&d.elevRC>0)?d.elevRC:0.5; // v107 élévations
   PL.floors=(d.floors&&d.floors.length)?d.floors:[{name:"Étage 0"}];PL.floor=Math.max(0,Math.min(typeof d.floor==="number"?d.floor:0,PL.floors.length-1));PL.ghost=null;$("pl-ghost").value="0";$("pl-floorsel")&&plRefreshFloors();
