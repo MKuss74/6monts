@@ -561,7 +561,7 @@ del{opacity:.55}
       <div><span id="pp-wm2">-</span></div>
       <div><span id="pp-wm3">-</span></div>
     </div>
-    <p class="hint">Puissance reprise du croisement (puissance retenue de l'étude). Chaque pièce est calculée avec le coefficient de l'étude (W/m³ ou W/m²) : encodez seulement les pièces qui vous intéressent, le total restera inférieur à la puissance bâtiment (différence = pièces non encodées). Pour une saisie manuelle : onglet Croisement → « Puissance manuelle ».</p>
+    <p class="hint">Puissance reprise du croisement (puissance retenue de l'étude). Chaque pièce est calculée avec le coefficient de l'étude (W/m³ × volume, base = volume chauffé intérieur du bâtiment) : encodez seulement les pièces qui vous intéressent, le total restera inférieur à la puissance bâtiment (différence = pièces non encodées). Pour une saisie manuelle : onglet Croisement → « Puissance manuelle ».</p>
     <div class="row">
       <div><label>Source des pièces</label><select id="pp-src" onchange="ppSrcChg(this.value)">
         <option value="man" selected>Saisie manuelle</option>
@@ -1212,7 +1212,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v138 · 07/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v139 · 08/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"]];
 var curSub="s-projet";
@@ -1539,13 +1539,18 @@ function ppEsc(t){return plEsc(t).replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function ppTb(){return parseFloat($("c-tint").value)||21}
 function ppTe(){var z=parseFloat($("c-zone").value);return isNaN(z)?-8:z}
 function ppPbat(){return RES.PSEL>0?RES.PSEL:0}
-function ppCtx(){ // contexte de calcul v138 : coefficient de l'étude par pièce (plus de prorata du volume saisi)
+function ppVint(g){ // v139 : volume chauffé INTÉRIEUR comparable aux volumes de pièces encodés (surface au sol × niveaux chauffés × h)
+  // g.V (enveloppe ext. PEB) surestime de ~15 % quand la géométrie est saisie en dimensions intérieures avec murs épais
+  return (g.Sh/Math.max(1,g.n))*(g.hCount||g.n)*g.h;
+}
+function ppCtx(){ // contexte de calcul v138/v139 : coefficient de l'étude par pièce (plus de prorata du volume saisi)
   var pw=ppPbat(),Te=ppTe(),Tb=ppTb(),dT=Math.max(1,Tb-Te),g=geo();
-  var mode=(g.V>0)?"vol":((g.Sh>0)?"surf":"prorata"); // coefficient volumique W/m³, sinon surfacique W/m², sinon prorata du saisi (warning)
-  var coef=pw>0?(mode==="vol"?pw/g.V:(mode==="surf"?pw/g.Sh:0)):0;
+  var Vint=ppVint(g);
+  var mode=(Vint>0)?"vol":((g.Sh>0)?"surf":"prorata"); // coefficient volumique W/m³ (base intérieure chauffée), sinon surfacique W/m², sinon prorata du saisi (warning)
+  var coef=pw>0?(mode==="vol"?pw/Vint:(mode==="surf"?pw/g.Sh:0)):0;
   var Stot=0,Vtot=0;PP.rows.forEach(function(r){var s=parseFloat(r.s)||0;Stot+=s;Vtot+=s*(parseFloat(r.h)||0)});
-  var cov=mode==="vol"?(g.V>0?Vtot/g.V:null):(mode==="surf"?(g.Sh>0?Stot/g.Sh:null):null);
-  return {pw:pw,Te:Te,Tb:Tb,dT:dT,mode:mode,coef:coef,Stot:Stot,Vtot:Vtot,cov:cov,g:g};
+  var cov=mode==="vol"?(Vint>0?Vtot/Vint:null):(mode==="surf"?(g.Sh>0?Stot/g.Sh:null):null);
+  return {pw:pw,Te:Te,Tb:Tb,dT:dT,mode:mode,coef:coef,Stot:Stot,Vtot:Vtot,cov:cov,Vint:Vint,g:g};
 }
 function ppPi(r,c){ // puissance d'une pièce : coefficient (W/m³ × volume ou W/m² × surface) × pondération T° ; prorata du saisi seulement sans géométrie
   var s=parseFloat(r.s)||0,v=s*(parseFloat(r.h)||0);
@@ -1582,7 +1587,8 @@ function ppRender(){
   var g=geo(),pw=ppPbat();
   $("pp-pw").textContent=pw>0?fmt(pw,0)+" W":"-";
   $("pp-wm2").textContent=(pw>0&&g.Sh>0)?fmt(pw/g.Sh,0)+" W/m²":"-";
-  $("pp-wm3").textContent=(pw>0&&g.V>0)?fmt(pw/g.V,0)+" W/m³":"-";
+  var Vint=ppVint(g);
+  $("pp-wm3").textContent=(pw>0&&Vint>0)?fmt(pw/Vint,0)+" W/m³ (base chauffée)":"-";
   var Tb=ppTb(),h="";
   PP.rows.forEach(function(r,i){
     h+="<tr><td><input type='text' class='pp-in' value=\""+ppEsc(r.n)+"\" placeholder='Pièce' oninput=\"ppSet("+i+",'n',this.value)\"></td>"+
