@@ -1224,7 +1224,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v148 · 08/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v149 · 08/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"]];
 var curSub="s-projet";
@@ -1638,12 +1638,12 @@ function ppRender(){
       "<td><button class='minor' style='margin:0;padding:3px 8px' onclick='ppDel("+i+")'>✕</button></td></tr>";
   });
   if(cur!==null)h+=ppFloorSub(cur);
-  if(PP.rows.length)h+="<tr class='hl'><td><b>TOTAL GÉNÉRAL</b></td><td id='pp-tot-s'></td><td id='pp-tot-h'></td><td id='pp-tot-v'></td><td></td><td id='pp-tot-p'></td><td></td><td></td></tr>"; // v147 : surface, HsP moyenne, volume, puissance totaux
+  if(PP.rows.length)h+="<tr class='hl'><td colspan='2'><b>TOTAL GÉNÉRAL</b></td><td id='pp-tot-s'></td><td id='pp-tot-h'></td><td id='pp-tot-v'></td><td></td><td id='pp-tot-p'></td><td></td><td></td></tr>"; // v147 : surface, HsP moyenne, volume, puissance totaux
   $("pp-tbody").innerHTML=h;
   ppCalc();
 }
 function ppFloorSub(fl){ // v147 : ligne de sous-total d'un étage (cellules remplies par ppCalc)
-  return "<tr class='hl' style='background:#f5f7f9'><td style='font-weight:600'>Σ "+ppEsc(ppFlName(fl))+"</td><td id='pp-f-"+fl+"-s'></td><td id='pp-f-"+fl+"-h'></td><td id='pp-f-"+fl+"-v'></td><td></td><td id='pp-f-"+fl+"-p'></td><td></td><td></td><td></td></tr>";
+  return "<tr class='hl' style='background:#f5f7f9'><td colspan='2' style='font-weight:600'>Σ "+ppEsc(ppFlName(fl))+"</td><td id='pp-f-"+fl+"-s'></td><td id='pp-f-"+fl+"-h'></td><td id='pp-f-"+fl+"-v'></td><td></td><td id='pp-f-"+fl+"-p'></td><td></td><td></td></tr>";
 }function ppSet(i,k,v){PP.rows[i][k]=v;ppCalc()}
 function ppFlName(fl){var F=(PL.floors||[])[fl];return (F&&F.name)?F.name:("Étage "+fl)}
 function ppAdd(){PP.rows.push({n:"",s:"",h:2.5,t:ppTb(),fl:(PL.floor||0)});ppRender()} // v147 : + étage (celui du module plan par défaut)
