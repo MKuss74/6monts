@@ -572,13 +572,13 @@ del{opacity:.55}
     </div>
     <div style="overflow-x:auto">
       <table style="width:100%;border-collapse:collapse;font-size:.85rem">
-        <thead><tr style="background:#16324f;color:#fff;text-align:left"><th style="padding:5px 8px">Pièce</th><th style="padding:5px 8px">Étage</th><th style="padding:5px 8px">Surface m²</th><th style="padding:5px 8px">HsP m</th><th style="padding:5px 8px">Volume m³</th><th style="padding:5px 8px">T° °C</th><th style="padding:5px 8px">Puissance</th><th style="padding:5px 4px"></th></tr></thead>
+        <thead><tr style="background:#16324f;color:#fff;text-align:left"><th style="padding:5px 8px">Pièce</th><th style="padding:5px 8px">Étage</th><th style="padding:5px 8px">Surface m²</th><th style="padding:5px 8px">HsP m</th><th style="padding:5px 8px">Volume m³</th><th style="padding:5px 8px">T° °C</th><th style="padding:5px 8px">Puissance</th><th style="padding:5px 4px" title="Ignorer dans le calcul">Ign.</th><th style="padding:5px 4px"></th></tr></thead>
         <tbody id="pp-tbody"></tbody>
       </table>
     </div>
     <div id="pp-sum"></div>
     <div class="row noprint" style="margin-top:10px">
-      <div><button class="minor" onclick="ppAdd()">➕ Ajouter une ligne</button></div>
+      <div><button class="minor" onclick="ppAdd()">➕ Ajouter une ligne</button> <button class="minor" onclick="ppAddFloor()" title="Créer un nouvel étage ici, même sans plan dessiné">➕ Étage</button></div>
       <div><button class="primary" onclick="printRap('pp')">🖨️ Imprimer / PDF pièce par pièce</button></div>
     </div>
   </div>
@@ -1224,7 +1224,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v147 · 08/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v148 · 08/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"]];
 var curSub="s-projet";
@@ -1560,7 +1560,7 @@ function ppCtx(){ // contexte de calcul v138/v139 : coefficient de l'étude par 
   var Vint=ppVint(g);
   var mode=(Vint>0)?"vol":((g.Sh>0)?"surf":"prorata"); // coefficient volumique W/m³ (base intérieure chauffée), sinon surfacique W/m², sinon prorata du saisi (warning)
   var coef=pw>0?(mode==="vol"?pw/Vint:(mode==="surf"?pw/g.Sh:0)):0;
-  var Stot=0,Vtot=0;PP.rows.forEach(function(r){var s=parseFloat(r.s)||0;Stot+=s;Vtot+=s*(parseFloat(r.h)||0)});
+  var Stot=0,Vtot=0;PP.rows.forEach(function(r){if(r.ig)return;var s=parseFloat(r.s)||0;Stot+=s;Vtot+=s*(parseFloat(r.h)||0)}); // v148 : lignes « ignorées » exclues
   var cov=mode==="vol"?(Vint>0?Vtot/Vint:null):(mode==="surf"?(g.Sh>0?Stot/g.Sh:null):null);
   return {pw:pw,Te:Te,Tb:Tb,dT:dT,mode:mode,coef:coef,Stot:Stot,Vtot:Vtot,cov:cov,Vint:Vint,g:g};
 }
@@ -1576,6 +1576,7 @@ function ppCalc(){ // recalcule les cellules calculées + totaux SANS reconstrui
   var agg={},ta={s:0,v:0,P:0,sh:0}; // v147 : agrégats par étage + total général (sh = Σ surface×HsP pour la HsP moyenne pondérée par la surface)
   PP.rows.forEach(function(r,i){
     var q=ppPi(r,c);
+    if(r.ig){var tv0=$("pp-v-"+i),tp0=$("pp-p-"+i);if(tv0)tv0.textContent=fmt(q.v,1);if(tp0)tp0.innerHTML="<b>"+fmt(q.P,0)+" W</b>";return} // v148 : ignorée : affichée grisée mais hors sommes
     Ptot+=q.P;
     var fl=(typeof r.fl==="number")?r.fl:0,a=agg[fl]=agg[fl]||{s:0,v:0,P:0,sh:0};
     var sv=parseFloat(r.s)||0,hv=parseFloat(r.h)||0;
@@ -1621,31 +1622,41 @@ function ppRender(){
     if(fl!==cur){ // v147 : rubrique de l'étage + sous-total de l'étage précédent
       if(cur!==null)h+=ppFloorSub(cur);
       cur=fl;
-      h+="<tr><td colspan='8' style='background:#eaf1f5;font-weight:700;color:#16324f;padding:5px 8px;border-top:2px solid #16324f'>"+ppEsc(ppFlName(fl))+"</td></tr>";
+      h+="<tr><td colspan='9' style='background:#eaf1f5;font-weight:700;color:#16324f;padding:5px 8px;border-top:2px solid #16324f'>"+ppEsc(ppFlName(fl))+"</td></tr>";
     }
     var oSel="<select class='pp-in' onchange='ppMoveFloor("+i+",this.value)' style='width:100%' title='Étage de la pièce (modifiable)'>";
     (PL.floors||[{name:"Étage 0"}]).forEach(function(F,fi){oSel+="<option value='"+fi+"'"+(fi===fl?" selected":"")+">"+ppEsc((F&&F.name)||("Étage "+fi))+"</option>"});
     oSel+="</select>";
-    h+="<tr><td><input type='text' class='pp-in' value=\""+ppEsc(r.n)+"\" placeholder='Pièce' oninput=\"ppSet("+i+",'n',this.value)\"></td>"+
+    h+="<tr"+(r.ig?" style='opacity:.45'":"")+"><td><input type='text' class='pp-in' value=\""+ppEsc(r.n)+"\" placeholder='Pièce' oninput=\"ppSet("+i+",'n',this.value)\"></td>"+
       "<td>"+oSel+"</td>"+
       "<td><input type='number' class='pp-in' step='0.1' min='0' value='"+(r.s==null?"":r.s)+"' oninput=\"ppSet("+i+",'s',this.value)\"></td>"+
       "<td><input type='number' class='pp-in' step='0.05' min='0' value='"+(r.h==null?"":r.h)+"' oninput=\"ppSet("+i+",'h',this.value)\"></td>"+
       "<td id='pp-v-"+i+"'>0</td>"+
       "<td><input type='number' class='pp-in' step='0.5' value='"+(r.t==null?"":r.t)+"' placeholder='"+Tb+"' oninput=\"ppSet("+i+",'t',this.value)\"></td>"+
       "<td id='pp-p-"+i+"'>0</td>"+
+      "<td style='text-align:center'><input type='checkbox'"+(r.ig?" checked":"")+" onchange='ppSetIg("+i+",this.checked)' title=\"Ignorer dans le calcul : ligne conservée (grisée) mais non comptée dans les sommes\"></td>"+
       "<td><button class='minor' style='margin:0;padding:3px 8px' onclick='ppDel("+i+")'>✕</button></td></tr>";
   });
   if(cur!==null)h+=ppFloorSub(cur);
-  if(PP.rows.length)h+="<tr class='hl'><td><b>TOTAL GÉNÉRAL</b></td><td id='pp-tot-s'></td><td id='pp-tot-h'></td><td id='pp-tot-v'></td><td></td><td id='pp-tot-p'></td><td></td></tr>"; // v147 : surface, HsP moyenne, volume, puissance totaux
+  if(PP.rows.length)h+="<tr class='hl'><td><b>TOTAL GÉNÉRAL</b></td><td id='pp-tot-s'></td><td id='pp-tot-h'></td><td id='pp-tot-v'></td><td></td><td id='pp-tot-p'></td><td></td><td></td></tr>"; // v147 : surface, HsP moyenne, volume, puissance totaux
   $("pp-tbody").innerHTML=h;
   ppCalc();
 }
 function ppFloorSub(fl){ // v147 : ligne de sous-total d'un étage (cellules remplies par ppCalc)
-  return "<tr class='hl' style='background:#f5f7f9'><td style='font-weight:600'>Σ "+ppEsc(ppFlName(fl))+"</td><td id='pp-f-"+fl+"-s'></td><td id='pp-f-"+fl+"-h'></td><td id='pp-f-"+fl+"-v'></td><td></td><td id='pp-f-"+fl+"-p'></td><td></td></tr>";
+  return "<tr class='hl' style='background:#f5f7f9'><td style='font-weight:600'>Σ "+ppEsc(ppFlName(fl))+"</td><td id='pp-f-"+fl+"-s'></td><td id='pp-f-"+fl+"-h'></td><td id='pp-f-"+fl+"-v'></td><td></td><td id='pp-f-"+fl+"-p'></td><td></td><td></td><td></td></tr>";
 }function ppSet(i,k,v){PP.rows[i][k]=v;ppCalc()}
 function ppFlName(fl){var F=(PL.floors||[])[fl];return (F&&F.name)?F.name:("Étage "+fl)}
 function ppAdd(){PP.rows.push({n:"",s:"",h:2.5,t:ppTb(),fl:(PL.floor||0)});ppRender()} // v147 : + étage (celui du module plan par défaut)
 function ppMoveFloor(i,v){if(!PP.rows[i])return;PP.rows[i].fl=parseInt(v)||0;ppRender()} // v147 : déplacer une pièce vers un autre étage
+function ppSetIg(i,v){if(!PP.rows[i])return;PP.rows[i].ig=!!v;ppRender()} // v148 : ignorer la ligne dans le calcul (affichée grisée, hors sommes)
+function ppAddFloor(){ // v148 : nouvel étage créé depuis le module thermique (utilisable même sans plan dessiné)
+  PL.floors=PL.floors||[{name:"Étage 0"}];
+  var n=prompt("Nom du nouvel étage :","Étage "+PL.floors.length);
+  if(!n)return;
+  PL.floors.push({name:n});
+  if(typeof plRefreshFloors==="function")plRefreshFloors();
+  ppRender();
+}
 function ppDel(i){PP.rows.splice(i,1);ppRender()}
 function ppSrcChg(v){PP.src=v;$("pp-fromplan").style.display=v==="plan"?"inline-block":"none";if(v==="plan")ppRender()}
 function ppModalClose(){$("pp-modal").style.display="none"}
@@ -1708,12 +1719,14 @@ function ppReport(inc){
       h+="<tr class='hl'><td colspan='6'><b>"+plEsc(ppFlName(fl))+"</b></td></tr>";
     }
     var q=ppPi(r,c),sv=parseFloat(r.s)||0,hv=parseFloat(r.h)||0;
-    agR.s+=sv;agR.v+=q.v;agR.P+=q.P;agR.sh+=sv*hv;gSH+=sv*hv;
-    h+="<tr><td>"+plEsc(r.n||"-")+"</td><td>"+(r.s||"-")+"</td><td>"+(r.h||"-")+"</td><td>"+fmt(q.v,1)+"</td><td>"+(isNaN(parseFloat(r.t))?c.Tb:r.t)+"</td><td>"+fmt(q.P,0)+" W</td></tr>";
+    if(!r.ig){agR.s+=sv;agR.v+=q.v;agR.P+=q.P;agR.sh+=sv*hv;gSH+=sv*hv;} // v148 : ignorée : hors sous-total
+    h+="<tr"+(r.ig?" style='opacity:.45'":"")+"><td>"+plEsc(r.n||"-")+"</td><td>"+(r.s||"-")+"</td><td>"+(r.h||"-")+"</td><td>"+fmt(q.v,1)+"</td><td>"+(isNaN(parseFloat(r.t))?c.Tb:r.t)+"</td><td>"+fmt(q.P,0)+" W</td></tr>";
   });
   if(agR)h+=ppRepSub(agR);
+  var nig=PP.rows.filter(function(r){return r.ig}).length;
   h+="<tr class='hl'><td><b>TOTAL</b></td><td><b>"+fmt(c.Stot,1)+" m²</b></td><td><b>"+(c.Stot>0?fmt(gSH/c.Stot,2)+" m":"-")+"</b></td><td><b>"+fmt(c.Vtot,1)+" m³</b></td><td></td><td><b>"+fmt(c.Ptot,0)+" W</b></td></tr></table>";
   if(PP.rows.length===0)h+="<p class='hint'>Aucune pièce saisie.</p>";
+  if(nig)h+="<p class='hint'>ℹ️ "+nig+" ligne(s) grisée(s) « ignorée(s) dans le calcul » : conservée(s) pour mémoire, NON comptée(s) dans les sous-totaux ni le TOTAL.</p>";
   if(inc)h+=thBuildHTML();
   $("pp-report").innerHTML=h+"</div>";
 }
@@ -1795,7 +1808,7 @@ function applyProjData(d){
     tr.querySelector(".a").value=r.a;tr.querySelector(".al").value=r.al;
     tr.querySelector(".c").value=r.c;tr.querySelector(".u").value=r.u;
   });
-  if(d._pp){PP.src=d._pp.src||"man";PP.rows=(d._pp.rows||[]).map(function(r){return{n:r.n||"",s:r.s,h:r.h,t:r.t,fl:(typeof r.fl==="number")?r.fl:0}});ppRender()} // v147 : + étage
+  if(d._pp){PP.src=d._pp.src||"man";PP.rows=(d._pp.rows||[]).map(function(r){return{n:r.n||"",s:r.s,h:r.h,t:r.t,fl:(typeof r.fl==="number")?r.fl:0,ig:!!r.ig}});ppRender()} // v147 : + étage ; v148 : + ig
   calc();
 }
 function loadProj(n){
