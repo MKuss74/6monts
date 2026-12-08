@@ -895,7 +895,7 @@ del{opacity:.55}
       <h2 style="margin:0">📐 Plan de pièce</h2>
       <button class="minor noprint" id="pl-helpbtn" style="padding:4px 10px" onclick="plHelpToggle()">❓ Aide</button>
     </div>
-    <p class="hint noprint" id="pl-help" style="display:none;margin-top:8px">Plusieurs étages par plan : ➕ Étage, renommable (ex. RdC, Étage, Toiture) ; chaque étage a ses pièces (➕ Pièce, touchez un sommet existant pour y rattacher la nouvelle, aimanté). « Transparence » : dessinez en pointillé l'étage au-dessus ou en dessous par-dessus votre étage, le magnétisme s'y applique aussi. Pincez à 2 doigts pour zoomer, ou boutons ＋/－/⤢ ; bouton ✥ (à côté du zoom) : glissez pour déplacer le plan ; sur PC/Mac, un clic maintenu sur la molette fait la même chose. ✏️ Tracer : un sommet touché (cerclé doré) devient le départ. Une fois la pièce fermée, le tap suivant crée automatiquement la pièce suivante (plus besoin de ➕ Pièce) ; appuyez-vous sur un mur ou un sommet d'une pièce existante (aimanté n'importe où le long du mur) pour dessiner une pièce mitoyenne sans retracer le mur partagé. 👉 Sélection : touchez un mur → longueur réelle (la 1re mesure met le plan à l'échelle ; cotations verrouillées sur badge doré, libres en gris fin ; 🔓 Libérer déverrouille), épaisseur, hauteur, 🧱 Élévation et sa case « Imprimer l'élévation » ; touchez aussi sommets, ouvertures, objets, traits et tuyaux. ✂️ Mur : supprime le mur touché (un tuyau touché = tronçon ENTIER, avec confirmation ; pour couper en 2 : « ✂ Diviser » dans la barre 🚰). PC/Mac : Ctrl+Z = annuler, Suppr/Retour = effacer la sélection. 🖼️ Fond de plan : importez une photo/un export d'image de votre plan PDF, calibrez-la (2 taps sur un mur de longueur connue + longueur réelle), dessinez par-dessus en transparence, puis retirez-la. ➖ Trait : annotation libre (pas un mur) — 1er tap = départ, 2e = arrivée, enchaînable ; type du trait (plein ou pointillé) sous les boutons ; longueur modifiable via 👉 puis « Longueur réelle » (échelle requise) ; effaçable via ✂️. ↺ Annuler défait la dernière action.</p>
+    <p class="hint noprint" id="pl-help" style="display:none;margin-top:8px">Plusieurs étages par plan : ➕ Étage, renommable (ex. RdC, Étage, Toiture) ; ⧉ duplique l'étage courant dans un nouvel étage au-dessus (pièces, ouvertures, objets, tuyaux — pratique quand l'étage ressemble au RdC) ; chaque étage a ses pièces (➕ Pièce, touchez un sommet existant pour y rattacher la nouvelle, aimanté). « Transparence » : dessinez en pointillé l'étage au-dessus ou en dessous par-dessus votre étage, le magnétisme s'y applique aussi. Pincez à 2 doigts pour zoomer, ou boutons ＋/－/⤢ ; bouton ✥ (à côté du zoom) : glissez pour déplacer le plan ; sur PC/Mac, un clic maintenu sur la molette fait la même chose. ✏️ Tracer : un sommet touché (cerclé doré) devient le départ. Une fois la pièce fermée, le tap suivant crée automatiquement la pièce suivante (plus besoin de ➕ Pièce) ; appuyez-vous sur un mur ou un sommet d'une pièce existante (aimanté n'importe où le long du mur) pour dessiner une pièce mitoyenne sans retracer le mur partagé. 👉 Sélection : touchez un mur → longueur réelle (la 1re mesure met le plan à l'échelle ; cotations verrouillées sur badge doré, libres en gris fin ; 🔓 Libérer déverrouille), épaisseur, hauteur, 🧱 Élévation et sa case « Imprimer l'élévation » ; touchez aussi sommets, ouvertures, objets, traits et tuyaux. ✂️ Mur : supprime le mur touché (un tuyau touché = tronçon ENTIER, avec confirmation ; pour couper en 2 : « ✂ Diviser » dans la barre 🚰). PC/Mac : Ctrl+Z = annuler, Suppr/Retour = effacer la sélection. 🖼️ Fond de plan : importez une photo/un export d'image de votre plan PDF, calibrez-la (2 taps sur un mur de longueur connue + longueur réelle), dessinez par-dessus en transparence, puis retirez-la. ➖ Trait : annotation libre (pas un mur) — 1er tap = départ, 2e = arrivée, enchaînable ; type du trait (plein ou pointillé) sous les boutons ; longueur modifiable via 👉 puis « Longueur réelle » (échelle requise) ; effaçable via ✂️. ↺ Annuler défait la dernière action.</p>
     <div id="pl-wrap">
     <div id="pl-main">
     <div style="position:relative">
@@ -934,6 +934,7 @@ del{opacity:.55}
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plAddFloor()">+ Étage</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plRenFloor()">✎ Nom</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Insérer un étage VIDE en dessous de l'étage courant (le contenu dessiné monte d'un niveau)" onclick="plInsFloorBelow()">+ Dessous</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Dupliquer l'étage courant (pièces, ouvertures, objets, tuyaux) dans un nouvel étage au-dessus" onclick="plDupFloor()">⧉</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Déplacer l'étage courant d'un niveau vers le haut" onclick="plMoveFloor(1)">▲</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Déplacer l'étage courant d'un niveau vers le bas" onclick="plMoveFloor(-1)">▼</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plDelFloor()">🗑️</button></div>
@@ -1222,7 +1223,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v142 · 08/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v143 · 08/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"]];
 var curSub="s-projet";
@@ -2983,9 +2984,9 @@ function plOpTableHTML(R){var r="";
   if(nov.length)r+="<tr><td colspan='6' style='opacity:.65;font-style:italic'>Dimensions non vérifiées : "+plEsc(nov.join(", "))+"</td></tr>";
   return "<table><tr><th>N°</th><th>Type</th><th>Largeur (cm)</th><th>Hauteur (cm)</th><th>Allège (cm)</th><th>Remarque</th></tr>"+r+"</table>"}
 function plRender(){
-  var s=$("pl-svg"),h="",vb=PL.vb,i,R=plR(),n=R.pts.length,k=Math.min(1,Math.max(.12,vb.w/(PL.vbw0||400)));PL._k=k; // v121 : k = taille écran constante pour tous les marqueurs UI (cotes, sommets, pastilles, traits décoratifs)
+  var s=$("pl-svg"),h="",vb=PL.vb,i,R=plR(),n=R.pts.length,k=Math.max(0.02,vb.w/400);PL._k=k; // v143 : k ∝ largeur de vue → taille ÉCRAN constante pour tous les marqueurs ET indépendante de la taille du plan en unités monde (avant : k=1 au fit quelle que soit la taille du plan → cotes énormes sur un petit monde type COLOT, minuscules sur un grand monde type CHENIAUX) ; cohérent avec plRad(f)=f*vb.w/400
   plOpNums();
-  var rmFill=PL.bg?"rgba(255,255,255,.55)":"#fff"; // v141 : pieces semi-transparentes quand un fond de plan est present
+  var rmFill=(PL.bg&&PL.bg.src&&(typeof PL.bg.op!=="number"||PL.bg.op>0.18))?"rgba(255,255,255,.55)":"#fff"; // v141 : pièces semi-transparentes quand un fond de plan est présent ; v143 : seulement si le fond est réellement VISIBLE (image valide + opacité > 0,18) — un fond effacé ou réduit au minimum rend les pièces opaques
   s.setAttribute("viewBox",vb.x+" "+vb.y+" "+vb.w+" "+vb.h);
   var step=vb.w<120?10:(vb.w<240?20:40); // grille adaptée au zoom
   for(i=Math.floor(vb.x/step)*step;i<=vb.x+vb.w;i+=step)h+="<line x1='"+i+"' y1='"+vb.y+"' x2='"+i+"' y2='"+(vb.y+vb.h)+"' stroke='#e3ecf0'/>";
@@ -3390,6 +3391,34 @@ function plInsFloorBelow(){ // insère un étage VIDE en dessous de l'étage cou
   $("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";
   plSetGhost(true);plRefreshFloors();plRefreshRooms();plFit();
   alert("Étage vide inséré en dessous (« "+PL.floors[fl].name+" ») : le contenu déjà dessiné est maintenant un niveau plus haut. Vous pouvez dessiner le niveau inférieur.");
+}
+function plDupFloor(){ // v143 : ⧉ duplique l'étage courant (pièces, ouvertures, objets, tuyaux, accessoires) dans un NOUVEL étage inséré au-dessus
+  var fl=PL.floor||0,rs=plRoomsOf(fl);
+  if(!rs.some(function(r){return r.pts.length>2||(r.ops||[]).length})){alert("L'étage courant est vide : rien à dupliquer.");return}
+  if(!confirm("Dupliquer « "+((PL.floors[fl]||{}).name||("Étage "+fl))+" » (pièces, ouvertures, objets, tuyaux) dans un nouvel étage au-dessus ?"))return;
+  plPush();
+  var nf=fl+1,toFl0={};(PL.pipes||[]).forEach(function(pp){if(pp)toFl0[pp._id]=pp.toFl}); // toFl d'origine, AVANT la réindexation
+  PL.floors.splice(nf,0,{name:"Copie de "+((PL.floors[fl]||{}).name||("Étage "+fl))});
+  PL.rooms.forEach(function(r){if((r.fl||0)>=nf)r.fl=(r.fl||0)+1}); // réindexation : tout ce qui est au-dessus monte
+  PL.objs.forEach(function(o){if((o.fl||0)>=nf)o.fl=(o.fl||0)+1});
+  (PL.pipes||[]).forEach(function(pp){if((pp.fl||0)>=nf)pp.fl=(pp.fl||0)+1;if(pp&&typeof pp.toFl==="number"&&pp.toFl>=nf)pp.toFl=pp.toFl+1});
+  PL.floors.forEach(function(F,fi){if(/^Étage \d+$/.test(F.name||""))F.name="Étage "+fi}); // renumérotation des noms auto
+  var idMap={},pidMap={},first=-1;
+  rs.forEach(function(r){ // copies des pièces + ouvertures (NOUVEAUX ids : la fusion des ouvertures de murs mitoyens clés "o"+id ne doit pas mélanger original et copie)
+    var c=JSON.parse(JSON.stringify(r));c.fl=nf;
+    (c.ops||[]).forEach(function(op){if(op&&op.id!=null){idMap[op.id]=PL.opid++;op.id=idMap[op.id]}});
+    PL.rooms.push(c);if(first<0)first=PL.rooms.length-1});
+  PL.rooms.forEach(function(r){if((r.fl||0)!==nf)return;(r.ops||[]).forEach(function(op){if(op&&op.twid!=null)op.twid=(idMap[op.twid]!=null)?idMap[op.twid]:null})}); // jumeaux (murs mitoyens) recablés sur les ids de la copie
+  PL.objs.filter(function(o){return (o.fl||0)===fl}).forEach(function(o){var c=JSON.parse(JSON.stringify(o));c.fl=nf;PL.objs.push(c)});
+  (PL.pipes||[]).filter(function(pp){return (pp.fl||0)===fl}).forEach(function(pp){
+    var c=JSON.parse(JSON.stringify(pp));c.fl=nf;var t0=toFl0[pp._id];if(typeof t0==="number")c.toFl=(t0>fl)?t0+1:fl; // montée → le voisin du dessus (décalé +1) ; descente → l'étage source devient le dessous
+    pidMap[pp._id]=plPipeId();c._id=pidMap[pp._id];PL.pipes.push(c)});
+  (PL.fits||[]).forEach(function(f){if(!f||pidMap[f.fid]==null)return;var c=JSON.parse(JSON.stringify(f));c.fid=pidMap[f.fid];PL.fits.push(c)}); // accessoires hébergés des tronçons copiés
+  PL.floor=nf;PL.pen=-1;PL.penL=null;PL.sel=-1;PL.drag=-1;PL.opSel=-1;PL.lineSel=-1;PL.objSel=-1;PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;
+  if(first>=0)PL.active=first;
+  $("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";
+  plSetGhost(true);plRefreshFloors();plRefreshRooms();plFit();
+  alert("Étage dupliqué ✓ : « "+PL.floors[nf].name+" ». Ajustez les différences directement dans la copie.");
 }
 function plMoveFloor(dir){ // déplace l'étage courant d'un niveau dans la pile (haut/bas) ; les pièces/objets suivent
   var fl=PL.floor||0,nf=fl+dir;
