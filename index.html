@@ -1222,7 +1222,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v140 · 08/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v141 · 08/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"]];
 var curSub="s-projet";
@@ -2985,6 +2985,7 @@ function plOpTableHTML(R){var r="";
 function plRender(){
   var s=$("pl-svg"),h="",vb=PL.vb,i,R=plR(),n=R.pts.length,k=Math.min(1,Math.max(.12,vb.w/(PL.vbw0||400)));PL._k=k; // v121 : k = taille écran constante pour tous les marqueurs UI (cotes, sommets, pastilles, traits décoratifs)
   plOpNums();
+  var rmFill=PL.bg?"rgba(255,255,255,.55)":"#fff"; // v141 : pieces semi-transparentes quand un fond de plan est present
   s.setAttribute("viewBox",vb.x+" "+vb.y+" "+vb.w+" "+vb.h);
   var step=vb.w<120?10:(vb.w<240?20:40); // grille adaptée au zoom
   for(i=Math.floor(vb.x/step)*step;i<=vb.x+vb.w;i+=step)h+="<line x1='"+i+"' y1='"+vb.y+"' x2='"+i+"' y2='"+(vb.y+vb.h)+"' stroke='#e3ecf0'/>";
@@ -3031,10 +3032,10 @@ function plRender(){
       var bb=[],uni=true,k2;for(k2=0;k2<segs.length;k2++){bb.push(plBand(Rm,k2));if(Math.abs(bb[k2]-bandG)>0.01)uni=false}
       if(uni){
         var dpath="M"+Rm.pts[0].x+" "+Rm.pts[0].y;for(i=1;i<m;i++)dpath+="L"+Rm.pts[i].x+" "+Rm.pts[i].y;if(Rm.closed&&m>2)dpath+="Z";
-        h+="<path d='"+dpath+"' fill='"+(Rm.closed&&m>2?"#fff":"none")+"' stroke='"+(act?"#16324f":"#b6c4cc")+"' stroke-width='"+bandG+"' stroke-linejoin='miter' stroke-linecap='butt'/>";
+        h+="<path d='"+dpath+"' fill='"+(Rm.closed&&m>2?rmFill:"none")+"' stroke='"+(act?"#16324f":"#b6c4cc")+"' stroke-width='"+bandG+"' stroke-linejoin='miter' stroke-linecap='butt'/>";
         if(act&&PL.sel>=0&&PL.mode!=="draw"&&PL.mode!=="door"&&segs[PL.sel]){var sgv=segs[PL.sel];h+="<line x1='"+Rm.pts[sgv[0]].x+"' y1='"+Rm.pts[sgv[0]].y+"' x2='"+Rm.pts[sgv[1]].x+"' y2='"+Rm.pts[sgv[1]].y+"' stroke='#f5b800' stroke-width='"+bandG+"' stroke-linecap='butt'/>";}
       }else{ // épaisseurs par mur : fond blanc + un trait par mur (prolongés d'une demi-épaisseur aux angles)
-        if(Rm.closed&&m>2){var dp2="M"+Rm.pts[0].x+" "+Rm.pts[0].y;for(i=1;i<m;i++)dp2+="L"+Rm.pts[i].x+" "+Rm.pts[i].y;dp2+="Z";h+="<path d='"+dp2+"' fill='#fff' stroke='none'/>"}
+        if(Rm.closed&&m>2){var dp2="M"+Rm.pts[0].x+" "+Rm.pts[0].y;for(i=1;i<m;i++)dp2+="L"+Rm.pts[i].x+" "+Rm.pts[i].y;dp2+="Z";h+="<path d='"+dp2+"' fill='"+rmFill+"' stroke='none'/>"}
         segs.forEach(function(g,idx3){
           var a=Rm.pts[g[0]],b=Rm.pts[g[1]],w2=bb[idx3]||1.5,lu2=plDist(a,b)||1;
           var ux2=(b.x-a.x)/lu2,uy2=(b.y-a.y)/lu2,e2=w2/2;
