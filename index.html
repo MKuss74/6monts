@@ -570,9 +570,16 @@ del{opacity:.55}
       <div><label>&nbsp;</label><button class="minor" id="pp-fromplan" style="display:none" onclick="ppPlanModal()">🔄 Importer / mettre à jour depuis le plan…</button></div>
       <div><label>&nbsp;</label><button class="minor" onclick="ppAdd()">➕ Ajouter une ligne</button></div>
     </div>
+    <div class="row" style="align-items:flex-end;margin-top:6px">
+      <div><label>Régime d'eau (étude)</label><select id="pp-reg" onchange="ppSetReg(this.value)">
+        <option value="75/65">75/65 °C</option><option value="55/45">55/45 °C</option><option value="45/40">45/40 °C</option><option value="45/35">45/35 °C</option><option value="35/30">35/30 °C</option>
+      </select></div>
+      <div><label>Marge émetteur</label><input type="number" id="pp-mg" min="0" max="50" step="1" value="15" style="width:70px" oninput="ppSetMg(this.value)"> %</div>
+      <div style="opacity:.7;font-size:.8rem">La marge et le régime dimensionnent les émetteurs (largeur radiateur, W/m² au sol, taille ventilo).</div>
+    </div>
     <div style="overflow-x:auto">
       <table style="width:100%;border-collapse:collapse;font-size:.85rem">
-        <thead><tr style="background:#16324f;color:#fff;text-align:left"><th style="padding:5px 8px">Pièce</th><th style="padding:5px 8px">Étage</th><th style="padding:5px 8px">Surface m²</th><th style="padding:5px 8px">HsP m</th><th style="padding:5px 8px">Volume m³</th><th style="padding:5px 8px">T° °C</th><th style="padding:5px 8px">Puissance</th><th style="padding:5px 4px" title="Ignorer dans le calcul">Ign.</th><th style="padding:5px 4px"></th></tr></thead>
+        <thead><tr style="background:#16324f;color:#fff;text-align:left"><th style="padding:5px 8px">Pièce</th><th style="padding:5px 8px">Étage</th><th style="padding:5px 8px">Surface m²</th><th style="padding:5px 8px">HsP m</th><th style="padding:5px 8px">Volume m³</th><th style="padding:5px 8px">T° °C</th><th style="padding:5px 8px">Puissance</th><th style="padding:5px 4px">Émetteur</th><th style="padding:5px 4px">Régime</th><th style="padding:5px 4px">Détail</th><th style="padding:5px 8px">Suggestion</th><th style="padding:5px 4px" title="Ignorer dans le calcul">Ign.</th><th style="padding:5px 4px"></th></tr></thead>
         <tbody id="pp-tbody"></tbody>
       </table>
     </div>
@@ -1224,7 +1231,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v149 · 08/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v150 · 08/12/2026"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"]];
 var curSub="s-projet";
@@ -1546,7 +1553,63 @@ function calcX(){
 function calc(){updateGeo();calcB();calcC();calcX()}
 
 // --- Pièce par pièce (v135) : répartition de la puissance par pièce, semi-indépendant du reste de l'étude ---
-var PP={src:"man",rows:[]};
+var PP={src:"man",rows:[],reg:"75/65",mg:15}; // v150 : + régime d'eau global + marge émetteur
+// --- v150 : émetteurs ---
+var PP_REGS=["75/65","55/45","45/40","45/35","35/30"]; // régimes d'eau sélectionnables
+// Radiateurs acier (EN 442, ΔT50) : W par mètre linéaire selon type × hauteur (valeurs types toutes marques, ±5 %) — v150
+var RAD_W={ "11":{300:620,400:760,500:880,600:980,700:1060,900:1180},
+            "21":{300:1000,400:1180,500:1350,600:1470,700:1560,900:1650},
+            "22":{300:1350,400:1600,500:1830,600:1980,700:2080,900:2200},
+            "33":{300:1900,400:2250,500:2600,600:2800,700:2900,900:3000} };
+var RAD_N=1.3; // exposant EN 442 radiateurs
+// Jaga hybride : facteurs de correction officiels par régime (fiche technique Jaga, N≈1.10, ambiance 20 °C, base 75/65) — v150
+var VC_FAC={"75/65":1.00,"55/45":0.57,"45/40":0.42,"45/35":0.36,"35/30":0.22};
+// Ventilo-convecteurs Jaga hybrides — W par mètre à 75/65/20 (ESTIMATIFS, à valider avec le configurateur Jaga) ; longueurs 60→280 cm par pas de 20 — v150
+var VC_DB={ "strada":{name:"Strada hybride",types:["10","11","20","21"],hts:[35,50,65,95],
+             w:{"10":{35:1400,50:1800,65:2100,95:2500},"11":{35:1600,50:2050,65:2400,95:2850},"20":{35:1900,50:2450,65:2850,95:3400},"21":{35:2100,50:2700,65:3150,95:3750}}},
+           "vertiga":{name:"Vertiga",types:["21"],hts:[110,130], // vertical : W par mètre de HAUTEUR (unités 1 colonne de ~24 cm de large) — estimatif
+             w:{"21":{110:2100,130:2500}}},
+           "vertilina":{name:"Vertilina",types:["21"],hts:[130],
+             w:{"21":{130:2300}}} };
+function ppEffReg(r){return (r&&typeof r.reg==="string"&&r.reg&&r.reg!=="auto")?r.reg:(PP.reg||"75/65")} // v150 : régime effectif de la pièce
+function ppDT(reg,Ti){var p=(reg||"75/65").split("/");return ((parseFloat(p[0])+parseFloat(p[1]))/2)-Ti} // v150 : ΔT réel
+function ppSug(r,q,c){ // v150 : suggestion d'émetteur pour la ligne (retourne {txt,em:libellé} ; utilisée par le tableau ET le rapport)
+  var Preq=q.P*(1+(parseFloat(PP.mg)||0)/100);
+  if(!(q.P>0))return {txt:"-"};
+  var em=r.em||"";
+  if(!em)return {txt:""};
+  var reg=ppEffReg(r),dT=ppDT(reg,c.Tb);
+  var Ti=parseFloat(r.t);if(isNaN(Ti))Ti=c.Tb;dT=ppDT(reg,Ti);
+  if(em==="rad"){
+    if(!r.rty||!r.rht)return {txt:"choisir type/hauteur"};
+    var w50=(RAD_W[r.rty]||{})[r.rht];if(!w50)return {txt:"hauteur invalide"};
+    var wm=w50*Math.pow(Math.max(0.1,dT)/50,RAD_N); // W/m au régime réel
+    if(!(wm>1))return {txt:"⚠ ΔT "+fmt(dT,0)+" K trop bas → ventilo-convecteur"};
+    var L=Math.ceil(Preq/wm*1000/100)*100; // mm, arrondi au 10 cm supérieur
+    var t="L ≈ "+fmt(L/1000,2).replace(",000","")+" m ("+fmt(wm,0)+" W/m)";
+    if(L>2600)t="⚠ trop long ("+fmt(L/1000,1)+" m) → type plus épais ou ventilo-convecteur";
+    if(dT<25)t+=" · ⚠ régime bas";
+    return {txt:t};
+  }
+  if(em==="sol"){
+    var sv=parseFloat(r.s)||0;if(!(sv>0))return {txt:"-"};
+    var wps=Preq/sv;
+    return {txt:fmt(wps,0)+" W/m² "+(wps>80?"⚠ sol insuffisant (complément radiateur)":"✓")};
+  }
+  if(em==="vc"){
+    var F=VC_DB[r.vcf||"strada"]||VC_DB.strada;
+    if(!r.rty||!r.rht)return {txt:"choisir type/hauteur"};
+    var wm50=(F.w[r.rty]||{})[r.rht];if(!wm50)return {txt:"taille invalide"};
+    var wm=wm50*(VC_FAC[reg]||1); // W/m au régime (facteurs Jaga)
+    var L=60;while(L<280&&wm*L/100<Preq)L+=20;
+    if(wm*L/100<Preq)return {txt:"⚠ "+F.name+" "+r.rty+"·"+r.rht+" insuffisant ("+fmt(wm*2.8,0)+" W max) — régime plus haut ou pièce à diviser"};
+    return {txt:F.name+" "+r.rty+"·"+r.rht+" L "+fmt(L,0)+" cm · "+fmt(wm*L/100,0)+" W (indicatif)"};
+  }
+  return {txt:"-"};
+}
+function ppSetReg(v){PP.reg=v||"75/65";ppCalc()} // v150 : régime global (recalcul sans reconstruire le tableau)
+function ppSetMg(v){PP.mg=parseFloat(v)||0;ppCalc()}
+function ppRe(i,k,v){if(!PP.rows[i])return;PP.rows[i][k]=(k==="rht")?(parseInt(v)||0):v;ppRender()} // v150 : changement de structure (emetteur/régime/détail) → re-render
 function ppEsc(t){return plEsc(t).replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function ppTb(){return parseFloat($("c-tint").value)||21}
 function ppTe(){var z=parseFloat($("c-zone").value);return isNaN(z)?-8:z}
@@ -1576,7 +1639,7 @@ function ppCalc(){ // recalcule les cellules calculées + totaux SANS reconstrui
   var agg={},ta={s:0,v:0,P:0,sh:0}; // v147 : agrégats par étage + total général (sh = Σ surface×HsP pour la HsP moyenne pondérée par la surface)
   PP.rows.forEach(function(r,i){
     var q=ppPi(r,c);
-    if(r.ig){var tv0=$("pp-v-"+i),tp0=$("pp-p-"+i);if(tv0)tv0.textContent=fmt(q.v,1);if(tp0)tp0.innerHTML="<b>"+fmt(q.P,0)+" W</b>";return} // v148 : ignorée : affichée grisée mais hors sommes
+    if(r.ig){var tv0=$("pp-v-"+i),tp0=$("pp-p-"+i);if(tv0)tv0.textContent=fmt(q.v,1);if(tp0)tp0.innerHTML="<b>"+fmt(q.P,0)+" W</b>";var sg0=$("pp-sug-"+i);if(sg0)sg0.textContent="-";return} // v148 : ignorée : affichée grisée mais hors sommes ; v150 : pas de suggestion
     Ptot+=q.P;
     var fl=(typeof r.fl==="number")?r.fl:0,a=agg[fl]=agg[fl]||{s:0,v:0,P:0,sh:0};
     var sv=parseFloat(r.s)||0,hv=parseFloat(r.h)||0;
@@ -1585,6 +1648,7 @@ function ppCalc(){ // recalcule les cellules calculées + totaux SANS reconstrui
     var tv=$("pp-v-"+i),tp=$("pp-p-"+i);
     if(tv)tv.textContent=fmt(q.v,1);
     if(tp)tp.innerHTML="<b>"+fmt(q.P,0)+" W</b>";
+    var sg=$("pp-sug-"+i);if(sg)sg.innerHTML=ppSug(r,q,c).txt||"-"; // v150 : suggestion d'émetteur
   });
   var pf=function(id,txt){var e2=$(id);if(e2)e2.textContent=txt};
   Object.keys(agg).forEach(function(fl){var a=agg[fl]; // v147 : sous-totaux par étage
@@ -1608,6 +1672,8 @@ function ppCalc(){ // recalcule les cellules calculées + totaux SANS reconstrui
 }
 function ppRender(){
   $("pp-src").value=PP.src;
+  var eR=$("pp-reg");if(eR)eR.value=PP.reg||"75/65";
+  var eM=$("pp-mg");if(eM)eM.value=PP.mg==null?15:PP.mg; // v150
   $("pp-fromplan").style.display=PP.src==="plan"?"inline-block":"none";
   var g=geo(),pw=ppPbat();
   $("pp-pw").textContent=pw>0?fmt(pw,0)+" W":"-";
@@ -1622,7 +1688,7 @@ function ppRender(){
     if(fl!==cur){ // v147 : rubrique de l'étage + sous-total de l'étage précédent
       if(cur!==null)h+=ppFloorSub(cur);
       cur=fl;
-      h+="<tr><td colspan='9' style='background:#eaf1f5;font-weight:700;color:#16324f;padding:5px 8px;border-top:2px solid #16324f'>"+ppEsc(ppFlName(fl))+"</td></tr>";
+      h+="<tr><td colspan='13' style='background:#eaf1f5;font-weight:700;color:#16324f;padding:5px 8px;border-top:2px solid #16324f'>"+ppEsc(ppFlName(fl))+"</td></tr>";
     }
     var oSel="<select class='pp-in' onchange='ppMoveFloor("+i+",this.value)' style='width:100%' title='Étage de la pièce (modifiable)'>";
     (PL.floors||[{name:"Étage 0"}]).forEach(function(F,fi){oSel+="<option value='"+fi+"'"+(fi===fl?" selected":"")+">"+ppEsc((F&&F.name)||("Étage "+fi))+"</option>"});
@@ -1634,19 +1700,37 @@ function ppRender(){
       "<td id='pp-v-"+i+"'>0</td>"+
       "<td><input type='number' class='pp-in' step='0.5' value='"+(r.t==null?"":r.t)+"' placeholder='"+Tb+"' oninput=\"ppSet("+i+",'t',this.value)\"></td>"+
       "<td id='pp-p-"+i+"'>0</td>"+
+      "<td><select class='pp-in' onchange=\"ppRe("+i+",'em',this.value)\" style='width:100%'><option value=''></option><option value='rad'"+(r.em==="rad"?" selected":"")+">Radiateur</option><option value='sol'"+(r.em==="sol"?" selected":"")+">Chauffage sol</option><option value='vc'"+(r.em==="vc"?" selected":"")+">Ventilo-convecteur</option></select></td>"+
+      "<td><select class='pp-in' onchange=\"ppRe("+i+",'reg',this.value)\" style='width:100%' title='Régime propre à la pièce (auto = régime de l'étude)'><option value='auto'"+(r.reg!=="auto"?"":" selected")+">auto</option>"+PP_REGS.map(function(g){return "<option value='"+g+"'"+(r.reg===g?" selected":"")+">"+g+"</option>"}).join("")+"</select></td>"+
+      "<td>"+ppDetailSel(i,r)+"</td>"+
+      "<td id='pp-sug-"+i+"' style='font-size:.78rem'></td>"+
       "<td style='text-align:center'><input type='checkbox'"+(r.ig?" checked":"")+" onchange='ppSetIg("+i+",this.checked)' title=\"Ignorer dans le calcul : ligne conservée (grisée) mais non comptée dans les sommes\"></td>"+
       "<td><button class='minor' style='margin:0;padding:3px 8px' onclick='ppDel("+i+")'>✕</button></td></tr>";
   });
   if(cur!==null)h+=ppFloorSub(cur);
-  if(PP.rows.length)h+="<tr class='hl'><td colspan='2'><b>TOTAL GÉNÉRAL</b></td><td id='pp-tot-s'></td><td id='pp-tot-h'></td><td id='pp-tot-v'></td><td></td><td id='pp-tot-p'></td><td></td><td></td></tr>"; // v147 : surface, HsP moyenne, volume, puissance totaux
+  if(PP.rows.length)h+="<tr class='hl'><td colspan='2'><b>TOTAL GÉNÉRAL</b></td><td id='pp-tot-s'></td><td id='pp-tot-h'></td><td id='pp-tot-v'></td><td></td><td id='pp-tot-p'></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>"; // v147 : surface, HsP moyenne, volume, puissance totaux
   $("pp-tbody").innerHTML=h;
   ppCalc();
 }
 function ppFloorSub(fl){ // v147 : ligne de sous-total d'un étage (cellules remplies par ppCalc)
-  return "<tr class='hl' style='background:#f5f7f9'><td colspan='2' style='font-weight:600'>Σ "+ppEsc(ppFlName(fl))+"</td><td id='pp-f-"+fl+"-s'></td><td id='pp-f-"+fl+"-h'></td><td id='pp-f-"+fl+"-v'></td><td></td><td id='pp-f-"+fl+"-p'></td><td></td><td></td></tr>";
+  return "<tr class='hl' style='background:#f5f7f9'><td colspan='2' style='font-weight:600'>Σ "+ppEsc(ppFlName(fl))+"</td><td id='pp-f-"+fl+"-s'></td><td id='pp-f-"+fl+"-h'></td><td id='pp-f-"+fl+"-v'></td><td></td><td id='pp-f-"+fl+"-p'></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>";
 }function ppSet(i,k,v){PP.rows[i][k]=v;ppCalc()}
 function ppFlName(fl){var F=(PL.floors||[])[fl];return (F&&F.name)?F.name:("Étage "+fl)}
-function ppAdd(){PP.rows.push({n:"",s:"",h:2.5,t:ppTb(),fl:(PL.floor||0)});ppRender()} // v147 : + étage (celui du module plan par défaut)
+function ppAdd(){PP.rows.push({n:"",s:"",h:2.5,t:ppTb(),fl:(PL.floor||0),reg:"auto",rty:"",rht:0,vcf:"strada"});ppRender()} // v147 : + étage ; v150 : + émetteurs
+function ppDetailSel(i,r){ // v150 : colonne Détail — selects selon l'émetteur
+  var opt=function(list,cur){return list.map(function(v){return "<option value='"+v+"'"+(String(cur)===String(v)?" selected":"")+">"+v+"</option>"}).join("")};
+  if(!r.em)return "<span style='opacity:.35'>-</span>";
+  if(r.em==="rad")return "<select class='pp-in' onchange=\"ppRe("+i+",'rty',this.value)\" style='width:48%' title='Type'>"+opt(["11","21","22","33"],r.rty||"21")+"</select> <select class='pp-in' onchange=\"ppRe("+i+",'rht',this.value)\" style='width:44%' title='Hauteur mm'>"+opt([300,400,500,600,700,900],r.rht||500)+"</select>";
+  if(r.em==="vc"){var F=VC_DB[r.vcf||"strada"];
+    return "<select class='pp-in' onchange=\"ppRe("+i+",'vcf',this.value)\" style='width:48%' title='Gamme'>"+Object.keys(VC_DB).map(function(k){return "<option value='"+k+"'"+((r.vcf||"strada")===k?" selected":"")+">"+VC_DB[k].name+"</option>"}).join("")+"</select> <select class='pp-in' onchange=\"ppRe("+i+",'rty',this.value)\" style='width:24%' title='Type'>"+opt(F.types,r.rty||F.types[F.types.length-1])+"</select> <select class='pp-in' onchange=\"ppRe("+i+",'rht',this.value)\" style='width:22%' title='Hauteur cm'>"+opt(F.hts,r.rht||F.hts[0])+"</select>";}
+  return "<span style='opacity:.35'>-</span>";
+}
+function ppEmLabel(r){ // v150 : libellé émetteur pour le rapport
+  if(!r.em)return "-";
+  if(r.em==="rad")return "Radiateur "+(r.rty||"?")+" · H "+(r.rht||"?")+" mm";
+  if(r.em==="sol")return "Chauffage sol";
+  return (VC_DB[r.vcf||"strada"]||{}).name+" "+(r.rty||"?")+" · H "+(r.rht||"?")+" cm";
+}
 function ppMoveFloor(i,v){if(!PP.rows[i])return;PP.rows[i].fl=parseInt(v)||0;ppRender()} // v147 : déplacer une pièce vers un autre étage
 function ppSetIg(i,v){if(!PP.rows[i])return;PP.rows[i].ig=!!v;ppRender()} // v148 : ignorer la ligne dans le calcul (affichée grisée, hors sommes)
 function ppAddFloor(){ // v148 : nouvel étage créé depuis le module thermique (utilisable même sans plan dessiné)
@@ -1697,7 +1781,7 @@ function ppPlanApply(){
   alert(add+" pièce(s) ajoutée(s), "+upd+" mise(s) à jour.");
 }
 function ppRepSub(a){ // v147 : ligne de sous-total d'étage dans le rapport
-  return "<tr style='background:#eef2f5'><td style='font-style:italic'>Sous-total "+plEsc(ppFlName(a.fl))+"</td><td>"+fmt(a.s,1)+" m²</td><td>"+(a.s>0?fmt(a.sh/a.s,2)+" m":"-")+"</td><td>"+fmt(a.v,1)+" m³</td><td></td><td>"+fmt(a.P,0)+" W</td></tr>";
+  return "<tr style='background:#eef2f5'><td style='font-style:italic'>Sous-total "+plEsc(ppFlName(a.fl))+"</td><td>"+fmt(a.s,1)+" m²</td><td>"+(a.s>0?fmt(a.sh/a.s,2)+" m":"-")+"</td><td>"+fmt(a.v,1)+" m³</td><td></td><td>"+fmt(a.P,0)+" W</td><td></td><td></td></tr>";
 }
 function ppReport(inc){
   var c=ppCalc(),g=geo();
@@ -1708,23 +1792,23 @@ function ppReport(inc){
   var meth=c.mode==="vol"?"coefficient volumique de l'étude ("+fmt(c.coef,0)+" W/m³ × volume pièce)":(c.mode==="surf"?"coefficient surfacique de l'étude ("+fmt(c.coef,0)+" W/m² × surface pièce)":"répartition au prorata des volumes encodés (sans géométrie d'étude)");
   var couvTxt=(c.cov==null?"-":fmt(c.cov*100,0)+" % du "+(c.mode==="vol"?"volume":"surface")+" bâtiment");
   h+="<table class='rep'><tr><th colspan='6'>Répartition pièce par pièce — référence bâtiment : "+ref+"</th></tr>"+
-    "<tr><td colspan='6' class='repwide'>Méthode : "+meth+" · pondération T° (T°ext = "+c.Te+" °C) · couverture : "+couvTxt+" · les pièces non encodées (couloirs, sans radiateur...) ne sont pas comptées dans le total.</td></tr>"+
-    "<tr><th>Pièce</th><th>Surface m²</th><th>HsP m</th><th>Volume m³</th><th>T° °C</th><th>Puissance</th></tr>";
+    "<tr><td colspan='6' class='repwide'>Méthode : "+meth+" · pondération T° (T°ext = "+c.Te+" °C) · couverture : "+couvTxt+" · les pièces non encodées (couloirs, sans radiateur...) ne sont pas comptées dans le total. Émetteurs dimensionnés au régime ''+PP.reg+'' avec ''+PP.mg+'' % de marge (régime modifiable par pièce).</td></tr>"+
+    "<tr><th>Pièce</th><th>Surface m²</th><th>HsP m</th><th>Volume m³</th><th>T° °C</th><th>Puissance</th><th>Émetteur</th><th>Suggestion</th></tr>";
   var curR=null,agR=null,gSH=0; // v147 : rapport groupé par étage : rubrique + sous-total par étage + TOTAL avec surface et HsP moyenne
   PP.rows.forEach(function(r){
     var fl=(typeof r.fl==="number")?r.fl:0;
     if(fl!==curR){
       if(agR)h+=ppRepSub(agR);
       curR=fl;agR={fl:fl,s:0,v:0,P:0,sh:0};
-      h+="<tr class='hl'><td colspan='6'><b>"+plEsc(ppFlName(fl))+"</b></td></tr>";
+      h+="<tr class='hl'><td colspan='8'><b>"+plEsc(ppFlName(fl))+"</b></td></tr>";
     }
     var q=ppPi(r,c),sv=parseFloat(r.s)||0,hv=parseFloat(r.h)||0;
     if(!r.ig){agR.s+=sv;agR.v+=q.v;agR.P+=q.P;agR.sh+=sv*hv;gSH+=sv*hv;} // v148 : ignorée : hors sous-total
-    h+="<tr"+(r.ig?" style='opacity:.45'":"")+"><td>"+plEsc(r.n||"-")+"</td><td>"+(r.s||"-")+"</td><td>"+(r.h||"-")+"</td><td>"+fmt(q.v,1)+"</td><td>"+(isNaN(parseFloat(r.t))?c.Tb:r.t)+"</td><td>"+fmt(q.P,0)+" W</td></tr>";
+    h+="<tr"+(r.ig?" style='opacity:.45'":"")+"><td>"+plEsc(r.n||"-")+"</td><td>"+(r.s||"-")+"</td><td>"+(r.h||"-")+"</td><td>"+fmt(q.v,1)+"</td><td>"+(isNaN(parseFloat(r.t))?c.Tb:r.t)+"</td><td>"+fmt(q.P,0)+" W</td><td>"+(r.ig?"-":plEsc(ppEmLabel(r)))+"</td><td style='font-size:.8rem'>"+(r.ig?"-":plEsc(ppSug(r,q,c).txt))+"</td></tr>";
   });
   if(agR)h+=ppRepSub(agR);
   var nig=PP.rows.filter(function(r){return r.ig}).length;
-  h+="<tr class='hl'><td><b>TOTAL</b></td><td><b>"+fmt(c.Stot,1)+" m²</b></td><td><b>"+(c.Stot>0?fmt(gSH/c.Stot,2)+" m":"-")+"</b></td><td><b>"+fmt(c.Vtot,1)+" m³</b></td><td></td><td><b>"+fmt(c.Ptot,0)+" W</b></td></tr></table>";
+  h+="<tr class='hl'><td><b>TOTAL</b></td><td><b>"+fmt(c.Stot,1)+" m²</b></td><td><b>"+(c.Stot>0?fmt(gSH/c.Stot,2)+" m":"-")+"</b></td><td><b>"+fmt(c.Vtot,1)+" m³</b></td><td></td><td><b>"+fmt(c.Ptot,0)+" W</b></td><td></td><td></td></tr></table>";
   if(PP.rows.length===0)h+="<p class='hint'>Aucune pièce saisie.</p>";
   if(nig)h+="<p class='hint'>ℹ️ "+nig+" ligne(s) grisée(s) « ignorée(s) dans le calcul » : conservée(s) pour mémoire, NON comptée(s) dans les sous-totaux ni le TOTAL.</p>";
   if(inc)h+=thBuildHTML();
@@ -1768,7 +1852,7 @@ function currentProjData(){
     rows.push({t:tr.querySelector(".t").value,a:tr.querySelector(".a").value,c:tr.querySelector(".c").value,al:tr.querySelector(".al").value,u:tr.querySelector(".u").value});
   });
   data._rows=rows;
-  data._pp={src:PP.src,rows:JSON.parse(JSON.stringify(PP.rows))};
+  data._pp={src:PP.src,reg:PP.reg||"75/65",mg:(typeof PP.mg==="number")?PP.mg:15,rows:JSON.parse(JSON.stringify(PP.rows))}; // v150 : + régime/marge émetteurs
   return data;
 }
 function saveProj(){
@@ -1808,7 +1892,7 @@ function applyProjData(d){
     tr.querySelector(".a").value=r.a;tr.querySelector(".al").value=r.al;
     tr.querySelector(".c").value=r.c;tr.querySelector(".u").value=r.u;
   });
-  if(d._pp){PP.src=d._pp.src||"man";PP.rows=(d._pp.rows||[]).map(function(r){return{n:r.n||"",s:r.s,h:r.h,t:r.t,fl:(typeof r.fl==="number")?r.fl:0,ig:!!r.ig}});ppRender()} // v147 : + étage ; v148 : + ig
+  if(d._pp){PP.src=d._pp.src||"man";PP.reg=d._pp.reg||"75/65";PP.mg=(typeof d._pp.mg==="number")?d._pp.mg:15;PP.rows=(d._pp.rows||[]).map(function(r){return{n:r.n||"",s:r.s,h:r.h,t:r.t,fl:(typeof r.fl==="number")?r.fl:0,ig:!!r.ig,em:r.em||"",reg:r.reg||"auto",rty:r.rty||"",rht:(typeof r.rht==="number")?r.rht:0,vcf:r.vcf||"strada"}});ppRender()} // v147 : + étage ; v148 : + ig ; v150 : + émetteurs
   calc();
 }
 function loadProj(n){
