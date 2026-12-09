@@ -1106,6 +1106,7 @@ del{opacity:.55}
       <div><label>Objet</label><button class="minor" id="pl-objt" style="width:100%">📦</button></div>
       <div><label>Longueur (cm)</label><input type="text" id="pl-obj-w" inputmode="decimal"></div>
       <div id="pl-obj-h-w"><label>Largeur (cm)</label><input type="text" id="pl-obj-h" inputmode="decimal"></div>
+      <div id="pl-obj-ph-w"><label>Hauteur / sol (cm)</label><input type="text" id="pl-obj-ph" inputmode="decimal"></div>
       <div id="pl-rad-t-w" style="display:none"><label>Type radiateur</label><select id="pl-radtype"><option value="11">T11 (6 cm)</option><option value="20">T20 (10 cm)</option><option value="21">T21 (7 cm)</option><option value="22" selected>T22 (10 cm)</option><option value="30">T30 (15 cm)</option><option value="33">T33 (15 cm)</option><option value="autre">Autre (relevé)</option></select></div>
       <div id="pl-vc-t-w" style="display:none"><label>Type ventilo-convecteur</label><select id="pl-vctype" style="width:100%"></select></div>
       <div id="pl-rad-h-w" style="display:none"><label>Hauteur (cm)</label><input type="text" id="pl-radh" inputmode="decimal"></div>
@@ -1255,7 +1256,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v156a · 09/12/2026 (fix calibrage fond de plan : l'échelle du dessin est maintenant prise en compte, plus de décalage fond/murs)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v156b · 09/12/2026 (Plans : hauteur de pose / sol des objets, radiateurs à 15 cm par défaut, vue élévation positionnée)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"]]; // v152
 var curSub="s-projet";
@@ -2439,7 +2440,7 @@ function emToPlan(){ // v155v : envoyer les émetteurs retenus sur le plan (modu
     var ems=[];
     if(r.em==="rad"){var arts=(r.arts&&r.arts.length)?r.arts:((r.rlen>0)?[{len:r.rlen,qty:1}]:[]);
       arts.forEach(function(a){var cfg=artCfg(r,a);if(!(cfg.len>0))return;
-        ems.push({t:"rad",w:cfg.len/1000,h:(RAD_TYPES[cfg.ty]?RAD_TYPES[cfg.ty].d:0.1),rt:cfg.ty,hh:(cfg.ht>0)?cfg.ht/1000:null})})} // ht en mm (hauteur radiateur)
+        ems.push({t:"rad",w:cfg.len/1000,h:(RAD_TYPES[cfg.ty]?RAD_TYPES[cfg.ty].d:0.1),rt:cfg.ty,hh:(cfg.ht>0)?cfg.ht/1000:null,ph:0.15})})} // ht en mm ; posé à 15 cm du sol par défaut
     else if(r.em==="vc"){var F=VC_DB[r.vcf||"strada"]||VC_DB.strada;
       if(F.lbl==="Hauteur")ems.push({t:"clim",w:0.41,h:(parseInt(r.rty,10)>0)?parseInt(r.rty,10)/100:0.16,rt:r.rty,hh:(r.rht>0)?r.rht/100:null,vcf:r.vcf||"vertilina"}); // Vertilina : vertical, 41 cm de long, largeur = type (16 -> 16 cm), hauteur = taille retenue
       else if(r.rht>0)ems.push({t:"clim",w:r.rht/100,h:(parseInt(r.rty,10)>0)?parseInt(r.rty,10)/100:0.16,rt:r.rty,hh:(r.vcf==="vertiga")?2:((r.vh>0)?r.vh/100:null),vcf:r.vcf||"strada"});} // Strada/Vertiga : longueur retenue x largeur = type ; hauteur = caisson défini à l'étude (vh, 35-95 cm), Vertiga H 200 cm
@@ -2451,10 +2452,10 @@ function emToPlan(){ // v155v : envoyer les émetteurs retenus sur le plan (modu
     var flr=(typeof r.fl==="number")?r.fl:0;
     var ex=(PL.objs||[]).filter(function(o){return o&&o.em===ri});
     for(var k2=0;k2<ems.length;k2++){var o2=ex[k2];
-      if(o2){o2.t=ems[k2].t;o2.w=ems[k2].w;o2.h=ems[k2].h;o2.rt=ems[k2].rt;o2.fl=flr;if(ems[k2].hh!=null)o2.hh=ems[k2].hh;if(ems[k2].vcf)o2.vcf=ems[k2].vcf;o2.nw=true;o2.dim=true; // v155w : À installer + dimensions vérifiées cochées ; v155y : hauteur saisie à la main (Strada) NON écrasée si la base n'en fournit pas
+      if(o2){o2.t=ems[k2].t;o2.w=ems[k2].w;o2.h=ems[k2].h;o2.rt=ems[k2].rt;o2.fl=flr;o2.ph=ems[k2].ph||0;if(ems[k2].hh!=null)o2.hh=ems[k2].hh;if(ems[k2].vcf)o2.vcf=ems[k2].vcf;o2.nw=true;o2.dim=true; // v155w : À installer + dimensions vérifiées cochées ; v155y : hauteur saisie à la main (Strada) NON écrasée si la base n'en fournit pas
         if(Math.abs(o2.x-(o2.emx!=null?o2.emx:exp[k2].x))<0.01&&Math.abs(o2.y-(o2.emy!=null?o2.emy:exp[k2].y))<0.01){o2.x=exp[k2].x;o2.y=exp[k2].y} // pas déplacé → recadrer ; déplacé → position conservée
         o2.emx=exp[k2].x;o2.emy=exp[k2].y;nUp++}
-      else{PL.objs.push({t:ems[k2].t,x:exp[k2].x,y:exp[k2].y,w:ems[k2].w,h:ems[k2].h,rot:0,fl:flr,rt:ems[k2].rt,hh:ems[k2].hh,vcf:ems[k2].vcf,nw:true,dim:true,em:ri,emx:exp[k2].x,emy:exp[k2].y});nAdd++}}
+      else{PL.objs.push({t:ems[k2].t,x:exp[k2].x,y:exp[k2].y,w:ems[k2].w,h:ems[k2].h,rot:0,fl:flr,rt:ems[k2].rt,hh:ems[k2].hh,ph:ems[k2].ph||0,vcf:ems[k2].vcf,nw:true,dim:true,em:ri,emx:exp[k2].x,emy:exp[k2].y});nAdd++}}
     if(ex.length>ems.length){var rem=ex.slice(ems.length); // moins de radiateurs qu'avant → retirer les surplus non déplacés (déplacés = gardés, détachés)
       rem.forEach(function(o3){if(Math.abs(o3.x-(o3.emx||o3.x))<0.01&&Math.abs(o3.y-(o3.emy||o3.y))<0.01){var ix=PL.objs.indexOf(o3);if(ix>=0)PL.objs.splice(ix,1)}else{o3.em=null}})}
   });
@@ -2956,8 +2957,10 @@ function plObjShowEdit(){var o=PL.objs[PL.objSel];
   $("pl-obj-dim").checked=!!o.dim;
   $("pl-stair-w").style.display=(o.t==="stair")?"block":"none";
   $("pl-stair-dir").value=(o.dir==="down")?"down":"up";
-  var isRad=o.t==="rad",isClim=(o.t==="clim"),isPv=o.t==="pv",isTilt=(o.t==="pv"||o.t==="velux"||o.t==="chim");
+  var isRad=o.t==="rad",isClim=(o.t==="clim"),isPv=o.t==="pv",isTilt=(o.t==="pv"||o.t==="velux"||o.t==="chim"),isAnn=(o.t==="ann"||o.t==="north");
   $("pl-obj-h-w").style.display=(isRad||isPv)?"none":"block";
+  $("pl-obj-ph-w").style.display=isAnn?"none":"block"; // v156b : hauteur par rapport au sol
+  $("pl-obj-ph").value=Math.round(((typeof o.ph==="number")?o.ph:(PL_OBJS_HP[o.t]||0))*100);
   if(isPv)$("pl-obj-w").parentNode.style.display="none";else $("pl-obj-w").parentNode.style.display="block";
   $("pl-rad-t-w").style.display=isRad?"block":"none";
   $("pl-vc-t-w").style.display=isClim?"block":"none"; // v155w : type ventilo-convecteur (base Jaga du dimensionnement)
@@ -2987,6 +2990,8 @@ function plObjApply(){var o=PL.objs[PL.objSel];if(!o)return;plPush();
   o.dim=!!(dimChk||dimMod);
   o.rem=$("pl-obj-rem").value.trim();
   o.nw=$("pl-obj-nw").checked;
+  var ph2=parseFloat($("pl-obj-ph").value); // v156b : hauteur de pose / sol
+  o.ph=(!isNaN(ph2)&&ph2>=0&&ph2<400)?ph2/100:0;
   var rot=parseFloat($("pl-obj-rot").value);
   if(!isNaN(rot))o.rot=((rot%360)+360)%360;
   if(o.t==="stair")o.dir=($("pl-stair-dir").value==="down")?"down":"up";
@@ -3185,7 +3190,7 @@ function plObjTableHTML(objs){var r="";
     if(o.t==="rad")n="Radiateur T"+(o.rt||"22");
     var pp=plRadPower(o);
     var dim=(o.t==="rad")?(Math.round(o.w*100)+(o.hh?(" x h"+Math.round(o.hh*100)):"")+" cm"):((o.t==="pv")?(o.nx+"×"+o.ny+" panneaux"+(o.tilt?" · "+o.tilt+"°":"")+" · à plat "+Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm"):((o.t==="velux"||o.t==="chim")?(Math.round(o.w*100)+" × "+Math.round((o.hs||o.h)*100)+" cm"+(o.tilt?" · "+o.tilt+"°":"")):((o.t==="fuel")?(Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm · h 135 cm"+(o.cap?(" · "+o.cap+" L"):"")):(Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm"))));
-    r+="<tr><td>"+(m.num||"-")+"</td><td>"+plEsc(n)+"</td><td>"+((o.dim||o.t==="ann"||o.t==="north")?dim:"<i style='opacity:.6'>à vérifier</i>")+"</td><td>"+(pp?fmt(pp.p50,0)+" W · "+fmt(pp.p20,0)+" W":"-")+"</td><td>"+(o.nw?"<span style='color:#1e9e50;font-weight:600'>À installer</span>":"En place")+"</td><td>"+plEsc(o.rem||"")+"</td></tr>"});
+    r+="<tr><td>"+(m.num||"-")+"</td><td>"+plEsc(n)+((o.ph>0.001)?" <span style='opacity:.6;font-size:.75rem'>· sol "+Math.round(o.ph*100)+" cm</span>":"")+"</td><td>"+((o.dim||o.t==="ann"||o.t==="north")?dim:"<i style='opacity:.6'>à vérifier</i>")+"</td><td>"+(pp?fmt(pp.p50,0)+" W · "+fmt(pp.p20,0)+" W":"-")+"</td><td>"+(o.nw?"<span style='color:#1e9e50;font-weight:600'>À installer</span>":"En place")+"</td><td>"+plEsc(o.rem||"")+"</td></tr>"});
   var nov=[]; // v75 : récap des objets aux dimensions non vérifiées (rien ne disparaît en silence)
   objs.forEach(function(o){if(!o.dim&&o.t!=="ann"&&o.t!=="north"){var m2=om.get(o)||{};var nm=(o.t==="rad")?("Radiateur T"+(o.rt||"22")):(o.t==="cust"?(plCustSym(o.sid)?plCustSym(o.sid).n:"Symbole supprimé"):(PL_OBJS[o.t]?PL_OBJS[o.t].n:o.t));nov.push(nm+(m2.num?" n°"+m2.num:""))}});
   if(nov.length)r+="<tr><td colspan='6' style='opacity:.65;font-style:italic'>Dimensions non vérifiées : "+plEsc(nov.join(", "))+"</td></tr>";
@@ -4258,7 +4263,7 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     var cc=PL_OBJS[PL.objType]||PL_OBJS.boiler;
     if(PL.objType.indexOf("cust:")===0){var csy=plCustSym(PL.objType.slice(5));if(!csy){alert("Symbole introuvable dans la bibliothèque locale.");return}cc={n:csy.n,w:csy.w,h:csy.h}} // v105 : symbole importé
     if(PL.objType==="rad")cc={n:cc.n,w:cc.w,h:RAD_TYPES["22"].d};
-    var nw2={t:PL.objType,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,w:cc.w,h:cc.h,rot:0,fl:(PL.floor||0)};
+    var nw2={t:PL.objType,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,w:cc.w,h:cc.h,rot:0,fl:(PL.floor||0),ph:(PL_OBJS_HP[PL.objType]||0)}; // v156b : hauteur / sol
     if(PL.objType==="pv"){nw2.ori="p";nw2.nx=1;nw2.ny=1;nw2.tilt=35;nw2.w=1.15;nw2.h=1.78*Math.cos(35*Math.PI/180)}
     if(PL.objType==="velux"){nw2.tilt=35;nw2.hs=0.98;nw2.w=0.78;nw2.h=0.98*Math.cos(35*Math.PI/180)}
     if(PL.objType==="s2dc")nw2.dim=1; // v104 : cotes réelles de la fiche constructeur -> pas "à vérifier"
@@ -5186,7 +5191,7 @@ function applyPlanData(d){
   if(d.rooms){PL.rooms=d.rooms}
   else PL.rooms=[{name:"Pièce 1",pts:d.pts||[],closed:!!d.closed,locks:d.locks||[]}]; // anciens plans mono-pièce
   PL.bg=(d.bg&&typeof d.bg.src==="string"&&isFinite(d.bg.x)&&isFinite(d.bg.w)&&d.bg.w>0)?{src:d.bg.src,x:d.bg.x,y:d.bg.y,w:d.bg.w,h:d.bg.h,op:(typeof d.bg.op==="number")?d.bg.op:0.55}:null;PL.bgA=null;PL.bgDrag=null; // v140 : fond de plan
-  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0,dir:(o.dir==="down")?"down":undefined,cap:(o.t==="fuel"&&o.cap)?o.cap:undefined,dim:(o.dim===false||o.dim===true)?o.dim:undefined,sid:(o.t==="cust")?o.sid:undefined,nw:(o.nw===true)?true:undefined,vcf:(o.t==="clim"&&o.vcf)?o.vcf:undefined,em:(typeof o.em==="number")?o.em:undefined,emx:(typeof o.emx==="number")?o.emx:undefined,emy:(typeof o.emy==="number")?o.emy:undefined}});PL.objSel=-1; // v105 : + sid (symbole importé) ; v107 : sid conservé au rechargement
+  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0,dir:(o.dir==="down")?"down":undefined,cap:(o.t==="fuel"&&o.cap)?o.cap:undefined,dim:(o.dim===false||o.dim===true)?o.dim:undefined,sid:(o.t==="cust")?o.sid:undefined,nw:(o.nw===true)?true:undefined,ph:(typeof o.ph==="number")?o.ph:undefined,vcf:(o.t==="clim"&&o.vcf)?o.vcf:undefined,em:(typeof o.em==="number")?o.em:undefined,emx:(typeof o.emx==="number")?o.emx:undefined,emy:(typeof o.emy==="number")?o.emy:undefined}});PL.objSel=-1; // v105 : + sid (symbole importé) ; v107 : sid conservé au rechargement
   PL.elevs=(d.elevs||[]).filter(function(e){return e&&PL.rooms[e.ri]&&e.w>=0&&e.w<plSegsOf(PL.rooms[e.ri]).length});PL.elevRC=(typeof d.elevRC==="number"&&d.elevRC>0)?d.elevRC:0.5; // v107 élévations
   PL.floors=(d.floors&&d.floors.length)?d.floors:[{name:"Étage 0"}];PL.floor=Math.max(0,Math.min(typeof d.floor==="number"?d.floor:0,PL.floors.length-1));PL.ghost=null;$("pl-ghost").value="0";$("pl-floorsel")&&plRefreshFloors();
   PL.lines=(d.lines||[]).filter(function(l){return l&&l.a&&l.b&&isFinite(l.a.x)&&isFinite(l.b.x)}).map(function(l){return{a:{x:l.a.x,y:l.a.y},b:{x:l.b.x,y:l.b.y},dash:l.dash?1:0}});PL.lineSel=-1;PL.penL=null;PL.hoverL=null;
@@ -5520,6 +5525,7 @@ function plIFCText(dat){ // construit le fichier STEP/IFC4 complet, testable san
 }
 // --- v107 : élévations murales (vue à plat d'un mur, ouvertures + objets dans le recul) ---
 var PL_OBJS_H={boiler:1.2,tank:1.6,fuel:1.5,s2dc:1.33,rad:0.6,stair:2.6,pacout:0.6,pacin:1.8,clim:2.0,elec:1.4,drain:0.2,water:0.6,inv:1.7,batt:1.0,pv:0.15,velux:1.0,chim:2.0,lav:0.9,ev:0.9,wc:0.8,dch:2.0,bt:0.6,pc:0.3,lam:2.4}; // hauteur de pose par défaut (m), à affiner par type
+var PL_OBJS_HP={rad:0.15}; // v156b : hauteur de POSE par rapport au sol (m) — radiateurs 15 cm par défaut, les autres 0 (éditable par objet)
 function plElevH(o){ // hauteur d'un objet posé au sol (m) : défaut par type ; cust → ht de sa fiche ; rad → hh saisi
   if(o.t==="rad"&&o.hh>0)return o.hh;
   if(o.t==="cust"){var s=plCustSym(o.sid);return (s&&s.ht>0)?s.ht:1.0}
@@ -5572,7 +5578,7 @@ function plElevSVG(ri,w,rc,prn){ // vue d'élévation intérieure du mur w de la
     if(R.closed&&Math.sign(s2)!==sgn&&Math.abs(s2)*PL.scale>0.05)return; // derrière le mur
     var r=(o.rot||0)*Math.PI/180,ext=(o.w*Math.abs(Math.cos(r))+o.h*Math.abs(Math.sin(r)))/2;
     var nm=o.t==="cust"?(plCustSym(o.sid)?plCustSym(o.sid).n:"Symbole importé"):(PL_OBJS[o.t]?PL_OBJS[o.t].n:"Objet");
-    objs.push({d:d2,ext:ext,ht:plElevH(o),n:nm})});
+    objs.push({d:d2,ext:ext,ht:plElevH(o),ph:(typeof o.ph==="number")?o.ph:(PL_OBJS_HP[o.t]||0),n:nm})});
   objs.sort(function(a,b){return b.d-a.d}); // du plus loin au plus près
   var flip=(sgn>0); // v109 : l'intérieur est du côté « positif » du mur A→B → le spectateur debout DANS la pièce voit le mur en MIROIR (B à sa gauche) → vue dessinée de B vers A
   var X=function(t){return flip?L-t:t}; // distance le long du mur, vue depuis l'intérieur de la pièce
@@ -5593,7 +5599,7 @@ function plElevSVG(ri,w,rc,prn){ // vue d'élévation intérieure du mur w de la
       s+="<rect x='"+F(x1)+"' y='"+F(yb)+"' width='"+F(x2-x1)+"' height='"+F(yt-yb)+"' fill='#fdf8ee' stroke='#333' stroke-width='0.03' stroke-dasharray='0.1 0.06'/>";
       s+="<text x='"+F((x1+x2)/2)+"' y='"+F(yb-0.08)+"' font-size='0.12' text-anchor='middle' fill='#123'>Porte "+fmt(o.l,2)+" · h "+fmt(o.hy,2)+"</text>";
     }});
-  objs.forEach(function(o){var xa=X(o.d-o.ext),xb=X(o.d+o.ext),x1=vx(Math.min(xa,xb)),x2=vx(Math.max(xa,xb)),yb=vy(o.ht),yt=vy(0);
+  objs.forEach(function(o){var xa=X(o.d-o.ext),xb=X(o.d+o.ext),x1=vx(Math.min(xa,xb)),x2=vx(Math.max(xa,xb)),yb=vy((o.ph||0)+o.ht),yt=vy(o.ph||0); // v156b : posé à sa hauteur / sol
     s+="<rect x='"+F(x1)+"' y='"+F(yb)+"' width='"+F(Math.max(0.05,x2-x1))+"' height='"+F(yt-yb)+"' fill='#f2f5f7' fill-opacity='0.92' stroke='#666' stroke-width='0.022' stroke-dasharray='0.07 0.05'/>";
     var fs=Math.min(0.13,Math.max(0.06,(x2-x1)*0.18));
     s+="<text x='"+F((x1+x2)/2)+"' y='"+F((yb+yt)/2+fs/3)+"' font-size='"+F(fs)+"' text-anchor='middle' fill='#345'>"+plEsc(o.n.length>16?o.n.slice(0,15)+"…":o.n)+"</text>"});
