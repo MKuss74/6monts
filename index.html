@@ -608,6 +608,7 @@ del{opacity:.55}
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
       <button class="minor" onclick="prjSave()">💾 Sauvegarder le projet</button>
       <button class="minor" onclick="printRap('em')">🖨️ Imprimer le récapitulatif</button>
+      <button class="minor" onclick="emToPlan()" title="Dessiner les radiateurs / ventilo-convecteurs retenus au centre des pièces de même nom dans le module 📐 Plans">📤 Envoyer sur le plan</button>
     </div>
   </div>
   <div id="em-report"></div>
@@ -1252,7 +1253,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v155u · 09/12/2026 (Détail VC : gamme + 3 champs sur 1 ligne ; suggestion VC « L xxx cm · xxx W »)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v155v · 09/12/2026 (bouton 📤 Envoyer sur le plan : émetteurs dessinés au centre des pièces, maj sans perdre les déplacements)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"]]; // v152
 var curSub="s-projet";
@@ -2415,6 +2416,57 @@ function printFileName(m){ // tâche M : NOM DU PROJET-6Monts-MODULE-AAAA-MM-JJ 
   var nom=(PRJ&&PRJ.name?String(PRJ.name):"Projet").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()||"Projet";
   return nom+"-6Monts-"+mod+"-"+isoDate(dv);
 }
+
+function emToPlan(){ // v155v : envoyer les émetteurs retenus sur le plan (module 📐) — radiateurs/VC dessinés aux bonnes dimensions, au centre de la pièce
+  if(!(PL.scale>0)){alert("Définissez d'abord l'échelle du plan (mode 👉 de Plans).");return}
+  var nAdd=0,nUp=0,nNo=0,nSk=0;
+  function centroid(R){var pts=R.pts,n=pts.length,a=0,cx=0,cy=0,i;for(i=0;i<n;i++){var p1=pts[i],p2=pts[(i+1)%n];var cr=p1.x*p2.y-p2.x*p1.y;a+=cr;cx+=(p1.x+p2.x)*cr;cy+=(p1.y+p2.y)*cr}
+    if(Math.abs(a)<1e-9){var sx=0,sy=0;for(i=0;i<n;i++){sx+=pts[i].x;sy+=pts[i].y}return {x:sx/n,y:sy/n}}return {x:cx/(3*a),y:cy/(3*a)}}
+  var claimed={}; // ri traités cette fois
+  PP.rows.forEach(function(r,ri){
+    if(r.ig||!r.em||r.em==="sol")return; // chauffage sol : pas d'empreinte au sol
+    var nm=(r.n||"").trim().toLowerCase();if(!nm)return;
+    var R=null;
+    PL.rooms.forEach(function(Rm){if(!Rm||!Rm.closed||Rm.pts.length<3||Rm.nc)return;
+      var rn=(Rm.name||"").trim().toLowerCase();if(rn!==nm)return;
+      var flm=((typeof Rm.fl==="number")?Rm.fl:0)===((typeof r.fl==="number")?r.fl:0);
+      if(!R||flm)R=Rm});
+    if(!R){nNo++;return}
+    claimed[ri]=1;
+    var ctr=centroid(R);
+    var ems=[];
+    if(r.em==="rad"){var arts=(r.arts&&r.arts.length)?r.arts:((r.rlen>0)?[{len:r.rlen,qty:1}]:[]);
+      arts.forEach(function(a){var cfg=artCfg(r,a);if(!(cfg.len>0))return;
+        ems.push({t:"rad",w:cfg.len/1000,h:(RAD_TYPES[cfg.ty]?RAD_TYPES[cfg.ty].d:0.1),rt:cfg.ty})})}
+    else if(r.em==="vc"){var F=VC_DB[r.vcf||"strada"]||VC_DB.strada;
+      if(F.lbl==="Hauteur")ems.push({t:"clim",w:0.41,h:0.15,rt:r.rty}); // Vertilina : vertical, 41 cm de large
+      else if(r.rht>0)ems.push({t:"clim",w:r.rht/100,h:0.25,rt:r.rty});} // Strada/Vertiga : longueur retenue × profondeur
+    if(!ems.length){nSk++;return}
+    var gap=0.25/PL.scale; // 25 cm entre radiateurs
+    var totW=0;ems.forEach(function(e){totW+=e.w/PL.scale});totW+=gap*(ems.length-1);
+    var exp=[],xx=ctr.x-totW/2;
+    ems.forEach(function(e){xx+=(e.w/PL.scale)/2;exp.push({x:xx,y:ctr.y});xx+=(e.w/PL.scale)/2+gap});
+    var flr=(typeof r.fl==="number")?r.fl:0;
+    var ex=(PL.objs||[]).filter(function(o){return o&&o.em===ri});
+    for(var k2=0;k2<ems.length;k2++){var o2=ex[k2];
+      if(o2){o2.t=ems[k2].t;o2.w=ems[k2].w;o2.h=ems[k2].h;o2.rt=ems[k2].rt;o2.fl=flr;
+        if(Math.abs(o2.x-(o2.emx!=null?o2.emx:exp[k2].x))<0.01&&Math.abs(o2.y-(o2.emy!=null?o2.emy:exp[k2].y))<0.01){o2.x=exp[k2].x;o2.y=exp[k2].y} // pas déplacé → recadrer ; déplacé → position conservée
+        o2.emx=exp[k2].x;o2.emy=exp[k2].y;nUp++}
+      else{PL.objs.push({t:ems[k2].t,x:exp[k2].x,y:exp[k2].y,w:ems[k2].w,h:ems[k2].h,rot:0,fl:flr,rt:ems[k2].rt,em:ri,emx:exp[k2].x,emy:exp[k2].y});nAdd++}}
+    if(ex.length>ems.length){var rem=ex.slice(ems.length); // moins de radiateurs qu'avant → retirer les surplus non déplacés (déplacés = gardés, détachés)
+      rem.forEach(function(o3){if(Math.abs(o3.x-(o3.emx||o3.x))<0.01&&Math.abs(o3.y-(o3.emy||o3.y))<0.01){var ix=PL.objs.indexOf(o3);if(ix>=0)PL.objs.splice(ix,1)}else{o3.em=null}})}
+  });
+  // objets auto dont la ligne a disparu (pièce supprimée / émetteur changé) : retirés si non déplacés, sinon détachés
+  (PL.objs||[]).slice().forEach(function(o4){if(!o4||o4.em==null)return;var r4=PP.rows[o4.em];
+    var lost=(!r4||r4.ig||!r4.em||r4.em==="sol"||!claimed[o4.em]);
+    if(lost){if(Math.abs(o4.x-(o4.emx!=null?o4.emx:o4.x))<0.01&&Math.abs(o4.y-(o4.emy!=null?o4.emy:o4.y))<0.01){var ix2=PL.objs.indexOf(o4);if(ix2>=0)PL.objs.splice(ix2,1)}else o4.em=null}});
+  if(typeof plRender==="function"){try{plRender()}catch(e){}}
+  alert("Émetteurs envoyés sur le plan :\n✔ "+nAdd+" ajouté(s) · ↻ "+nUp+" mis à jour"+
+    ((nNo>0)?("\n⚠ "+nNo+" pièce(s) sans pièce de même nom sur le plan"):"")+
+    ((nSk>0)?("\n⚠ "+nSk+" pièce(s) sans dimension retenue (longueur/taille)"):"")+
+    "\n\nRe-cliquez après modification : les dimensions se mettent à jour ; un émetteur DÉPLACÉ sur le plan garde sa position.");
+}
+
 function emReport(){ // v155p : impression du module Émetteurs — 1) récap commande fournisseur (regroupements réf/prix) 2) tableau pièce par pièce (où poser quoi)
   if(typeof emRender==="function")emRender(); // rafraîchit em-recap (source du tableau commande)
   var c=ppCtx();
@@ -5084,7 +5136,7 @@ function applyPlanData(d){
   if(d.rooms){PL.rooms=d.rooms}
   else PL.rooms=[{name:"Pièce 1",pts:d.pts||[],closed:!!d.closed,locks:d.locks||[]}]; // anciens plans mono-pièce
   PL.bg=(d.bg&&typeof d.bg.src==="string"&&isFinite(d.bg.x)&&isFinite(d.bg.w)&&d.bg.w>0)?{src:d.bg.src,x:d.bg.x,y:d.bg.y,w:d.bg.w,h:d.bg.h,op:(typeof d.bg.op==="number")?d.bg.op:0.55}:null;PL.bgA=null;PL.bgDrag=null; // v140 : fond de plan
-  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0,dir:(o.dir==="down")?"down":undefined,cap:(o.t==="fuel"&&o.cap)?o.cap:undefined,dim:(o.dim===false||o.dim===true)?o.dim:undefined,sid:(o.t==="cust")?o.sid:undefined}});PL.objSel=-1; // v105 : + sid (symbole importé) ; v107 : sid conservé au rechargement
+  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0,dir:(o.dir==="down")?"down":undefined,cap:(o.t==="fuel"&&o.cap)?o.cap:undefined,dim:(o.dim===false||o.dim===true)?o.dim:undefined,sid:(o.t==="cust")?o.sid:undefined,em:(typeof o.em==="number")?o.em:undefined,emx:(typeof o.emx==="number")?o.emx:undefined,emy:(typeof o.emy==="number")?o.emy:undefined}});PL.objSel=-1; // v105 : + sid (symbole importé) ; v107 : sid conservé au rechargement
   PL.elevs=(d.elevs||[]).filter(function(e){return e&&PL.rooms[e.ri]&&e.w>=0&&e.w<plSegsOf(PL.rooms[e.ri]).length});PL.elevRC=(typeof d.elevRC==="number"&&d.elevRC>0)?d.elevRC:0.5; // v107 élévations
   PL.floors=(d.floors&&d.floors.length)?d.floors:[{name:"Étage 0"}];PL.floor=Math.max(0,Math.min(typeof d.floor==="number"?d.floor:0,PL.floors.length-1));PL.ghost=null;$("pl-ghost").value="0";$("pl-floorsel")&&plRefreshFloors();
   PL.lines=(d.lines||[]).filter(function(l){return l&&l.a&&l.b&&isFinite(l.a.x)&&isFinite(l.b.x)}).map(function(l){return{a:{x:l.a.x,y:l.a.y},b:{x:l.b.x,y:l.b.y},dash:l.dash?1:0}});PL.lineSel=-1;PL.penL=null;PL.hoverL=null;
