@@ -1027,35 +1027,38 @@ del{opacity:.55}
       <div><label>Ballon tampon</label><select id="ep-tampon"><option value=""></option><option value="aucun">Aucun</option><option value="garder">À garder</option><option value="remplacer">À remplacer</option><option value="prevoir">À prévoir</option><option value="paspreveu">Pas prévu</option><option value="etudier">À étudier</option></select></div>
       <div><label>Volume tampon actuel (L)</label><input type="number" id="ep-tampon-vol" min="0" step="10" placeholder="ex. 300"></div>
     </div>
-    <div class="row" id="ep-cir1-row" style="border-left:3px solid #f5b800;padding-left:8px;flex-wrap:wrap;gap:6px">
-      <div style="width:100%;font-weight:600;font-size:.85rem">Circuit 1</div>
-      <div><label>Type de circuit</label><select id="ep-cir1-type"><option value=""></option><option value="direct">Direct</option><option value="melange">Mélangé</option><option value="boiler">Boiler</option></select></div>
-      <div><label>Émetteurs</label><select id="ep-cir1-emet"><option value=""></option><option value="sol">Sol (basse temp. 35-45°C)</option><option value="radht">Radiateurs HT (~70°C)</option><option value="radbt">Radiateurs BT (~50-55°C)</option><option value="convect">Convecteurs</option><option value="autre">Autre</option></select></div>
-      <div><label>Tuyauterie</label><select id="ep-cir1-tube"><option value=""></option><option value="cuivre">Cuivre</option><option value="multicouche">Multicouche</option><option value="acier">Acier</option><option value="electro">Électrozingué</option><option value="fusion">Fusion</option></select></div>
-      <div><label>Ø tuyauterie (mm)</label><input type="text" id="ep-cir1-dia" placeholder="ex. 16, 18×1, DN25"></div>
-      <div><label>Thermostat ?</label><select id="ep-cir1-th"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
-      <div><label>Filaire / sans fil</label><select id="ep-cir1-th-fil"><option value=""></option><option value="fillaire">Filaire</option><option value="sansfil">Sans fil (radio)</option></select></div>
-      <div><label>Lieu du thermostat</label><input type="text" id="ep-cir1-th-lieu" placeholder="ex. séjour"></div>
+    <div id="ep-cir1-row" style="border:2px solid #f5b800;border-radius:10px;padding:10px;margin:8px 0">
+      <div style="font-weight:700;font-size:.9rem;margin-bottom:6px">⚙️ Circuit 1</div>
+      <div class="row">
+        <div><label>Type de circuit</label><select id="ep-cir1-type"><option value=""></option><option value="direct">Direct</option><option value="melange">Mélangé</option></select></div>
+        <div><label>Émetteurs</label><select id="ep-cir1-emet"><option value=""></option><option value="sol">Sol (basse temp. 35-45°C)</option><option value="radht">Radiateurs HT (~70°C)</option><option value="radbt">Radiateurs BT (~50-55°C)</option><option value="convect">Convecteurs</option><option value="autre">Autre</option></select></div>
+        <div><label>Tuyauterie</label><select id="ep-cir1-tube"><option value=""></option><option value="cuivre">Cuivre</option><option value="multicouche">Multicouche</option><option value="acier">Acier</option><option value="electro">Électrozingué</option><option value="fusion">Fusio</option></select></div>
+        <div><label>Ø tuyauterie (mm)</label><input type="text" id="ep-cir1-dia" placeholder="ex. 16, 18×1, DN25"></div>
+        <div><label>Thermostat ?</label><select id="ep-cir1-th"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
+        <div><label>Filaire / sans fil</label><select id="ep-cir1-th-fil"><option value=""></option><option value="fillaire">Filaire</option><option value="sansfil">Sans fil (radio)</option></select></div>
+        <div><label>Lieu du thermostat</label><input type="text" id="ep-cir1-th-lieu" placeholder="ex. séjour"></div>
+      </div>
     </div>
-    <div class="row" id="ep-cir2-row" style="border-left:3px solid #f5b800;padding-left:8px;flex-wrap:wrap;gap:6px">
-      <div style="width:100%;font-weight:600;font-size:.85rem">Circuit 2</div>
-      <div><label>Type de circuit</label><select id="ep-cir2-type"><option value=""></option><option value="direct">Direct</option><option value="melange">Mélangé</option><option value="boiler">Boiler</option></select></div>
-      <div><label>Émetteurs</label><select id="ep-cir2-emet"><option value=""></option><option value="sol">Sol (basse temp. 35-45°C)</option><option value="radht">Radiateurs HT (~70°C)</option><option value="radbt">Radiateurs BT (~50-55°C)</option><option value="convect">Convecteurs</option><option value="autre">Autre</option></select></div>
-      <div><label>Tuyauterie</label><select id="ep-cir2-tube"><option value=""></option><option value="cuivre">Cuivre</option><option value="multicouche">Multicouche</option><option value="acier">Acier</option><option value="electro">Électrozingué</option><option value="fusion">Fusion</option></select></div>
-      <div><label>Ø tuyauterie (mm)</label><input type="text" id="ep-cir2-dia" placeholder="ex. 16, 18×1, DN25"></div>
-      <div><label>Thermostat ?</label><select id="ep-cir2-th"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
-      <div><label>Filaire / sans fil</label><select id="ep-cir2-th-fil"><option value=""></option><option value="fillaire">Filaire</option><option value="sansfil">Sans fil (radio)</option></select></div>
-      <div><label>Lieu du thermostat</label><input type="text" id="ep-cir2-th-lieu" placeholder="ex. séjour"></div>
+    <div id="ep-cir2-row" style="border:2px solid #f5b800;border-radius:10px;padding:10px;margin:8px 0">
+      <div style="font-weight:700;font-size:.9rem;margin-bottom:6px">⚙️ Circuit 2</div>
+      <div class="row">
+        <div><label>Type de circuit</label><select id="ep-cir2-type"><option value=""></option><option value="direct">Direct</option><option value="melange">Mélangé</option></select></div>
+        <div><label>Émetteurs</label><select id="ep-cir2-emet"><option value=""></option><option value="sol">Sol (basse temp. 35-45°C)</option><option value="radht">Radiateurs HT (~70°C)</option><option value="radbt">Radiateurs BT (~50-55°C)</option><option value="convect">Convecteurs</option><option value="autre">Autre</option></select></div>
+        <div><label>Tuyauterie</label><select id="ep-cir2-tube"><option value=""></option><option value="cuivre">Cuivre</option><option value="multicouche">Multicouche</option><option value="acier">Acier</option><option value="electro">Électrozingué</option><option value="fusion">Fusio</option></select></div>
+        <div><label>Ø tuyauterie (mm)</label><input type="text" id="ep-cir2-dia" placeholder="ex. 16, 18×1, DN25"></div>
+        <div><label>Thermostat ?</label><select id="ep-cir2-th"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
+        <div><label>Filaire / sans fil</label><select id="ep-cir2-th-fil"><option value=""></option><option value="fillaire">Filaire</option><option value="sansfil">Sans fil (radio)</option></select></div>
+        <div><label>Lieu du thermostat</label><input type="text" id="ep-cir2-th-lieu" placeholder="ex. séjour"></div>
+      </div>
     </div>
-    <div class="row" id="ep-cir3-row" style="border-left:3px solid #f5b800;padding-left:8px;flex-wrap:wrap;gap:6px">
-      <div style="width:100%;font-weight:600;font-size:.85rem">Circuit 3</div>
-      <div><label>Type de circuit</label><select id="ep-cir3-type"><option value=""></option><option value="direct">Direct</option><option value="melange">Mélangé</option><option value="boiler">Boiler</option></select></div>
-      <div><label>Émetteurs</label><select id="ep-cir3-emet"><option value=""></option><option value="sol">Sol (basse temp. 35-45°C)</option><option value="radht">Radiateurs HT (~70°C)</option><option value="radbt">Radiateurs BT (~50-55°C)</option><option value="convect">Convecteurs</option><option value="autre">Autre</option></select></div>
-      <div><label>Tuyauterie</label><select id="ep-cir3-tube"><option value=""></option><option value="cuivre">Cuivre</option><option value="multicouche">Multicouche</option><option value="acier">Acier</option><option value="electro">Électrozingué</option><option value="fusion">Fusion</option></select></div>
-      <div><label>Ø tuyauterie (mm)</label><input type="text" id="ep-cir3-dia" placeholder="ex. 16, 18×1, DN25"></div>
-      <div><label>Thermostat ?</label><select id="ep-cir3-th"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
-      <div><label>Filaire / sans fil</label><select id="ep-cir3-th-fil"><option value=""></option><option value="fillaire">Filaire</option><option value="sansfil">Sans fil (radio)</option></select></div>
-      <div><label>Lieu du thermostat</label><input type="text" id="ep-cir3-th-lieu" placeholder="ex. séjour"></div>
+    <div id="ep-cir3-row" style="border:2px solid #16324F;border-radius:10px;padding:10px;margin:8px 0">
+      <div style="font-weight:700;font-size:.9rem;margin-bottom:6px">🚿 Circuit 3 · Boiler (ECS)</div>
+      <div class="row">
+        <div><label>Boiler</label><select id="ep-cir3-type"><option value=""></option><option value="aucun">Aucun</option><option value="existant">Existant</option><option value="integre-chaudiere">Intégré chaudière</option><option value="separe">Séparé</option><option value="integre-tampon">Intégré tampon</option></select></div>
+        <div><label>Capacité (L)</label><input type="number" id="ep-cir3-cap" min="0" step="10" placeholder="ex. 200"></div>
+        <div><label>Tuyauterie</label><select id="ep-cir3-tube"><option value=""></option><option value="cuivre">Cuivre</option><option value="multicouche">Multicouche</option><option value="acier">Acier</option><option value="electro">Électrozingué</option><option value="fusion">Fusio</option></select></div>
+        <div><label>Ø tuyauterie (mm)</label><input type="text" id="ep-cir3-dia" placeholder="ex. 16, 18×1, DN25"></div>
+      </div>
     </div>
     <div class="row">
       <div><label>Vase d'expansion</label><input type="text" id="ep-vase" placeholder="ex. 35 L pression 1.5 bar"></div>
@@ -1068,12 +1071,12 @@ del{opacity:.55}
   <div class="card">
     <h2>6 · Projet chaudière pellets &amp; stockage</h2>
     <div class="row">
-      <div><label>Marque</label><select id="ep-marque"><option value=""></option><option value="okofen">Okofen (PEcogéquence, PES…)</option><option value="easypell">Easypell (by Okofen)</option><option value="autre">Autre</option></select></div>
+      <div><label>Marque</label><select id="ep-marque"><option value=""></option><option value="okofen">Okofen</option><option value="easypell">Easypell</option><option value="autre">Autre</option></select></div>
       <div><label>Modèle envisagé</label><input type="text" id="ep-new-modele" placeholder="ex. PEcogéquence 14 kW / Easypell 15 kW"></div>
     </div>
     <div class="row">
       <div><label>Puissance envisagée (kW)</label><input type="number" id="ep-pn" min="0" step="0.5" placeholder="alimente le calcul de ventilation"></div>
-      <div><label>Ballon tampon prévu (L)</label><input type="number" id="ep-new-tampon" min="0" step="10" placeholder="souvent non requis (voir notice)"></div>
+
     </div>
     <div class="row">
       <div><label>Silo pellets</label><select id="ep-silo-type"><option value=""></option><option value="textile">Silo textile (vrac)</option><option value="local">Local maçonné / vrac</option><option value="sacs">Sacs + trémie</option><option value="autre">Autre</option></select></div>
@@ -1082,10 +1085,6 @@ del{opacity:.55}
     <div class="row">
       <div><label>Distance silo → chaudière (vis d'alimentation)</label><input type="text" id="ep-silo-dist" placeholder="ex. 2 m à plat (vis flexible max ~2-3 m par segment)"></div>
       <div><label>Accès livraison vrac (soufflage)</label><input type="text" id="ep-livr" placeholder="ex. façade sud, fenêtre cave, Ø 100 mm, max 30 m"></div>
-    </div>
-    <div class="row">
-      <div><label>Consommation estimée</label><input type="text" id="ep-conso-est" placeholder="ex. ≈ 2 à 3 t/an pour 200 m² bien isolées"></div>
-      <div><label>Emplacement ECS / ballon prévu</label><input type="text" id="ep-ecs-new" placeholder="ex. ballon ECS 200 L chaufferie"></div>
     </div>
     <div class="row">
       <div style="grid-column:1/-1"><label>Remarques générales :</label><textarea id="ep-rem" rows="2" style="min-height:0"></textarea></div>
@@ -1442,7 +1441,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v158 · 09/12/2026 (Fiche pellets : section 5 refondue - tampon, 3 circuits type/émetteurs/tuyauterie Ø, thermostat par circuit)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v158a · 09/12/2026 (Fiche pellets : blocs circuits séparés, circuit 3 = boiler, Fusio, section 6 épurée)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"]]; // v152
 var curSub="s-projet";
@@ -2764,11 +2763,15 @@ function goPel(){ // v157 : ouvrir la fiche chaudière pellets (Okofen / Easypel
 function pelCalc(){ // v157 : calculs et affichages conditionnels de la fiche pellets
   var tp=$("ep-tampon").value;
   $("ep-tampon-vol").parentNode.style.display=(tp==="garder"||tp==="remplacer")?"block":"none";
-  [1,2,3].forEach(function(i){
+  [1,2].forEach(function(i){
     var th=$("ep-cir"+i+"-th").value==="oui";
     $("ep-cir"+i+"-th-fil").parentNode.style.display=th?"block":"none";
     $("ep-cir"+i+"-th-lieu").parentNode.style.display=th?"block":"none";
   });
+  var b3=$("ep-cir3-type").value;
+  $("ep-cir3-cap").parentNode.style.display=(b3&&b3!=="aucun")?"block":"none";
+  $("ep-cir3-tube").parentNode.style.display=(b3&&b3!=="aucun")?"block":"none";
+  $("ep-cir3-dia").parentNode.style.display=(b3&&b3!=="aucun")?"block":"none";
   $("ep-ecs-det").parentNode.style.display=$("ep-ecs").value==="separe"?"block":"none";
   $("ep-dech-lieu").parentNode.style.display=$("ep-dech").value==="non"?"block":"none";
   $("ep-cit-vol").parentNode.style.display=$("ep-cit").value==="oui"?"block":"none";
@@ -2835,6 +2838,7 @@ function pelGroups(){ // v157 : sections de la fiche pellets pour impression et 
   sec("5 · Circuit & régulation",(function(){
     var R=[["Ballon tampon",val("ep-tampon")],["Volume tampon actuel (L)",val("ep-tampon-vol")]];
     [1,2,3].forEach(function(i){
+      if(i===3){return}
       if(!val("ep-cir"+i+"-type")&&!val("ep-cir"+i+"-emet")&&!val("ep-cir"+i+"-dia"))return;
       R.push(["Circuit "+i+" · type",val("ep-cir"+i+"-type")]);
       R.push(["Circuit "+i+" · émetteurs",val("ep-cir"+i+"-emet")]);
@@ -2842,12 +2846,16 @@ function pelGroups(){ // v157 : sections de la fiche pellets pour impression et 
       else if(val("ep-cir"+i+"-dia"))R.push(["Circuit "+i+" · Ø tuyauterie",val("ep-cir"+i+"-dia")+" mm"]);
       if(val("ep-cir"+i+"-th")){R.push(["Circuit "+i+" · thermostat",val("ep-cir"+i+"-th")+(val("ep-cir"+i+"-th-fil")?" · "+val("ep-cir"+i+"-th-fil"):"")+(val("ep-cir"+i+"-th-lieu")?" (lieu : "+val("ep-cir"+i+"-th-lieu")+")":"")])}
     });
+    var b3=val("ep-cir3-type");
+    if(b3&&b3!=="Aucun"){R.push(["Circuit 3 · boiler",b3+(val("ep-cir3-cap")?" · "+val("ep-cir3-cap")+" L":"")]);
+      if(val("ep-cir3-tube"))R.push(["Circuit 3 · tuyauterie",val("ep-cir3-tube")+(val("ep-cir3-dia")?" Ø "+val("ep-cir3-dia")+" mm":"")]);
+    }
     R.push(["Vase d'expansion",val("ep-vase")]);
     R.push(["Sécurités",val("ep-secu")]);
     R.push(["Remarques",val("ep-rem-circ"),1]);
     return R;
   })());
-  sec("6 · Projet pellets & stockage",[["Marque",val("ep-marque")],["Modèle envisagé",val("ep-new-modele")],["Puissance envisagée (kW)",val("ep-pn")],["Ballon tampon prévu (L)",val("ep-new-tampon")],["Silo pellets",val("ep-silo-type")],["Volume / capacité silo",val("ep-silo-vol")],["Distance silo → chaudière (vis)",val("ep-silo-dist")],["Accès livraison vrac",val("ep-livr")],["Consommation estimée",val("ep-conso-est")],["ECS / ballon prévu",val("ep-ecs-new")],["Remarques",val("ep-rem"),1]]);
+  sec("6 · Projet pellets & stockage",[["Marque",val("ep-marque")],["Modèle envisagé",val("ep-new-modele")],["Puissance envisagée (kW)",val("ep-pn")],["Silo pellets",val("ep-silo-type")],["Volume / capacité silo",val("ep-silo-vol")],["Distance silo → chaudière (vis)",val("ep-silo-dist")],["Accès livraison vrac",val("ep-livr")],["Remarques",val("ep-rem"),1]]);
   return G;
 }
 function pelReport(){ // v157 : flux d'impression (même mise en page que la fiche bois)
@@ -2961,7 +2969,7 @@ function emailFicheBois(){
   sharePDF(pdf,fname,"Fiche chaudière bois","Fiche de relevé chaudière bois 6Monts");
 }
 ["wb-pn","wb-pn-old","wb-thermo","wb-thermo-fil","wb-ecs","wb-dech","wb-cit","wb-date"].forEach(function(id){var el=$(id);if(el){el.addEventListener("input",wbCalc);el.addEventListener("change",wbCalc)}});
-["ep-pn","ep-pn-old","ep-tampon","ep-cir1-th","ep-cir2-th","ep-cir3-th","ep-ecs","ep-dech","ep-cit","ep-date"].forEach(function(id){var el=$(id);if(el){el.addEventListener("input",pelCalc);el.addEventListener("change",pelCalc)}});
+["ep-pn","ep-pn-old","ep-tampon","ep-cir1-th","ep-cir2-th","ep-cir3-type","ep-ecs","ep-dech","ep-cit","ep-date"].forEach(function(id){var el=$(id);if(el){el.addEventListener("input",pelCalc);el.addEventListener("change",pelCalc)}});
 loadBoisList();loadPelList();
 // --- Module Plans (dessin de pièce à l'échelle) ---
 var PL={rooms:[],active:0,scale:0,mode:"sel",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,meas:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeD:20,pipeH:0.5,net:"ef",pipeOnly:false,penP:null,hoverP:null,curPipe:-1,fits:[],pipeFit:null,fitSel:-1,printAll:0,printMEP:0,cotes:0,hoverP0:null,elevs:[],elevRC:0.5,bg:null,bgA:null,bgDrag:null};
