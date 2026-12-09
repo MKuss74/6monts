@@ -943,6 +943,7 @@ del{opacity:.55}
           <div><button class="pl-mode" id="pl-m-room" style="width:100%;font-size:1.5em">🧩</button></div>
           <div><button class="pl-mode" id="pl-m-cut" style="width:100%;font-size:1.5em">✂️</button></div>
           <div><button class="pl-mode" id="pl-m-door" style="width:100%;font-size:1.5em">🚪</button></div>
+          <div><button class="pl-mode" id="pl-m-len" style="width:100%;font-size:1.5em" title="Mesurer : touchez 2 points, la distance réelle s'affiche (et horizontale/verticale). Ne modifie rien au plan.">📏</button></div>
           <div><button class="pl-mode" id="pl-m-obj" style="width:100%;font-size:1.5em">📦</button></div>
           <div><button class="pl-mode" id="pl-m-line" style="width:100%;font-size:1.5em" title="Tracer un trait d'annotation (pas un mur)">➖</button></div>
           <div><button class="pl-mode" id="pl-m-pipe" style="width:100%;font-size:1.5em" title="Tuyauterie : EF / EC / chauffage">🚰</button></div>
@@ -1254,7 +1255,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v155z · 09/12/2026 (envoi sur plan : hauteur du caisson Strada définie à l'étude transmise aussi)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v156 · 09/12/2026 (Plans : outil 📏 mesure — 2 points, distance réelle + horizontale/verticale affichées)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"]]; // v152
 var curSub="s-projet";
@@ -2661,7 +2662,7 @@ function emailFicheBois(){
 ["wb-pn","wb-pn-old","wb-thermo","wb-thermo-fil","wb-ecs","wb-dech","wb-cit","wb-date"].forEach(function(id){var el=$(id);if(el){el.addEventListener("input",wbCalc);el.addEventListener("change",wbCalc)}});
 loadBoisList();
 // --- Module Plans (dessin de pièce à l'échelle) ---
-var PL={rooms:[],active:0,scale:0,mode:"sel",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeD:20,pipeH:0.5,net:"ef",pipeOnly:false,penP:null,hoverP:null,curPipe:-1,fits:[],pipeFit:null,fitSel:-1,printAll:0,printMEP:0,cotes:0,hoverP0:null,elevs:[],elevRC:0.5,bg:null,bgA:null,bgDrag:null};
+var PL={rooms:[],active:0,scale:0,mode:"sel",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,meas:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeD:20,pipeH:0.5,net:"ef",pipeOnly:false,penP:null,hoverP:null,curPipe:-1,fits:[],pipeFit:null,fitSel:-1,printAll:0,printMEP:0,cotes:0,hoverP0:null,elevs:[],elevRC:0.5,bg:null,bgA:null,bgDrag:null};
 var plPtrs={};
 function plNewRoom(name){var fl=(PL.floor||0);var n=1;PL.rooms.forEach(function(r){if((r.fl||0)===fl)n++});return{name:name||("Pièce "+n),pts:[],closed:false,locks:[],ops:[],h:null,fl:fl}}
 function plRoomsOf(fl){return PL.rooms.filter(function(r){return (r.fl||0)===fl})}
@@ -3881,6 +3882,20 @@ function plRender(){
       h+="</g>"}
   }
   h+="</g>";
+  if(PL.meas&&PL.mode==="len"){ // 📏 v156 : affichage de la mesure — trait orange + cotes réelle / horizontale / verticale
+    var mM=PL.meas,dxM=(mM.x2-mM.x1)*PL.scale,dyM=(mM.y2-mM.y1)*PL.scale,dM=Math.sqrt(dxM*dxM+dyM*dyM);
+    h+="<line x1='"+mM.x1+"' y1='"+mM.y1+"' x2='"+mM.x2+"' y2='"+mM.y2+"' stroke='#e07b00' stroke-width='"+(1.8*k)+"' stroke-dasharray='"+(5*k)+" "+(3*k)+"'/>";
+    if(Math.abs(dxM)>0.01&&Math.abs(dyM)>0.01){ // côtés horizontaux/verticaux du triangle (lecture rapide des écarts)
+      h+="<line x1='"+mM.x1+"' y1='"+mM.y1+"' x2='"+mM.x2+"' y2='"+mM.y1+"' stroke='#e07b00' stroke-width='"+(0.8*k)+"' stroke-dasharray='"+(2.5*k)+" "+(2.5*k)+"' opacity='.55'/>";
+      h+="<line x1='"+mM.x2+"' y1='"+mM.y1+"' x2='"+mM.x2+"' y2='"+mM.y2+"' stroke='#e07b00' stroke-width='"+(0.8*k)+"' stroke-dasharray='"+(2.5*k)+" "+(2.5*k)+"' opacity='.55'/>";
+    }
+    h+="<circle cx='"+mM.x1+"' cy='"+mM.y1+"' r='"+(2.6*k)+"' fill='#e07b00'/><circle cx='"+mM.x2+"' cy='"+mM.y2+"' r='"+(2.6*k)+"' fill='#e07b00'/>";
+    function plMeasTxt(v){return (v>=1)?(fmt(v,2)+" m"):(fmt(Math.round(v*100),0)+" cm")}
+    var labM=plMeasTxt(dM)+((Math.abs(dxM)>0.01&&Math.abs(dyM)>0.01)?("   ↔ "+plMeasTxt(Math.abs(dxM))+" · ↕ "+plMeasTxt(Math.abs(dyM))):"");
+    var txM=(mM.x1+mM.x2)/2,tyM=(mM.y1+mM.y2)/2-5*k;
+    h+="<text x='"+txM+"' y='"+tyM+"' text-anchor='middle' font-size='"+(3.4*k)+"' font-weight='700' fill='#e07b00' stroke='#fff' stroke-width='"+(1.1*k)+"' paint-order='stroke' pointer-events='none'>"+labM+"</text>";
+    if(mM.live)h+="<text x='"+(mM.x2)+"' y='"+(mM.y2-4*k)+"' text-anchor='middle' font-size='"+(2.6*k)+"' fill='#e07b00' stroke='#fff' stroke-width='"+(k)+"' paint-order='stroke' pointer-events='none'>2ᵉ point…</text>";
+  }
   s.innerHTML=h;
   if(!PL.printAll)plObjListRefresh();
   // KPI + info de la pièce active
@@ -3946,7 +3961,7 @@ function plBgTap(p){ // 2 taps sur le fond = calibrage : longueur réelle → l'
   var f=(L*100)/d;
   PL.bg={src:PL.bg.src,x:A.x+(PL.bg.x-A.x)*f,y:A.y+(PL.bg.y-A.y)*f,w:PL.bg.w*f,h:PL.bg.h*f,op:PL.bg.op}; // nouvel objet : l'historique garde l'ancien intact
 }
-function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;PL.posOp=null;PL.panning=null;PL.pinch=null;PL.roomDrag=null;PL.objDrag=null;PL.lineDrag=null;PL._lex=-1;PL.hoverP0=null;PL.bgA=null;if(PL.drag>=0)PL.drag=-1;PL.snapped=false;plPtrs={};if(m!=="line"){PL.penL=null;PL.hoverL=null}if(m!=="pipe"){PL.penP=null;PL.hoverP=null;PL.hoverP0=null;PL.curPipe=-1;PL.pipeSplit=false;PL.pipeFit=null;PL.fitSel=-1}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plRampHide();$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");$("pl-pipebar").style.display=(m==="pipe"?"block":"none");$("pl-bgbar").style.display=(m==="bg"&&PL.bg)?"block":"none";["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();if(m==="pipe"){plPipeHi();plPipeSplitHi();plPipeLautoHi();plPipeFitHi()}if(m==="bg"&&!PL.bg)plBgImport();plRender()}
+function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;if(m!=="len")PL.meas=null;PL.posOp=null;PL.panning=null;PL.pinch=null;PL.roomDrag=null;PL.objDrag=null;PL.lineDrag=null;PL._lex=-1;PL.hoverP0=null;PL.bgA=null;if(PL.drag>=0)PL.drag=-1;PL.snapped=false;plPtrs={};if(m!=="line"){PL.penL=null;PL.hoverL=null}if(m!=="pipe"){PL.penP=null;PL.hoverP=null;PL.hoverP0=null;PL.curPipe=-1;PL.pipeSplit=false;PL.pipeFit=null;PL.fitSel=-1}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plRampHide();$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");$("pl-pipebar").style.display=(m==="pipe"?"block":"none");$("pl-bgbar").style.display=(m==="bg"&&PL.bg)?"block":"none";["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();if(m==="pipe"){plPipeHi();plPipeSplitHi();plPipeLautoHi();plPipeFitHi()}if(m==="bg"&&!PL.bg)plBgImport();plRender()}
 ["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.addEventListener("click",function(){plMode(k)})});
 function plToggleOrtho(){PL.ortho=!PL.ortho;plOrthoBtn();plRender()}
 function plOrthoBtn(){var b=$("pl-m-ortho");b.classList.toggle("on",PL.ortho);b.textContent=PL.ortho?"🧲 90° ON":"🧲 90° OFF";
@@ -4110,6 +4125,12 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     PL.bgDrag={sx:p.x,sy:p.y,px:p.x,py:p.y,bx:PL.bg.x,by:PL.bg.y,moved:false};
     return;
   }
+  if(PL.mode==="len"){ // 📏 v156 : mesure — 2 points, distance réelle affichée, rien de modifié/sauvegardé
+    if(!(PL.scale>0)){alert("Définissez d'abord l'échelle du plan (mode 👉, touchez un mur, tapez sa longueur réelle).");return}
+    var vM=plVertSnap(p,-1,-1);if(vM){p={x:vM.x,y:vM.y}}else{p={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10}}
+    if(!PL.meas||!PL.meas.live){PL.meas={x1:p.x,y1:p.y,x2:p.x,y2:p.y,live:true}} // 1er point : élastique suit le doigt
+    else{PL.meas.x2=p.x;PL.meas.y2=p.y;PL.meas.live=false} // 2e point : mesure figée ; clic suivant = nouvelle mesure
+    plRender();return}
   if(PL.mode==="line"){ // ➖ : trait d'annotation (pas un mur) — plein ou pointillé, magnétisme, sans cote
     var vL=plVertSnap(p,-1,-1);
     if(vL){p={x:vL.x,y:vL.y}}
@@ -4384,6 +4405,13 @@ $("pl-svg").addEventListener("pointermove",function(e){
     if(vP2){p={x:vP2.x,y:vP2.y}}
     else if(PL.ortho){var qP2=plSnap(p,PL.penP);p={x:qP2.x,y:qP2.y}}
     PL.hoverP={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,snap:vP2?1:0}; // v102 : flag snap pour marquer l'aimantation à l'écran
+    plRender();return;
+  }
+  if(PL.mode==="len"&&PL.meas&&PL.meas.live){ // 📏 : élastique de mesure (aimanté sur les sommets, ortho 90°)
+    var vM2=plVertSnap(p,-1,-1);
+    if(vM2){p={x:vM2.x,y:vM2.y}}
+    else if(PL.ortho){var qM=plSnap(p,{x:PL.meas.x1,y:PL.meas.y1});p={x:qM.x,y:qM.y}}
+    PL.meas.x2=Math.round(p.x*10)/10;PL.meas.y2=Math.round(p.y*10)/10;
     plRender();return;
   }
   if(PL.mode==="line"&&PL.penL){ // prévisualisation du trait (mêmes aimantations que le tracé)
