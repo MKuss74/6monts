@@ -1252,7 +1252,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v155q · 09/12/2026 (radiateurs indépendants ; récap prix unit./total ; impression corrigée ; sol 35/30)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v155r · 09/12/2026 (config multi-radiateurs dans Détail ; colonne Étage récap plus étroite)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"]]; // v152
 var curSub="s-projet";
@@ -1895,7 +1895,21 @@ function ppDetailSel(i,r){ // v150 : colonne Détail — selects selon l'émette
   if(!r.em)return "<span style='opacity:.35'>-</span>";
   if(r.em==="sol"){var sv0=parseFloat(r.s)||0,sd0=(typeof r.sdm==="number")?r.sdm:0; // v155p : surface à déduire (SdB, douche, placard...) — déplacée ici, colonne Surf trop étroite
     return "− à déduire : <input type='number' class='pp-in' step='0.1' min='0' style='width:56px;display:inline-block' value='"+((typeof r.sdm==="number")?r.sdm:(r.sdm||0))+"' onchange=\"emSet("+i+",'sdm',this.value)\" title='Surface à DÉDUIRE de la surface de la pièce (SdB, douche, placard...)'> m²"+((sd0>0)?(" = <b>"+fmt(Math.max(0,sv0-sd0),1)+" m² utiles</b>"):"")}
-  if(r.em==="rad"){var g=radGm(r);var tys=radHTypes(g);var hts=radHHts(g,r.rty||tys[tys.length-1]);var GM=[["rif","Radson Integra Flex"],["rrf","Radson Ramo Flex"],["rpf","Radson Parada Flex"],["rv","Radson Vertical"],["rkf","Radson Kos/Faro V"],["uni8","Desco uni.8"]];return "<select class='pp-in' onchange=\"ppRe("+i+",'rgm',this.value)\" style='width:100%' title='Gamme'>"+GM.map(function(x){return "<option value='"+x[0]+"'"+(g===x[0]?" selected":"")+">"+x[1]+"</option>"}).join("")+"</select><br><select class='pp-in' onchange=\"ppRe("+i+",'rty',this.value)\" style='width:48%' title='Type'>"+opt(tys,r.rty||tys[tys.length-1])+"</select> <select class='pp-in' onchange=\"ppRe("+i+",'rht',this.value)\" style='width:48%' title='Hauteur mm'>"+opt(hts,r.rht||hts[0])+"</select>"}; // v154 : gamme Radson
+  if(r.em==="rad"){var GM=[[["rif","Radson Integra Flex"],["rrf","Radson Ramo Flex"],["rpf","Radson Parada Flex"],["rv","Radson Vertical"],["rkf","Radson Kos/Faro V"],["uni8","Desco uni.8"]]][0];
+    var rts=(r.arts&&r.arts.length)?r.arts:null;
+    if(rts&&(rts.length>1||rts[0].gm)){ // v155r : plusieurs radiateurs = 1 bloc gamme/type/hauteur CHACUN, dans Détail
+      var hd="";
+      rts.forEach(function(a,ai){
+        var g2=a.gm||radGm(r);var t2=a.gm?a.ty:(r.rty||radHTypes(g2)[radHTypes(g2).length-1]);var h2=a.gm?parseInt(a.ht):(parseInt(r.rht)||0);
+        var tys2=radHTypes(g2),hts2=radHHts(g2,t2);
+        if(tys2.indexOf(t2)<0)t2=tys2[tys2.length-1];
+        if(hts2.indexOf(h2)<0)h2=hts2[0];
+        hd+=((rts.length>1)?"<div style='opacity:.45;font-size:.7rem;margin-top:3px'>Radiateur "+(ai+1)+"</div>":"")+
+          "<select class='pp-in' onchange=\"emArtSet("+i+","+ai+",'gm',this.value)\" style='width:100%' title='Gamme'>"+GM.map(function(x){return "<option value='"+x[0]+"'"+(g2===x[0]?" selected":"")+">"+x[1]+"</option>"}).join("")+"</select><br>"+
+          "<select class='pp-in' onchange=\"emArtSet("+i+","+ai+",'ty',this.value)\" style='width:48%' title='Type'>"+tys2.map(function(t){return "<option value='"+t+"'"+(String(t2)===String(t)?" selected":"")+">"+t+"</option>"}).join("")+"</select> <select class='pp-in' onchange=\"emArtSet("+i+","+ai+",'ht',this.value)\" style='width:48%' title='Hauteur mm'>"+hts2.map(function(h){return "<option value='"+h+"'"+(String(h2)===String(h)?" selected":"")+">"+h+"</option>"}).join("")+"</select>";
+      });
+      return hd}
+    var g=radGm(r);var tys=radHTypes(g);var hts=radHHts(g,r.rty||tys[tys.length-1]);return "<select class='pp-in' onchange=\"ppRe("+i+",'rgm',this.value)\" style='width:100%' title='Gamme'>"+GM.map(function(x){return "<option value='"+x[0]+"'"+(g===x[0]?" selected":"")+">"+x[1]+"</option>"}).join("")+"</select><br><select class='pp-in' onchange=\"ppRe("+i+",'rty',this.value)\" style='width:48%' title='Type'>"+opt(tys,r.rty||tys[tys.length-1])+"</select> <select class='pp-in' onchange=\"ppRe("+i+",'rht',this.value)\" style='width:48%' title='Hauteur mm'>"+opt(hts,r.rht||hts[0])+"</select>"}; // v154 : gamme Radson
   if(r.em==="vc"){var F=VC_DB[r.vcf||"strada"]; // v153b : pas de select taille ici (doublon) — hauteur de caisson Strada ou dimension fixe ; la taille se choisit dans « Retenu » après la suggestion
     var third=(F.vhts)?" <select class='pp-in' onchange=\"ppRe("+i+",'vh',this.value)\" style='width:26%' title='Hauteur du caisson (cm) — sans effet sur la puissance'>"+opt(F.vhts,r.vh||50)+"</select>":((F.info)?" <span style='opacity:.55;font-size:.75rem;white-space:nowrap'>"+F.info+" (fixe)</span>":"");
     var spd=(r.spd==null?1:r.spd);var spdSel=" <select class='pp-in' onchange=\"ppRe("+i+",'spd',this.value)\" style='width:22%' title='Vitesse de dimensionnement (basse = chambres, moyenne = pièces de vie)'><option value='0'"+(spd===0?" selected":"")+">Basse 26dB</option><option value='1'"+(spd===1?" selected":"")+">Moyenne 30dB</option><option value='2'"+(spd===2?" selected":"")+">Max</option></select>"; // v155
@@ -1941,6 +1955,8 @@ function emArtNb(i,v){ // v155c : nombre de radiateurs de la pièce (colonne dé
   var n=Math.min(9,Math.max(1,parseInt(v)||1));
   while(r.arts.length<n)r.arts.push({gm:radGm(r),ty:(r.rty||radHTypes(radGm(r))[radHTypes(radGm(r)).length-1]),ht:parseInt(r.rht)||0,len:0,qty:1}); // v155q : config propre (modèle indépendant du 1er radiateur)
   if(r.arts.length>n)r.arts.length=n;
+  if(n>1){for(var ib=0;ib<r.arts.length;ib++){var ab=r.arts[ib];if(!ab.gm){ab.gm=radGm(r);ab.ty=(r.rty||radHTypes(ab.gm)[radHTypes(ab.gm).length-1]);ab.ht=parseInt(r.rht)||0}}} // v155r : dès 2 radiateurs, CHACUN porte sa config (le 1er copie Détail, puis indépendant dans Détail)
+  else if(r.arts[0]){delete r.arts[0].gm;delete r.arts[0].ty;delete r.arts[0].ht} // retour à 1 radiateur = config via Détail (ppRe) comme avant
   var regA=ppEffReg(r),TiA=parseFloat(r.t);if(isNaN(TiA))TiA=ppTb();var dTA=ppDT(regA,TiA);
   var q=ppPi(r,ppCtx()),Preq=q.P*(1+(parseFloat(PP.mg)||0)/100)/n; // part d'UN radiateur
   for(var ia=0;ia<r.arts.length;ia++)r.arts[ia].len=artSugLen(artCfg(r,r.arts[ia]),Preq,dTA,regA,TiA);
@@ -1980,10 +1996,10 @@ function emRender(){ // v152/v153 : onglet Émetteurs — dimensionnement par pi
         var sg=artSugLen(cfg,Part,dTA,regA,TiA);var sgW=(a.len>0)?radPowArt(cfg,dTA,regA,TiA):null;
         var unit=" mm";
         retCell+="<div style='max-width:100%'>"+((nA>1)?("<span style='opacity:.4;font-size:.75rem'>"+(ai+1)+". </span>"):"");
-        if(a.gm){ // v155q : radiateur avec config PROPRE (2e, 3e...) — gamme/type/hauteur/longueur ici
+        if(a.gm){ // v155r : config propre (gamme/type/hauteur) affichée dans Détail — Retenu = longueur seule
           var tysA=radHTypes(a.gm),htsA=radHHts(a.gm,a.ty);
-          retCell+="<select class='pp-in' onchange=\"emArtSet("+i+","+ai+",'gm',this.value)\" style='width:100%;font-size:.72rem' title='Gamme de ce radiateur'>"+Object.keys(SGM).map(function(gk){return "<option value='"+gk+"'"+(a.gm===gk?" selected":"")+">"+SGM[gk]+"</option>"}).join("")+"</select>";
-          retCell+="<select class='pp-in' onchange=\"emArtSet("+i+","+ai+",'ty',this.value)\" style='width:48%;font-size:.72rem' title='Type'>"+tysA.map(function(t){return "<option value='"+t+"'"+(a.ty===t?" selected":"")+">"+t+"</option>"}).join("")+"</select> <select class='pp-in' onchange=\"emArtSet("+i+","+ai+",'ht',this.value)\" style='width:48%;font-size:.72rem' title='Hauteur mm'>"+htsA.map(function(h){return "<option value='"+h+"'"+(parseInt(a.ht)===h?" selected":"")+">"+h+"</option>"}).join("")+"</select>";
+          if(tysA.indexOf(a.ty)<0)a.ty=tysA[tysA.length-1];
+          if(htsA.indexOf(parseInt(a.ht))<0)a.ht=htsA[0];
         }
         retCell+="<select class='pp-in' onchange=\"emArtSet("+i+","+ai+",'len',this.value)\" style='width:64px' title='Longueur mm'>"+lsvA.map(function(x){return "<option value='"+x+"'"+(a.len===x?" selected":"")+">"+x+"</option>"}).join("")+"</select>"+unit+
           " <span onclick=\"emArtDel("+i+","+ai+")\" style='cursor:pointer;opacity:.4' title='"+((nA>1)?"Supprimer ce radiateur (Nb −1)":"Vider la longueur")+"'>✕</span></div>";
@@ -2390,7 +2406,7 @@ function emReport(){ // v155p : impression du module Émetteurs — 1) récap co
     "<div style='font-size:.85rem;opacity:.75;margin-top:2px'>Client : "+(PRJ.name||"-")+"   |   Adresse : "+(PRJ.adr||"-")+"   |   Date : "+isoDate("")+"</div>"+
     "<div style='height:3px;background:#f5b800;margin:8px 0 14px;border-radius:2px'></div></div>";
   h+="<h3 style='margin:10px 0 6px'>Commande fournisseur (réf + prix bruts)</h3>"+(($("em-recap")&&$("em-recap").innerHTML)||"<p>Aucun émetteur retenu.</p>");
-  h+="<h3 style='margin:14px 0 6px'>Émetteurs pièce par pièce (pose)</h3><table class='rep'><tr><th style='width:8%'>Étage</th><th style='width:14%'>Pièce</th><th style='width:44%'>Émetteur retenu</th><th style='width:14%'>Régime</th><th style='width:20%'>Puissance</th></tr>";
+  h+="<h3 style='margin:14px 0 6px'>Émetteurs pièce par pièce (pose)</h3><table class='rep'><tr><th style='width:4%'>Étage</th><th style='width:16%'>Pièce</th><th style='width:46%'>Émetteur retenu</th><th style='width:14%'>Régime</th><th style='width:20%'>Puissance</th></tr>";
   PP.rows.forEach(function(r){if(r.ig||!r.em)return;
     var q=ppPi(r,c);
     var pw=(typeof r.rpw==="number"&&r.rpw>0)?r.rpw:((r.em==="sol")?(q.P||0):emPowOf(r,q,c));
