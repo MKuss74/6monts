@@ -1464,7 +1464,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159c · 09/12/2026 (Hydraulique : acier DN15-80, répartition auto entre tronçons frères)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159d · 09/12/2026 (Hydraulique : libellés Ø ext, marge schéma, bouton sous-tronçon suppl.)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2954,9 +2954,11 @@ function hydDia(t){ // v159 : couple [Ø ext, Ø int] réellement retenu (choix 
   if(!f){var r=hydReco(t);for(var k2=0;k2<tb.ds.length;k2++)if(tb.ds[k2][0]===r)f=tb.ds[k2]}
   return f||tb.ds[0];
 }
-function hydDiaLbl(t,int){ // v159b : libellé Ø avec diamètre EXTÉRIEUR (électrozingué : le DN n'est pas le Ø)
+function hydDiaLbl(t,int){ // v159d : acier = DN ; autres = Ø extérieur seul (ex. Ø 21,3 pour l'EZ)
   var d=hydDia(t),tb=HYD_TUBES[t.tube]||HYD_TUBES.ez;
-  return tb.pre+d[0]+((d[2]!=null&&d[2]!==d[0])?" (ext "+String(d[2]).replace(".",",")+" mm)":"")+((int&&d[1]!=null)?" · int "+String(d[1]).replace(".",","):"");
+  if(t.tube==="ac")return tb.pre+d[0]+((int&&d[1]!=null)?" · int "+String(d[1]).replace(".",","):"");
+  var ext=(d[2]!=null)?d[2]:d[0];
+  return "Ø "+String(ext).replace(".",",");
 }
 function hydVel(t){ // v159 : vitesse de l'eau (m/s) pour le Ø retenu
   var Q=hydFlow(t.id),d=hydDia(t)[1];
@@ -3035,7 +3037,7 @@ function hydRender(){ // v159 : rendu des tronçons + schéma + récap
     h+="<span style='font-size:.8rem"+(v>vmax?"color:#c0392b;font-weight:700":"")+"'>v : <b>"+fmt(v,2)+" m/s</b> (max "+vmax+")</span>";
     if(warn)h+="<span style='font-size:.75rem;color:#c0392b'>"+warn+"</span>";
     h+="<button class='minor' style='margin:0' onclick='hydSplit("+t.id+")'>➕ Séparation</button>";
-    h+="<button class='minor' style='margin:0' onclick='hydAdd("+t.id+",true)'>➕ Sous-tronçon</button>";
+    h+="<button class='minor' style='margin:0' onclick='hydAdd("+t.id+",true)'>➕ Sous-tronçon supplémentaire</button>";
     h+="<button class='minor' style='margin:0' onclick='hydDel("+t.id+")'>🗑️</button></div>";
     h+="<div class='row' style='margin-top:6px'>";
     h+="<div><label>Type de tuyauterie</label><select onchange='hydSet("+t.id+",\"tube\",this.value)'>"+Object.keys(HYD_TUBES).map(function(k){return "<option value='"+k+"'"+(t.tube===k?" selected":"")+">"+HYD_TUBES[k].n+"</option>"}).join("")+"</select></div>";
@@ -3075,7 +3077,7 @@ function hydSVG(){ // v159 : schéma de principe auto (chaudière à gauche, arb
   HYD.tr.filter(function(t){return t.parent==null}).forEach(walk);
   function depth(t){var d=0,p=hydBy(t.parent);while(p){d++;p=hydBy(p.parent)}return d}
   var W=0;HYD.tr.forEach(function(t){var x=X0+depth(t)*DX;if(x+DX>W)W=x+DX});
-  var H=ny+10,sv="<svg viewBox='0 0 "+W+" "+H+"' style='width:100%;min-width:"+Math.max(600,W)+"px;max-width:1400px'>";
+  var H=ny+10,MG=18,sv="<svg viewBox='"+(-MG)+" "+(-MG)+" "+(W+2*MG)+" "+(H+2*MG)+"' style='width:100%;min-width:"+Math.max(600,W+2*MG)+"px;max-width:1400px'>";
   sv+="<circle cx='"+(X0-2)+"' cy='"+(ny/2)+"' r='6' fill='#16324f'/><text x='"+(X0-2)+"' y='"+(ny/2-12)+"' text-anchor='middle' font-size='10' fill='#16324f' font-weight='600'>chaudière</text>";
   HYD.tr.forEach(function(t){
     var x=X0+depth(t)*DX,y=pos[t.id],tb=HYD_TUBES[t.tube]||HYD_TUBES.ez;
