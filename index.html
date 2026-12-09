@@ -594,7 +594,7 @@ del{opacity:.55}
       <div><label>Régime d'eau (étude)</label><select id="pp-reg" onchange="ppSetReg(this.value)">
         <option value="75/65">75/65 °C</option><option value="55/45">55/45 °C</option><option value="45/40">45/40 °C</option><option value="45/35">45/35 °C</option><option value="35/30">35/30 °C</option>
       </select></div>
-      <div><label>Marge émetteur</label><input type="number" id="pp-mg" min="0" max="50" step="1" value="15" style="width:70px" oninput="ppSetMg(this.value)"> %</div>
+      <div><label>Marge émetteur</label><input type="number" id="pp-mg" min="0" max="50" step="1" value="10" style="width:70px" oninput="ppSetMg(this.value)"> %</div>
       <div style="opacity:.7;font-size:.8rem">Régime modifiable par pièce si besoin (option « général » = régime de l'étude).</div>
     </div>
     <div style="overflow-x:auto">
@@ -1034,7 +1034,7 @@ del{opacity:.55}
       <div><button class="pl-mode" id="pl-ob-stair" style="width:100%" onclick="plSetObj('stair')">🪜 Escalier</button></div>
       <div><button class="pl-mode" id="pl-ob-pacout" style="width:100%" onclick="plSetObj('pacout')">❄️ PAC ext</button></div>
       <div><button class="pl-mode" id="pl-ob-pacin" style="width:100%" onclick="plSetObj('pacin')">🌬️ PAC int</button></div>
-      <div><button class="pl-mode" id="pl-ob-clim" style="width:100%" onclick="plSetObj('clim')">❄️ Clim</button></div>
+      <div><button class="pl-mode" id="pl-ob-clim" style="width:100%" onclick="plSetObj('clim')">❄️ Ventilo-C</button></div>
       <div><button class="pl-mode" id="pl-ob-ann" style="width:100%" onclick="plSetObj('ann')">📍 Annotation</button></div>
       <div><button class="pl-mode" id="pl-ob-north" style="width:100%" onclick="plSetObj('north')">🧭 Nord</button></div>
       <div><button class="pl-mode" id="pl-ob-elec" style="width:100%" onclick="plSetObj('elec')">⚡ Coffret élec.</button></div>
@@ -1105,7 +1105,8 @@ del{opacity:.55}
       <div><label>Objet</label><button class="minor" id="pl-objt" style="width:100%">📦</button></div>
       <div><label>Longueur (cm)</label><input type="text" id="pl-obj-w" inputmode="decimal"></div>
       <div id="pl-obj-h-w"><label>Largeur (cm)</label><input type="text" id="pl-obj-h" inputmode="decimal"></div>
-      <div id="pl-rad-t-w" style="display:none"><label>Type radiateur</label><select id="pl-radtype"><option value="11">T11 (6 cm)</option><option value="20">T20 (10 cm)</option><option value="21">T21 (7 cm)</option><option value="22" selected>T22 (10 cm)</option><option value="30">T30 (15 cm)</option><option value="33">T33 (15 cm)</option></select></div>
+      <div id="pl-rad-t-w" style="display:none"><label>Type radiateur</label><select id="pl-radtype"><option value="11">T11 (6 cm)</option><option value="20">T20 (10 cm)</option><option value="21">T21 (7 cm)</option><option value="22" selected>T22 (10 cm)</option><option value="30">T30 (15 cm)</option><option value="33">T33 (15 cm)</option><option value="autre">Autre (relevé)</option></select></div>
+      <div id="pl-vc-t-w" style="display:none"><label>Type ventilo-convecteur</label><select id="pl-vctype" style="width:100%"></select></div>
       <div id="pl-rad-h-w" style="display:none"><label>Hauteur (cm)</label><input type="text" id="pl-radh" inputmode="decimal"></div>
       <div id="pl-fuel-w" style="display:none"><label>Contenance (L)</label><input type="number" id="pl-fuel-cap" min="1" max="20000" inputmode="numeric"></div>
       <div id="pl-pv-w" style="display:none"><label>Format PV</label><select id="pl-pv-ori"><option value="p">Portrait (115 × 178)</option><option value="l">Paysage (178 × 115)</option></select></div>
@@ -1253,7 +1254,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v155v · 09/12/2026 (bouton 📤 Envoyer sur le plan : émetteurs dessinés au centre des pièces, maj sans perdre les déplacements)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v155w · 09/12/2026 (Plans : marge émetteur 10 % par défaut · VC même symbole que radiateur + types Jaga sélectionnables + hauteur · radiateur « Autre (relevé) » hors base · émetteurs envoyés sur le plan cochés À installer + dimensions vérifiées)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"]]; // v152
 var curSub="s-projet";
@@ -1575,7 +1576,7 @@ function calcX(){
 function calc(){updateGeo();calcB();calcC();calcX()}
 
 // --- Pièce par pièce (v135) : répartition de la puissance par pièce, semi-indépendant du reste de l'étude ---
-var PP={src:"man",rows:[],reg:"75/65",mg:15}; // v150 : + régime d'eau global + marge émetteur
+var PP={src:"man",rows:[],reg:"75/65",mg:10}; // v150 : + régime d'eau global + marge émetteur
 // --- v150 : émetteurs ---
 var PP_REGS=["75/65","55/45","45/40","45/35","35/30"]; // régimes d'eau sélectionnables
 // Radiateurs acier (EN 442, ΔT50) : W par mètre linéaire selon type × hauteur (valeurs types toutes marques, ±5 %) — v150
@@ -1861,7 +1862,7 @@ function ppCalc(){ // recalcule les cellules calculées + totaux SANS reconstrui
 function ppRender(){
   $("pp-src").value=PP.src;
   var eR=$("pp-reg");if(eR)eR.value=PP.reg||"75/65";
-  var eM=$("pp-mg");if(eM)eM.value=PP.mg==null?15:PP.mg; // v150
+  var eM=$("pp-mg");if(eM)eM.value=PP.mg==null?10:PP.mg; // v150
   $("pp-fromplan").style.display=PP.src==="plan"?"inline-block":"none";
   var g=geo(),pw=ppPbat();
   $("pp-pw").textContent=pw>0?fmt(pw,0)+" W":"-";
@@ -1977,7 +1978,7 @@ function emArtNb(i,v){ // v155c : nombre de radiateurs de la pièce (colonne dé
   r.rpw=0;emRender()}
 function emRender(){ // v152/v153 : onglet Émetteurs — dimensionnement par pièce, groupé par étage ; v153 : + Retenu & Puissance (éditable au clic)
   var eR=$("pp-reg");if(eR)eR.value=PP.reg||"75/65";
-  var eM=$("pp-mg");if(eM)eM.value=PP.mg==null?15:PP.mg;
+  var eM=$("pp-mg");if(eM)eM.value=PP.mg==null?10:PP.mg;
   var c=ppCtx(),h="";
   var order=PP.rows.map(function(r,i){return i}).sort(function(a,b){return ((typeof PP.rows[a].fl==="number")?PP.rows[a].fl:0)-((typeof PP.rows[b].fl==="number")?PP.rows[b].fl:0)});
   var cur=null,Sum=0,Sn=0,SumR=0;
@@ -2203,7 +2204,7 @@ function currentProjData(){
     rows.push({t:tr.querySelector(".t").value,a:tr.querySelector(".a").value,c:tr.querySelector(".c").value,al:tr.querySelector(".al").value,u:tr.querySelector(".u").value});
   });
   data._rows=rows;
-  data._pp={src:PP.src,reg:PP.reg||"75/65",mg:(typeof PP.mg==="number")?PP.mg:15,rows:JSON.parse(JSON.stringify(PP.rows))}; // v150 : + régime/marge émetteurs
+  data._pp={src:PP.src,reg:PP.reg||"75/65",mg:(typeof PP.mg==="number")?PP.mg:10,rows:JSON.parse(JSON.stringify(PP.rows))}; // v150 : + régime/marge émetteurs
   return data;
 }
 function saveProj(){
@@ -2243,7 +2244,7 @@ function applyProjData(d){
     tr.querySelector(".a").value=r.a;tr.querySelector(".al").value=r.al;
     tr.querySelector(".c").value=r.c;tr.querySelector(".u").value=r.u;
   });
-  if(d._pp){PP.src=d._pp.src||"man";PP.reg=d._pp.reg||"75/65";PP.mg=(typeof d._pp.mg==="number")?d._pp.mg:15;PP.rows=(d._pp.rows||[]).map(function(r){return{n:r.n||"",s:r.s,h:r.h,t:r.t,fl:(typeof r.fl==="number")?r.fl:0,ig:!!r.ig,em:r.em||"",reg:r.reg||"auto",rty:((r.arts&&r.arts[0]&&r.arts[0].gm&&r.arts[0].ty)?r.arts[0].ty:(r.rty||"")),rht:((r.arts&&typeof (r.arts[0]||{}).ht==="number")?r.arts[0].ht:((typeof r.rht==="number")?r.rht:0)),vcf:r.vcf||"strada",vh:(typeof r.vh==="number")?r.vh:0,sdm:(typeof r.sdm==="number")?r.sdm:0,rlen:(typeof r.rlen==="number")?r.rlen:0,rpw:(typeof r.rpw==="number")?r.rpw:0,rgm:((r.arts&&r.arts[0]&&r.arts[0].gm)?r.arts[0].gm:(r.rgm||(RAD_V[r.rty]?"rv":""))),arts:Array.isArray(r.arts)?r.arts.map(function(a){return{len:(typeof a.len==="number")?a.len:0,qty:(typeof a.qty==="number")&&a.qty>0?a.qty:1}}):[],spd:(typeof r.spd==="number")?r.spd:1}}).map(function(r){if(r.em==="rad"&&(r.rgm==="std"||!r.rgm)){r.rgm="rif";r.rlen=(r.rlen>0)?Math.round(r.rlen*10):0;(r.arts||[]).forEach(function(a){a.len=(a.len>0)?Math.round(a.len*10):0})} // v155k : migration standard → Integra Flex (longueurs cm → mm)
+  if(d._pp){PP.src=d._pp.src||"man";PP.reg=d._pp.reg||"75/65";PP.mg=(typeof d._pp.mg==="number")?d._pp.mg:10;PP.rows=(d._pp.rows||[]).map(function(r){return{n:r.n||"",s:r.s,h:r.h,t:r.t,fl:(typeof r.fl==="number")?r.fl:0,ig:!!r.ig,em:r.em||"",reg:r.reg||"auto",rty:((r.arts&&r.arts[0]&&r.arts[0].gm&&r.arts[0].ty)?r.arts[0].ty:(r.rty||"")),rht:((r.arts&&typeof (r.arts[0]||{}).ht==="number")?r.arts[0].ht:((typeof r.rht==="number")?r.rht:0)),vcf:r.vcf||"strada",vh:(typeof r.vh==="number")?r.vh:0,sdm:(typeof r.sdm==="number")?r.sdm:0,rlen:(typeof r.rlen==="number")?r.rlen:0,rpw:(typeof r.rpw==="number")?r.rpw:0,rgm:((r.arts&&r.arts[0]&&r.arts[0].gm)?r.arts[0].gm:(r.rgm||(RAD_V[r.rty]?"rv":""))),arts:Array.isArray(r.arts)?r.arts.map(function(a){return{len:(typeof a.len==="number")?a.len:0,qty:(typeof a.qty==="number")&&a.qty>0?a.qty:1}}):[],spd:(typeof r.spd==="number")?r.spd:1}}).map(function(r){if(r.em==="rad"&&(r.rgm==="std"||!r.rgm)){r.rgm="rif";r.rlen=(r.rlen>0)?Math.round(r.rlen*10):0;(r.arts||[]).forEach(function(a){a.len=(a.len>0)?Math.round(a.len*10):0})} // v155k : migration standard → Integra Flex (longueurs cm → mm)
   if(r.em==="rad"){var g=radGm(r);if(radHTypes(g).indexOf(r.rty)<0)r.rty=radHTypes(g)[radHTypes(g).length-1];if(radHHts(g,r.rty).indexOf(r.rht)<0)r.rht=radHHts(g,r.rty)[0];var T=radTab(r);if(T&&!(r.rlen>0&&T[r.rlen]))r.rlen=0;if(r.em==="rad"&&!r.arts.length&&r.rlen>0)r.arts=[{len:r.rlen,qty:1}]}return r});ppRender();if(typeof emRender==="function")emRender()} // v154 : gammes Radson + revalidation des données v153 // v147 : + étage ; v148 : + ig ; v150 : + émetteurs
   calc();
 }
@@ -2437,10 +2438,10 @@ function emToPlan(){ // v155v : envoyer les émetteurs retenus sur le plan (modu
     var ems=[];
     if(r.em==="rad"){var arts=(r.arts&&r.arts.length)?r.arts:((r.rlen>0)?[{len:r.rlen,qty:1}]:[]);
       arts.forEach(function(a){var cfg=artCfg(r,a);if(!(cfg.len>0))return;
-        ems.push({t:"rad",w:cfg.len/1000,h:(RAD_TYPES[cfg.ty]?RAD_TYPES[cfg.ty].d:0.1),rt:cfg.ty})})}
+        ems.push({t:"rad",w:cfg.len/1000,h:(RAD_TYPES[cfg.ty]?RAD_TYPES[cfg.ty].d:0.1),rt:cfg.ty,hh:(cfg.ht>0)?cfg.ht/1000:null})})} // ht en mm (hauteur radiateur)
     else if(r.em==="vc"){var F=VC_DB[r.vcf||"strada"]||VC_DB.strada;
-      if(F.lbl==="Hauteur")ems.push({t:"clim",w:0.41,h:0.15,rt:r.rty}); // Vertilina : vertical, 41 cm de large
-      else if(r.rht>0)ems.push({t:"clim",w:r.rht/100,h:0.25,rt:r.rty});} // Strada/Vertiga : longueur retenue × profondeur
+      if(F.lbl==="Hauteur")ems.push({t:"clim",w:0.41,h:0.15,rt:r.rty,hh:(r.rht>0)?r.rht/100:null,vcf:r.vcf||"vertilina"}); // Vertilina : vertical, 41 cm de large
+      else if(r.rht>0)ems.push({t:"clim",w:r.rht/100,h:0.25,rt:r.rty,vcf:r.vcf||"strada"});} // Strada/Vertiga : longueur retenue × profondeur
     if(!ems.length){nSk++;return}
     var gap=0.25/PL.scale; // 25 cm entre radiateurs
     var totW=0;ems.forEach(function(e){totW+=e.w/PL.scale});totW+=gap*(ems.length-1);
@@ -2449,10 +2450,10 @@ function emToPlan(){ // v155v : envoyer les émetteurs retenus sur le plan (modu
     var flr=(typeof r.fl==="number")?r.fl:0;
     var ex=(PL.objs||[]).filter(function(o){return o&&o.em===ri});
     for(var k2=0;k2<ems.length;k2++){var o2=ex[k2];
-      if(o2){o2.t=ems[k2].t;o2.w=ems[k2].w;o2.h=ems[k2].h;o2.rt=ems[k2].rt;o2.fl=flr;
+      if(o2){o2.t=ems[k2].t;o2.w=ems[k2].w;o2.h=ems[k2].h;o2.rt=ems[k2].rt;o2.fl=flr;o2.hh=ems[k2].hh;if(ems[k2].vcf)o2.vcf=ems[k2].vcf;o2.nw=true;o2.dim=true; // v155w : À installer + dimensions vérifiées cochées, hauteur + famille VC transmises
         if(Math.abs(o2.x-(o2.emx!=null?o2.emx:exp[k2].x))<0.01&&Math.abs(o2.y-(o2.emy!=null?o2.emy:exp[k2].y))<0.01){o2.x=exp[k2].x;o2.y=exp[k2].y} // pas déplacé → recadrer ; déplacé → position conservée
         o2.emx=exp[k2].x;o2.emy=exp[k2].y;nUp++}
-      else{PL.objs.push({t:ems[k2].t,x:exp[k2].x,y:exp[k2].y,w:ems[k2].w,h:ems[k2].h,rot:0,fl:flr,rt:ems[k2].rt,em:ri,emx:exp[k2].x,emy:exp[k2].y});nAdd++}}
+      else{PL.objs.push({t:ems[k2].t,x:exp[k2].x,y:exp[k2].y,w:ems[k2].w,h:ems[k2].h,rot:0,fl:flr,rt:ems[k2].rt,hh:ems[k2].hh,vcf:ems[k2].vcf,nw:true,dim:true,em:ri,emx:exp[k2].x,emy:exp[k2].y});nAdd++}}
     if(ex.length>ems.length){var rem=ex.slice(ems.length); // moins de radiateurs qu'avant → retirer les surplus non déplacés (déplacés = gardés, détachés)
       rem.forEach(function(o3){if(Math.abs(o3.x-(o3.emx||o3.x))<0.01&&Math.abs(o3.y-(o3.emy||o3.y))<0.01){var ix=PL.objs.indexOf(o3);if(ix>=0)PL.objs.splice(ix,1)}else{o3.em=null}})}
   });
@@ -2722,6 +2723,7 @@ var RAD_TYPES={ // profondeur (m) et puissance W/m2 frontal a dT50 (75/65/20) pa
   "22":{d:0.10,pw:2650},"30":{d:0.15,pw:2900},"33":{d:0.15,pw:3800}};
 function plRadPower(o){ // puissances estimees (W) : 75/65/20 (=dT50) et 45/35/20 (=dT20, loi exponentielle n=1.3)
   if(o.t!=="rad"||!o.hh||o.hh<=0||o.w<=0)return null;
+  if(o.rt==="autre")return null; // v155w : type « Autre (relevé) » : pas de base de puissance → pas d'estimation
   var rt=o.rt||"22",k=RAD_TYPES[rt]||RAD_TYPES["22"];
   var p50=k.pw*o.w*o.hh;
   return{p50:Math.round(p50),p20:Math.round(p50*Math.pow(20/50,1.3))};
@@ -2735,7 +2737,7 @@ var PL_OBJS={ // dimensions standards en metres (modifiables par objet)
   stair:{n:"Escalier",w:0.9,h:2.6},
   pacout:{n:"PAC extérieure",w:1.0,h:0.3},
   pacin:{n:"PAC intérieure",w:0.5,h:0.35},
-  clim:{n:"Climatisation",w:0.87,h:0.3},
+  clim:{n:"Ventilo-convecteur",w:0.87,h:0.3},
   ann:{n:"Annotation",w:0.4,h:0.4},
   north:{n:"Flèche Nord",w:0.3,h:0.3},
   elec:{n:"Coffret électrique",w:0.2,h:0.45},
@@ -2827,9 +2829,10 @@ function plObjSVG(o,oi,gcol){ // dessin centré sur (0,0), en unites du plan (gc
     h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='"+(1.05*kk)+"'/>";
     h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)*0.22+"' fill='none' stroke='"+col+"' stroke-width='"+(0.7*kk)+"'/>";
     h+="<circle cx='0' cy='0' r='"+Math.min(wu,hu)*0.08+"' fill='"+col+"'/>";
-  }else if(o.t==="clim"){ // clim : cassette + volets
-    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='"+(0.95*kk)+"'/>";
-    for(i=1;i<=3;i++)h+="<line x1='"+(x0+wu*0.08)+"' y1='"+(y0+hu*i/4)+"' x2='"+(x0+wu*0.92)+"' y2='"+(y0+hu*i/4)+"' stroke='"+col+"' stroke-width='"+(0.55*kk)+"'/>";
+  }else if(o.t==="clim"){ // v155w : ventilo-convecteur = MÊME symbole que le radiateur (corps + ailettes)
+    h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' fill='#fff' stroke='"+col+"' stroke-width='"+(0.95*kk)+"'/>";
+    var nfc=Math.max(2,Math.round(o.w/0.07));
+    for(i=1;i<nfc;i++)h+="<line x1='"+(x0+wu*i/nfc)+"' y1='"+y0+"' x2='"+(x0+wu*i/nfc)+"' y2='"+(y0+hu)+"' stroke='"+col+"' stroke-width='"+(0.55*kk)+"'/>";
   }else if(o.t==="lav"||o.t==="ev"){ // v99 sanitaire : rect + vasque elliptique + robinet
     h+="<rect x='"+x0+"' y='"+y0+"' width='"+wu+"' height='"+hu+"' rx='2' fill='#fff' stroke='"+col+"' stroke-width='"+(0.95*kk)+"'/>";
     h+="<ellipse cx='0' cy='0' rx='"+(wu*0.32)+"' ry='"+(hu*0.34)+"' fill='none' stroke='"+col+"' stroke-width='"+(0.7*kk)+"'/>";
@@ -2952,11 +2955,12 @@ function plObjShowEdit(){var o=PL.objs[PL.objSel];
   $("pl-obj-dim").checked=!!o.dim;
   $("pl-stair-w").style.display=(o.t==="stair")?"block":"none";
   $("pl-stair-dir").value=(o.dir==="down")?"down":"up";
-  var isRad=o.t==="rad",isPv=o.t==="pv",isTilt=(o.t==="pv"||o.t==="velux"||o.t==="chim");
+  var isRad=o.t==="rad",isClim=(o.t==="clim"),isPv=o.t==="pv",isTilt=(o.t==="pv"||o.t==="velux"||o.t==="chim");
   $("pl-obj-h-w").style.display=(isRad||isPv)?"none":"block";
   if(isPv)$("pl-obj-w").parentNode.style.display="none";else $("pl-obj-w").parentNode.style.display="block";
   $("pl-rad-t-w").style.display=isRad?"block":"none";
-  $("pl-rad-h-w").style.display=isRad?"block":"none";
+  $("pl-vc-t-w").style.display=isClim?"block":"none"; // v155w : type ventilo-convecteur (base Jaga du dimensionnement)
+  $("pl-rad-h-w").style.display=(isRad||isClim)?"block":"none";
   $("pl-fuel-w").style.display=(o.t==="fuel")?"block":"none";
   $("pl-fuel-cap").value=o.cap||"";
   $("pl-tilt-w").style.display=isTilt?"block":"none";
@@ -2965,6 +2969,13 @@ function plObjShowEdit(){var o=PL.objs[PL.objSel];
   if(isPv){$("pl-pv-ori").value=o.ori||"p";$("pl-pv-nx").value=o.nx||1;$("pl-pv-ny").value=o.ny||1}
   if(o.t==="velux"||o.t==="chim")$("pl-obj-h").value=Math.round((o.hs||o.h)*100);
   if(isRad){$("pl-radtype").value=o.rt||"22";$("pl-radh").value=o.hh?Math.round(o.hh*100):""}
+  if(isClim){var vcs=$("pl-vctype"),vcCur=((o.vcf||"strada")+"|"+(o.rt||"")),vcOpts="",vcFnd=false; // v155w : familles/types synchronisés sur VC_DB (strade/vertiga/vertilina)
+    Object.keys(VC_DB).forEach(function(fk){var F=VC_DB[fk];vcOpts+="<optgroup label='"+plEsc(F.name)+"'>";
+      F.types.forEach(function(ty){var v=fk+"|"+ty,sel2=(v===vcCur)?" selected":"";if(v===vcCur)vcFnd=true;vcOpts+="<option value='"+v+"'"+sel2+">"+F.name+" · type "+ty+"</option>"});
+      vcOpts+="</optgroup>"});
+    if(!vcFnd&&o.rt)vcOpts+="<option value='"+vcCur+"' selected>"+(o.vcf||"?")+" · "+(o.rt||"?")+"</option>"; // type envoyé depuis Émetteurs ou ancien : conservé
+    vcs.innerHTML=vcOpts;vcs.value=vcCur;
+    $("pl-radh").value=o.hh?Math.round(o.hh*100):""}
   $("pl-objedit").style.display="grid"}
 function plObjApply(){var o=PL.objs[PL.objSel];if(!o)return;plPush();
   var dimMod=false,dimChk=$("pl-obj-dim").checked; // v75 : dimensions vérifiées (auto-coché seulement si la valeur CHANGE)
@@ -2984,10 +2995,17 @@ function plObjApply(){var o=PL.objs[PL.objSel];if(!o)return;plPush();
   }
   if(o.t==="rad"){ // profondeur imposee par le type + hauteur (pour la puissance)
     o.rt=$("pl-radtype").value||"22";
-    o.h=(RAD_TYPES[o.rt]||RAD_TYPES["22"]).d;
+    if(o.rt!=="autre")o.h=(RAD_TYPES[o.rt]||RAD_TYPES["22"]).d; // v155w : « Autre (relevé) » → largeur/profondeur libre (vieux radiateurs hors base)
     var hh2=parseFloat($("pl-radh").value);
     o.hh=(!isNaN(hh2)&&hh2>5&&hh2<3000)?hh2/100:null;
     if(o.hh&&(phh0===null||Math.abs(hh2-phh0)>0.5))o.dim=true; // hauteur CHANGÉE à la main : dimensions vérifiées
+  }
+  if(o.t==="clim"){ // v155w : type VC (famille + type de la base Jaga) + hauteur
+    var vc2=$("pl-vctype").value.split("|");
+    if(vc2.length===2){o.vcf=vc2[0];o.rt=vc2[1]}
+    var hh3=parseFloat($("pl-radh").value);
+    o.hh=(!isNaN(hh3)&&hh3>5&&hh3<4000)?hh3/100:null;
+    if(o.hh&&(phh0===null||Math.abs(hh3-phh0)>0.5))o.dim=true;
   }
   if(o.t==="pv"){ // champ PV : panneau 115x178, o.h = rangées x (h pente) x cos(inclinaison)
     o.ori=$("pl-pv-ori").value==="l"?"l":"p";
@@ -5136,7 +5154,7 @@ function applyPlanData(d){
   if(d.rooms){PL.rooms=d.rooms}
   else PL.rooms=[{name:"Pièce 1",pts:d.pts||[],closed:!!d.closed,locks:d.locks||[]}]; // anciens plans mono-pièce
   PL.bg=(d.bg&&typeof d.bg.src==="string"&&isFinite(d.bg.x)&&isFinite(d.bg.w)&&d.bg.w>0)?{src:d.bg.src,x:d.bg.x,y:d.bg.y,w:d.bg.w,h:d.bg.h,op:(typeof d.bg.op==="number")?d.bg.op:0.55}:null;PL.bgA=null;PL.bgDrag=null; // v140 : fond de plan
-  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0,dir:(o.dir==="down")?"down":undefined,cap:(o.t==="fuel"&&o.cap)?o.cap:undefined,dim:(o.dim===false||o.dim===true)?o.dim:undefined,sid:(o.t==="cust")?o.sid:undefined,em:(typeof o.em==="number")?o.em:undefined,emx:(typeof o.emx==="number")?o.emx:undefined,emy:(typeof o.emy==="number")?o.emy:undefined}});PL.objSel=-1; // v105 : + sid (symbole importé) ; v107 : sid conservé au rechargement
+  PL.scale=d.scale||0;PL.objs=(d.objs||[]).filter(function(o){return o&&PL_OBJS[o.t]}).map(function(o){return{t:o.t,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,rem:o.rem||"",rt:o.rt||undefined,hh:(typeof o.hh==="number")?o.hh:null,fl:(typeof o.fl==="number")?o.fl:0,dir:(o.dir==="down")?"down":undefined,cap:(o.t==="fuel"&&o.cap)?o.cap:undefined,dim:(o.dim===false||o.dim===true)?o.dim:undefined,sid:(o.t==="cust")?o.sid:undefined,nw:(o.nw===true)?true:undefined,vcf:(o.t==="clim"&&o.vcf)?o.vcf:undefined,em:(typeof o.em==="number")?o.em:undefined,emx:(typeof o.emx==="number")?o.emx:undefined,emy:(typeof o.emy==="number")?o.emy:undefined}});PL.objSel=-1; // v105 : + sid (symbole importé) ; v107 : sid conservé au rechargement
   PL.elevs=(d.elevs||[]).filter(function(e){return e&&PL.rooms[e.ri]&&e.w>=0&&e.w<plSegsOf(PL.rooms[e.ri]).length});PL.elevRC=(typeof d.elevRC==="number"&&d.elevRC>0)?d.elevRC:0.5; // v107 élévations
   PL.floors=(d.floors&&d.floors.length)?d.floors:[{name:"Étage 0"}];PL.floor=Math.max(0,Math.min(typeof d.floor==="number"?d.floor:0,PL.floors.length-1));PL.ghost=null;$("pl-ghost").value="0";$("pl-floorsel")&&plRefreshFloors();
   PL.lines=(d.lines||[]).filter(function(l){return l&&l.a&&l.b&&isFinite(l.a.x)&&isFinite(l.b.x)}).map(function(l){return{a:{x:l.a.x,y:l.a.y},b:{x:l.b.x,y:l.b.y},dash:l.dash?1:0}});PL.lineSel=-1;PL.penL=null;PL.hoverL=null;
