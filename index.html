@@ -168,7 +168,7 @@ del{opacity:.55}
 #pl-print .psvg{margin-top:10px}
 @media print{body.pc-plan section{display:none!important}body.pc-plan header{display:none!important}body.pc-plan #pl-print{display:block!important}}
 @media print{nav,header button,.noprint{display:none}section{display:block!important}header{background:#fff;color:#16324f;box-shadow:none;border-bottom:2px solid #f5b800}header .sub{opacity:.7}body.pc-boiler section:not(#s-boiler){display:none!important}body.pc-bois section:not(#s-bois){display:none!important}body.pc-chauf #s-boiler{display:none!important}body.pc-plan section:not(#s-plans){display:none!important}body.pc-chauf section:not(#s-chauf){display:none!important}} /* v116 : le rapport besoin thermique imprime SEUL, pas les fiches/plan/clim */
-@media print{body.pc-pp section{display:none!important}body.pc-pp #subnav{display:none!important}body.pc-pp #s-chauf{display:block!important}body.pc-pp #s-chauf>*:not(#pp-report){display:none!important}body.pc-pp #pp-report{display:block!important}} @media print{body.pc-em section{display:none!important}body.pc-em #subnav{display:none!important}body.pc-em #s-em{display:block!important}body.pc-em #s-em>*:not(#em-report){display:none!important}body.pc-em #em-report{display:block!important}} /* v155p : impression du récap émetteurs seul */ /* v135 : le pièce par pièce imprime seul (ou avec l'étude si confirmé) */
+@media print{body.pc-pp section{display:none!important}body.pc-pp #subnav{display:none!important}body.pc-pp #s-chauf{display:block!important}body.pc-pp #s-chauf>*:not(#pp-report){display:none!important}body.pc-pp #pp-report{display:block!important}} #em-report{display:none} @media print{body.pc-em section{display:none!important}body.pc-em #subnav{display:none!important}body.pc-em #s-em{display:block!important}body.pc-em #s-em>*:not(#em-report){display:none!important}body.pc-em #em-report{display:block!important}} /* v155p : impression du récap émetteurs seul */ /* v135 : le pièce par pièce imprime seul (ou avec l'étude si confirmé) */
 @media print{#pp-report .rep{font-size:.72rem}#pp-report .rep th{padding:2px 6px;font-size:.72rem}#pp-report .rep td{padding:1px 6px}}
 @media print{.rep.psel{border:2.5px solid #f5b800;border-radius:12px;overflow:hidden;box-shadow:0 0 0 4px #fdf3d3;margin:4px 0 8px}} /* v136 : cadre doré du bloc puissance retenue, impression uniquement */
 </style>
@@ -609,8 +609,8 @@ del{opacity:.55}
       <button class="minor" onclick="prjSave()">💾 Sauvegarder le projet</button>
       <button class="minor" onclick="printRap('em')">🖨️ Imprimer le récapitulatif</button>
     </div>
-    <div id="em-report"></div>
   </div>
+  <div id="em-report"></div>
 </section>
 
 <section id="s-boiler">
@@ -1252,7 +1252,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v155p · 09/12/2026 (sol : déduction dans Détail ; boutons sauvegarde + impression récap)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v155q · 09/12/2026 (radiateurs indépendants ; récap prix unit./total ; impression corrigée ; sol 35/30)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"]]; // v152
 var curSub="s-projet";
@@ -1926,17 +1926,20 @@ function emPwEdit(i){ // v153 : saisie de la puissance catalogue réelle (clic s
   var r=PP.rows[i];if(!r)return;var cur=(typeof r.rpw==="number"&&r.rpw>0)?r.rpw:"";
   var v=prompt("Puissance catalogue de l'émetteur retenu (W)\nVide ou 0 = valeur calculée automatiquement.",cur);
   if(v===null)return;emSet(i,"rpw",v)}
-function emArtSet(i,ai,k,v){ // v155c : modif d'un radiateur de la liste (longueur uniquement — modèle/type/hauteur = colonne Détail)
+function emArtSet(i,ai,k,v){ // v155q : chaque radiateur (2e, 3e...) porte SA PROPRE config gamme/type/hauteur dans Retenu
   var r=PP.rows[i];if(!r||!r.arts||!r.arts[ai])return;var a=r.arts[ai];
   if(k==="len"){a.len=Math.max(0,parseFloat(v)||0)}
   if(k==="qty"){a.qty=Math.min(9,Math.max(1,parseInt(v)||1))}
+  if(k==="gm"){a.gm=v;var tys=radHTypes(a.gm);if(tys.indexOf(a.ty)<0)a.ty=tys[tys.length-1];var hs=radHHts(a.gm,a.ty);if(hs.indexOf(parseInt(a.ht))<0)a.ht=hs[0];a.len=0}
+  if(k==="ty"){a.ty=v;var hs2=radHHts(a.gm,a.ty);if(hs2.indexOf(parseInt(a.ht))<0)a.ht=hs2[0];a.len=0}
+  if(k==="ht"){a.ht=parseInt(v)||0;a.len=0}
   r.rpw=0;emRender()}
 function emArtDel(i,ai){var r=PP.rows[i];if(!r||!r.arts)return;if(r.arts.length>1){r.arts.splice(ai,1)}else{r.arts[ai].len=0}r.rpw=0;emRender()} // v155b : ✕ = Nb −1 (ou vide la seule ligne)
 function emArtNb(i,v){ // v155c : nombre de radiateurs de la pièce (colonne dédiée) — propose la longueur de chaque radiateur (besoin ÷ nb)
   var r=PP.rows[i];if(!r)return;
   if(!r.arts||!r.arts.length)r.arts=[{len:((r.rlen>0)?r.rlen:0),qty:1}];
   var n=Math.min(9,Math.max(1,parseInt(v)||1));
-  while(r.arts.length<n)r.arts.push({len:0,qty:1});
+  while(r.arts.length<n)r.arts.push({gm:radGm(r),ty:(r.rty||radHTypes(radGm(r))[radHTypes(radGm(r)).length-1]),ht:parseInt(r.rht)||0,len:0,qty:1}); // v155q : config propre (modèle indépendant du 1er radiateur)
   if(r.arts.length>n)r.arts.length=n;
   var regA=ppEffReg(r),TiA=parseFloat(r.t);if(isNaN(TiA))TiA=ppTb();var dTA=ppDT(regA,TiA);
   var q=ppPi(r,ppCtx()),Preq=q.P*(1+(parseFloat(PP.mg)||0)/100)/n; // part d'UN radiateur
@@ -1966,18 +1969,23 @@ function emRender(){ // v152/v153 : onglet Émetteurs — dimensionnement par pi
       var regA=ppEffReg(r),TiA=parseFloat(r.t);if(isNaN(TiA))TiA=c.Tb;var dTA=ppDT(regA,TiA);
       var Part=Preq/nA;
       var gA=radGm(r);
-      nbCell="<input type='number' min='1' max='9' class='pp-in' style='width:26px;padding:1px 2px;font-size:.75rem' value='"+nA+"' onchange=\"emArtNb("+i+",this.value)\" title='Nombre de radiateurs dans la pièce (proposition = besoin ÷ nb)'>";
-      var T0=radTab(r);var lsv=T0?Object.keys(T0).map(Number).sort(function(x,y){return x-y}):[];
+      nbCell="<input type='number' min='1' max='9' class='pp-in' style='width:26px;padding:1px 2px;font-size:.75rem' value='"+nA+"' onchange=\"emArtNb("+i+",this.value)\" title='Nombre de radiateurs dans la pièce (proposition = besoin ÷ nb ; à partir du 2e, chaque radiateur a son PROPRE modèle dans Retenu)'>";
       var SGM={rif:"Integra Flex",rrf:"Ramo Flex",rpf:"Parada Flex",rv:"Vertical",rkf:"Kos/Faro V",uni8:"uni.8"};
       var sL=[],rL=[],pL=[];
-      retCell="<div style='display:flex;flex-direction:column;gap:2px'>";
+      retCell="<div style='display:flex;flex-direction:column;gap:3px'>";
       r.arts.forEach(function(a,ai){
-        if(lsv.length&&lsv.indexOf(a.len)<0)a.len=0; // longueur invalide après changement de Détail
         var cfg=artCfg(r,a);
+        var Tc=radTab({rgm:cfg.gm,rty:cfg.ty,rht:cfg.ht});var lsvA=Tc?Object.keys(Tc).map(Number).sort(function(x,y){return x-y}):[];
+        if(lsvA.length&&lsvA.indexOf(a.len)<0)a.len=0; // longueur invalide pour CETTE config (v155q : config propre par radiateur)
         var sg=artSugLen(cfg,Part,dTA,regA,TiA);var sgW=(a.len>0)?radPowArt(cfg,dTA,regA,TiA):null;
         var unit=" mm";
-        retCell+="<div style='max-width:100%'>"+((nA>1)?("<span style='opacity:.4;font-size:.75rem'>"+(ai+1)+". </span>"):"")+
-          "<select class='pp-in' onchange=\"emArtSet("+i+","+ai+",'len',this.value)\" style='width:64px' title='Longueur mm'>"+lsv.map(function(x){return "<option value='"+x+"'"+(a.len===x?" selected":"")+">"+x+"</option>"}).join("")+"</select>"+unit+
+        retCell+="<div style='max-width:100%'>"+((nA>1)?("<span style='opacity:.4;font-size:.75rem'>"+(ai+1)+". </span>"):"");
+        if(a.gm){ // v155q : radiateur avec config PROPRE (2e, 3e...) — gamme/type/hauteur/longueur ici
+          var tysA=radHTypes(a.gm),htsA=radHHts(a.gm,a.ty);
+          retCell+="<select class='pp-in' onchange=\"emArtSet("+i+","+ai+",'gm',this.value)\" style='width:100%;font-size:.72rem' title='Gamme de ce radiateur'>"+Object.keys(SGM).map(function(gk){return "<option value='"+gk+"'"+(a.gm===gk?" selected":"")+">"+SGM[gk]+"</option>"}).join("")+"</select>";
+          retCell+="<select class='pp-in' onchange=\"emArtSet("+i+","+ai+",'ty',this.value)\" style='width:48%;font-size:.72rem' title='Type'>"+tysA.map(function(t){return "<option value='"+t+"'"+(a.ty===t?" selected":"")+">"+t+"</option>"}).join("")+"</select> <select class='pp-in' onchange=\"emArtSet("+i+","+ai+",'ht',this.value)\" style='width:48%;font-size:.72rem' title='Hauteur mm'>"+htsA.map(function(h){return "<option value='"+h+"'"+(parseInt(a.ht)===h?" selected":"")+">"+h+"</option>"}).join("")+"</select>";
+        }
+        retCell+="<select class='pp-in' onchange=\"emArtSet("+i+","+ai+",'len',this.value)\" style='width:64px' title='Longueur mm'>"+lsvA.map(function(x){return "<option value='"+x+"'"+(a.len===x?" selected":"")+">"+x+"</option>"}).join("")+"</select>"+unit+
           " <span onclick=\"emArtDel("+i+","+ai+")\" style='cursor:pointer;opacity:.4' title='"+((nA>1)?"Supprimer ce radiateur (Nb −1)":"Vider la longueur")+"'>✕</span></div>";
         sL.push(SGM[cfg.gm]+" "+cfg.ty+" · H "+cfg.ht+" · L "+cfg.len+unit);
         rL.push(facqArtRef(cfg));pL.push(facqArtPrix(cfg));
@@ -2005,7 +2013,7 @@ function emRender(){ // v152/v153 : onglet Émetteurs — dimensionnement par pi
       "<td><select class='pp-in' onchange=\"ppRe("+i+",'em',this.value)\" style='width:100%'><option value=''></option><option value='rad'"+(r.em==="rad"?" selected":"")+">Radiateur</option><option value='sol'"+(r.em==="sol"?" selected":"")+">Chauffage sol</option><option value='vc'"+(r.em==="vc"?" selected":"")+">Ventilo-convecteur</option></select></td>"+
       "<td><select class='pp-in' onchange=\"ppRe("+i+",'reg',this.value)\" style='width:100%' title=\"Régime propre à la pièce (général = régime de l'étude)\"><option value='auto'"+(r.reg&&r.reg!=="auto"?"":" selected")+">général</option>"+PP_REGS.map(function(g){return "<option value='"+g+"'"+(r.reg===g?" selected":"")+">"+g+"</option>"}).join("")+"</select></td>"+
       "<td>"+ppDetailSel(i,r)+"</td>"+
-      "<td style='font-size:.8rem'>"+(r.ig?"-":ppSug(r,q,c).txt)+"</td>"+
+      ((r.em==="sol"&&!r.ig)?"<td style='font-size:.8rem;position:relative'><div style='position:absolute;left:0;top:2px;width:340%'>"+ppSug(r,q,c).txt+"</div></td>":"<td style='font-size:.8rem'>"+(r.ig?"-":ppSug(r,q,c).txt)+"</td>")+
       "<td>"+(r.ig?"-":retCell)+"</td>"+
       "<td>"+(r.ig?"-":pwCell)+"</td>"+
       "<td>"+(r.ig?"-":refCell)+"</td>"+
@@ -2034,10 +2042,10 @@ function emRender(){ // v152/v153 : onglet Émetteurs — dimensionnement par pi
       rc[kv2].qty+=1}});
   var rh="";
   if(rcO.length){var tot=0;
-    rh+="<h4 style='margin:14px 0 6px;font-size:.85rem'>📋 Récapitulatif des émetteurs</h4><div style='overflow-x:auto'><table style='width:100%;min-width:640px;border-collapse:collapse;font-size:.8rem'><thead><tr style='background:#16324f;color:#fff;text-align:left'><th style='padding:4px 8px'>Sélection</th><th style='padding:4px 6px;width:44px'>Qté</th><th style='padding:4px 6px;width:90px'>Distributeur</th><th style='padding:4px 6px;width:130px'>Réf</th><th style='padding:4px 6px;width:100px;text-align:right' title='Prix unitaire, puis total selon la quantité'>Prix € u/t</th></tr></thead><tbody>";
+    rh+="<h4 style='margin:14px 0 6px;font-size:.85rem'>📋 Récapitulatif des émetteurs</h4><div style='overflow-x:auto'><table style='width:100%;min-width:700px;border-collapse:collapse;font-size:.8rem'><thead><tr style='background:#16324f;color:#fff;text-align:left'><th style='padding:4px 8px'>Sélection</th><th style='padding:4px 6px;width:44px'>Qté</th><th style='padding:4px 6px;width:90px'>Distributeur</th><th style='padding:4px 6px;width:130px'>Réf</th><th style='padding:4px 6px;width:90px;text-align:right'>Prix unit. €</th><th style='padding:4px 6px;width:90px;text-align:right'>Total €</th></tr></thead><tbody>";
     rcO.forEach(function(k){var e=rc[k];var px=(e.px!=null)?e.px*e.qty:null;if(px!=null)tot+=px;
-      rh+="<tr style='border-bottom:1px solid #e3e9ec'><td style='padding:4px 8px'>"+ppEsc(e.sel)+"</td><td style='padding:4px 6px'><b>"+e.qty+"</b></td><td style='padding:4px 6px'>"+e.dist+"</td><td style='padding:4px 6px'>"+e.ref+"</td><td style='padding:4px 6px;text-align:right'>"+((px!=null)?(fmt(e.px,2)+((e.qty>1)?(" / "+fmt(px,2)):"")):"—")+"</td></tr>"});
-    rh+="</tbody>"+((tot>0)?"<tfoot><tr style='background:#f5f7f9;font-weight:600'><td colspan='4' style='padding:4px 8px'>Σ prix brut distributeur</td><td style='padding:4px 6px;text-align:right'>"+fmt(tot,2)+" €</td></tr>":"")+"</tfoot></table></div>";}
+      rh+="<tr style='border-bottom:1px solid #e3e9ec'><td style='padding:4px 8px'>"+ppEsc(e.sel)+"</td><td style='padding:4px 6px'><b>"+e.qty+"</b></td><td style='padding:4px 6px'>"+e.dist+"</td><td style='padding:4px 6px'>"+e.ref+"</td><td style='padding:4px 6px;text-align:right'>"+((e.px!=null)?fmt(e.px,2):"—")+"</td><td style='padding:4px 6px;text-align:right'>"+((px!=null)?fmt(px,2):"—")+"</td></tr>"});
+    rh+="</tbody>"+((tot>0)?"<tfoot><tr style='background:#f5f7f9;font-weight:600'><td colspan='5' style='padding:4px 8px'>Σ prix brut distributeur</td><td style='padding:4px 6px;text-align:right'>"+fmt(tot,2)+" €</td></tr>":"")+"</tfoot></table></div>";}
   $("em-recap").innerHTML=rh;
   $("em-sum").innerHTML=PP.rows.length?"":"<p class='hint'>Aucune pièce : encodez d'abord les pièces dans l'onglet « Pièce par pièce ».</p>";
 }function ppMoveFloor(i,v){if(!PP.rows[i])return;PP.rows[i].fl=parseInt(v)||0;ppRender()} // v147 : déplacer une pièce vers un autre étage
@@ -2382,11 +2390,11 @@ function emReport(){ // v155p : impression du module Émetteurs — 1) récap co
     "<div style='font-size:.85rem;opacity:.75;margin-top:2px'>Client : "+(PRJ.name||"-")+"   |   Adresse : "+(PRJ.adr||"-")+"   |   Date : "+isoDate("")+"</div>"+
     "<div style='height:3px;background:#f5b800;margin:8px 0 14px;border-radius:2px'></div></div>";
   h+="<h3 style='margin:10px 0 6px'>Commande fournisseur (réf + prix bruts)</h3>"+(($("em-recap")&&$("em-recap").innerHTML)||"<p>Aucun émetteur retenu.</p>");
-  h+="<h3 style='margin:14px 0 6px'>Émetteurs pièce par pièce (pose)</h3><table class='rep'><tr><th>Étage</th><th>Pièce</th><th>Émetteur retenu</th><th>Régime</th><th>Puissance</th></tr>";
+  h+="<h3 style='margin:14px 0 6px'>Émetteurs pièce par pièce (pose)</h3><table class='rep'><tr><th style='width:8%'>Étage</th><th style='width:14%'>Pièce</th><th style='width:44%'>Émetteur retenu</th><th style='width:14%'>Régime</th><th style='width:20%'>Puissance</th></tr>";
   PP.rows.forEach(function(r){if(r.ig||!r.em)return;
     var q=ppPi(r,c);
     var pw=(typeof r.rpw==="number"&&r.rpw>0)?r.rpw:((r.em==="sol")?(q.P||0):emPowOf(r,q,c));
-    h+="<tr><td>"+plEsc(ppFlName((typeof r.fl==="number")?r.fl:0))+"</td><td>"+plEsc(r.n||"-")+"</td><td>"+plEsc(ppEmLabel(r))+"</td><td>"+ppEffReg(r)+"</td><td>"+((pw>0)?(fmt(pw,0)+" W"):"-")+"</td></tr>"});
+    h+="<tr><td>"+plEsc(ppFlName((typeof r.fl==="number")?r.fl:0))+"</td><td>"+plEsc(r.n||"-")+"</td><td>"+plEsc(ppEmLabel(r))+"</td><td>"+((r.em==="sol")?"35/30":ppEffReg(r))+"</td><td>"+((pw>0)?(fmt(pw,0)+" W"):"-")+"</td></tr>"});
   h+="</table>";
   $("em-report").innerHTML=h;
 }
