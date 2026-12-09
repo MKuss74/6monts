@@ -47,6 +47,7 @@ body.pc-boiler #s-home{display:none!important}}
 .tile h3{margin:10px 0 6px;color:var(--accent)}
 .tile p{font-size:.85rem;opacity:.7;margin:0}
 .subnav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#em-tbody td{overflow-wrap:anywhere;vertical-align:top}
 .subnav button{flex:1;min-width:110px;border:1px solid #cfd8dc;background:#fff;color:var(--accent);border-radius:10px;padding:7px 6px;font-size:.8rem;font-weight:600;cursor:pointer}
 .subnav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
 #th-report{display:none}
@@ -597,8 +598,8 @@ del{opacity:.55}
       <div style="opacity:.7;font-size:.8rem">Régime modifiable par pièce si besoin (option « général » = régime de l'étude).</div>
     </div>
     <div style="overflow-x:auto">
-      <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:.78rem">
-        <thead><tr style="background:#16324f;color:#fff;text-align:left"><th style="padding:4px 8px;width:8.5%">Pièce</th><th style="padding:4px 4px;width:4.4%;white-space:nowrap" title="Surface de la pièce">Surf. m²</th><th style="padding:4px 4px;width:4.6%;white-space:nowrap" title="Puissance à émettre (W)">Puiss. (W)</th><th style="padding:4px 1px;width:2.6%" title="Nombre de radiateurs dans la pièce">Nb</th><th style="padding:4px 4px;width:7.2%">Émetteur</th><th style="padding:4px 4px;width:7.4%">Régime</th><th style="padding:4px 4px;width:18%">Détail</th><th style="padding:4px 4px;width:8.4%">Suggestion</th><th style="padding:4px 4px;width:10.5%">Retenu</th><th style="padding:4px 4px;width:4.6%;white-space:nowrap" title="Puissance retenue (W)">Puiss. W</th><th style="padding:4px 4px;width:10.5%">Sélection</th><th style="padding:4px 4px;width:7.2%" title="Réf distributeur (FACQ pour Radson, JAGA pour ventilo)">Réf dist.</th><th style="padding:4px 4px;width:4.5%" title="Prix brut distributeur">Prix €</th><th style="padding:4px 2px;width:1.6%"></th></tr></thead>
+      <table style="width:100%;min-width:1024px;table-layout:fixed;border-collapse:collapse;font-size:.78rem">
+        <thead><tr style="background:#16324f;color:#fff;text-align:left"><th style="padding:4px 8px;width:8.5%">Pièce</th><th style="padding:4px 4px;width:4.6%" title="Surface de la pièce">Surf.<br>m²</th><th style="padding:4px 4px;width:4.8%" title="Puissance à émettre (W)">Puiss.<br>(W)</th><th style="padding:4px 1px;width:2.6%" title="Nombre de radiateurs dans la pièce">Nb</th><th style="padding:4px 4px;width:7.2%">Émetteur</th><th style="padding:4px 4px;width:7.4%">Régime</th><th style="padding:4px 4px;width:18%">Détail</th><th style="padding:4px 4px;width:8.4%">Suggestion</th><th style="padding:4px 4px;width:10.2%">Retenu</th><th style="padding:4px 4px;width:4.8%" title="Puissance retenue (W)">Puiss.<br>W</th><th style="padding:4px 4px;width:10.2%">Sélection</th><th style="padding:4px 4px;width:7.2%" title="Réf distributeur (FACQ pour Radson, JAGA pour ventilo)">Réf dist.</th><th style="padding:4px 4px;width:4.5%" title="Prix brut distributeur">Prix €</th><th style="padding:4px 2px;width:1.6%"></th></tr></thead>
         <tbody id="em-tbody"></tbody>
       </table>
     </div>
@@ -1245,7 +1246,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v155h · 09/12/2026 (Fix min-width)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v155i · 09/12/2026 (Titres 2 lignes + anti-débordement)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"]]; // v152
 var curSub="s-projet";
@@ -1954,7 +1955,7 @@ function emRender(){ // v152/v153 : onglet Émetteurs — dimensionnement par pi
         var cfg=artCfg(r,a);
         var sg=artSugLen(cfg,Part,dTA);var sgW=(a.len>0)?radPowArt(cfg,dTA):null;
         var unit=(gA==="std")?" cm":" mm";
-        retCell+="<div style='white-space:nowrap'>"+((nA>1)?("<span style='opacity:.4;font-size:.75rem'>"+(ai+1)+". </span>"):"")+
+        retCell+="<div style='max-width:100%'>"+((nA>1)?("<span style='opacity:.4;font-size:.75rem'>"+(ai+1)+". </span>"):"")+
           ((gA!=="std")?("<select class='pp-in' onchange=\"emArtSet("+i+","+ai+",'len',this.value)\" style='width:64px' title='Longueur mm'>"+lsv.map(function(x){return "<option value='"+x+"'"+(a.len===x?" selected":"")+">"+x+"</option>"}).join("")+"</select>"+unit)
             :("<input type='number' class='pp-in' step='10' min='0' style='width:42px' value='"+(a.len||"")+"' onchange=\"emArtSet("+i+","+ai+",'len',this.value)\" title='Longueur (cm)'> cm"))+
           " <span onclick=\"emArtDel("+i+","+ai+")\" style='cursor:pointer;opacity:.4' title='"+((nA>1)?"Supprimer ce radiateur (Nb −1)":"Vider la longueur")+"'>✕</span>"+
