@@ -986,25 +986,25 @@ del{opacity:.55}
       <div><label>Accès extérieur (remarques)</label><input type="text" id="ep-acces" placeholder="ex. ruelle pavée, tout-à-côté…"></div>
     </div>
     <div class="row">
-      <div><label>Ventilation basse VB présente</label><select id="ep-vb"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
-      <div><label>Ventilation haute VH présente</label><select id="ep-vh"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
+      <div><label>Ventilation chaufferie</label><select id="ep-vent"><option value=""></option><option value="aucune">Aucune</option><option value="presente">Présente</option><option value="aprevoir">À prévoir</option></select></div>
     </div>
-    <div class="kpi">
-      <div><div class="lab">Air comburant mini (VB ou VH, 30 cm²/kW)</div><div class="val" id="ep-ventcalc">-</div></div>
-      <div><div class="lab">Ø conduit équivalent mini</div><div class="val" id="ep-ventdia">-</div></div>
-    </div>
-    <p class="hint">Règle chaufferie (P &lt; 70 kW) : 30 cm²/kW d'amenée d'air (grille basse VB) + évacuation haute VH équivalente. Chaudière pellets : vérifier aussi la notice (amenée d'air directe possible). Le calcul se base sur la puissance envisagée ou, à défaut, de l'installation actuelle.</p>
-    <div class="row" style="margin-top:8px;background:#fdf3d3;border:1px solid #f5b800;border-radius:10px;padding:8px">
-      <div><label>Citerne mazout à évacuer ?</label><select id="ep-cit"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
-      <div><label>Contenance</label><select id="ep-cit-cap"><option value=""></option><option value="lt3000">&lt; 3000 L</option><option value="gt3000">&gt; 3000 L</option><option value="autre">Autre</option></select></div>
+    <div id="ep-cit-bloc" style="background:#fdf3d3;border:1px solid #f5b800;border-radius:10px;padding:8px;margin-top:8px">
+      <div style="font-weight:700;font-size:.9rem;margin-bottom:6px">🛢️ Citerne mazout à évacuer</div>
+      <div class="row">
+        <div><label>Présente ?</label><select id="ep-cit"><option value=""></option><option value="oui">Oui</option><option value="non">Non</option></select></div>
+        <div><label>Contenance</label><select id="ep-cit-cap"><option value=""></option><option value="lt3000">&lt; 3000 L</option><option value="gt3000">&gt; 3000 L</option><option value="autre">Autre</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>Volume citerne (L, si &gt; 3000)</label><input type="number" id="ep-cit-vol" min="0" step="100"></div>
+        <div><label>Type citerne</label><select id="ep-cit-type"><option value=""></option><option value="acier">Acier</option><option value="pe">PE</option><option value="autre">Autre</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>Lieu citerne</label><select id="ep-cit-lieu"><option value=""></option><option value="cave">Cave</option><option value="garage">Garage / RdC</option><option value="enterree">Enterrée</option><option value="autre">Autre</option></select></div>
+        <div><label>Notes citerne / neutralisation</label><input type="text" id="ep-cit-notes" placeholder="ex. dégazage + évacuation par société agréée"></div>
+      </div>
     </div>
     <div class="row">
-      <div><label>Volume citerne (L, si &gt; 3000)</label><input type="number" id="ep-cit-vol" min="0" step="100"></div>
-      <div><label>Type citerne</label><select id="ep-cit-type"><option value=""></option><option value="acier">Acier</option><option value="pe">PE</option><option value="autre">Autre</option></select></div>
-    </div>
-    <div class="row">
-      <div><label>Lieu citerne</label><select id="ep-cit-lieu"><option value=""></option><option value="cave">Cave</option><option value="garage">Garage / RdC</option><option value="enterree">Enterrée</option><option value="autre">Autre</option></select></div>
-      <div><label>Notes citerne / neutralisation</label><input type="text" id="ep-cit-notes" placeholder="ex. dégazage + évacuation par société agréée"></div>
+      <div style="grid-column:1/-1"><label>Remarques chaufferie :</label><textarea id="ep-rem-chauf" rows="2" style="min-height:0"></textarea></div>
     </div>
   </div>
   <div class="card">
@@ -1441,7 +1441,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v158a · 09/12/2026 (Fiche pellets : blocs circuits séparés, circuit 3 = boiler, Fusio, section 6 épurée)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v158b · 09/12/2026 (Fiche pellets : section 3 - select ventilation chaufferie, cadre jaune citerne, champ remarques)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"]]; // v152
 var curSub="s-projet";
@@ -2774,17 +2774,10 @@ function pelCalc(){ // v157 : calculs et affichages conditionnels de la fiche pe
   $("ep-cir3-dia").parentNode.style.display=(b3&&b3!=="aucun")?"block":"none";
   $("ep-ecs-det").parentNode.style.display=$("ep-ecs").value==="separe"?"block":"none";
   $("ep-dech-lieu").parentNode.style.display=$("ep-dech").value==="non"?"block":"none";
-  $("ep-cit-vol").parentNode.style.display=$("ep-cit").value==="oui"?"block":"none";
-  $("ep-cit-type").parentNode.style.display=$("ep-cit").value==="oui"?"block":"none";
-  $("ep-cit-lieu").parentNode.style.display=$("ep-cit").value==="oui"?"block":"none";
-  $("ep-cit-notes").parentNode.style.display=$("ep-cit").value==="oui"?"block":"none";
-  var pn=parseFloat($("ep-pn").value)||parseFloat($("ep-pn-old").value)||0;
-  if(pn>0){
-    var A=30*pn;
-    var dia=Math.sqrt(400*A/Math.PI);
-    $("ep-ventcalc").textContent=Math.round(A)+" cm² ("+(Math.round(A)/100).toFixed(2).replace(".",",")+" m²) pour "+pn+" kW";
-    $("ep-ventdia").textContent="Ø "+Math.ceil(dia/10)*10+" mm ou carré "+Math.round(Math.sqrt(A)*10)+" × "+Math.round(Math.sqrt(A)*10)+" mm";
-  }else{$("ep-ventcalc").textContent="-";$("ep-ventdia").textContent="-"}
+  var cb=$("ep-cit-bloc");
+  ["ep-cit-cap","ep-cit-vol","ep-cit-type","ep-cit-lieu","ep-cit-notes"].forEach(function(id){
+    var el=$(id);if(el&&el.parentNode)el.parentNode.style.display=$("ep-cit").value==="oui"?"block":"none";
+  });
   $("ep-pr-info").textContent="Projet : "+(PRJ.name||"-")+"   |   Adresse : "+((PRJ.adr||"").replace(/\n/g," · ")||"-")+"   |   Date : "+($("ep-date").value||"-");
 }
 function pelData(){var d={};document.querySelectorAll("#s-pel input,#s-pel select,#s-pel textarea").forEach(function(el){if(!el.id)return;d[el.id]=el.type==="checkbox"?el.checked:el.value});return d}
@@ -2833,7 +2826,7 @@ function pelGroups(){ // v157 : sections de la fiche pellets pour impression et 
   }
   sec("1 · Contexte",[["Motif / contexte",val("ep-motif"),1],["Projet",PRJ.name||""],["Adresse",(PRJ.adr||"").replace(/\n/g," · ")],["Date",val("ep-date")],["Concerne",val("ep-concerne")],["Nb personnes (ECS)",val("ep-users")],["Surface chauffée (m²)",val("ep-surface")]]);
   sec("2 · Installation existante",[["Appareil existant",val("ep-modele")],["Puissance actuelle (kW)",val("ep-pn-old")],["Année",val("ep-annee")],["Consommation (chaudière + appoint)",val("ep-conso"),1],["Production ECS",val("ep-ecs")+(val("ep-ecs-det")?" : "+val("ep-ecs-det"):"")],["Nb personnes ECS",val("ep-users")]]);
-  sec("3 · Chaufferie & ventilation",[["Étage",val("ep-etage")],["HsP (m)",val("ep-hsp")],["Hauteur cheminée (m)",val("ep-hchem")],["Décharge dans la chaufferie",val("ep-dech")],["Lieu de décharge",val("ep-dech-lieu")],["Largeur portes mesurées",val("ep-portes")+(val("ep-portes-det")?" : "+val("ep-portes-det"):"")],["Accès extérieur",val("ep-acces")],["VB basse",val("ep-vb")],["VH haute",val("ep-vh")],["Air comburant mini",($("ep-ventcalc")||{}).textContent||""],["Ø équivalent mini",($("ep-ventdia")||{}).textContent||""],["Citerne à évacuer",val("ep-cit")],["Contenance",val("ep-cit-cap")],["Volume (L)",val("ep-cit-vol")],["Type",val("ep-cit-type")],["Lieu",val("ep-cit-lieu")],["Notes citerne",val("ep-cit-notes")]]);
+  sec("3 · Chaufferie & ventilation",[["Étage",val("ep-etage")],["HsP (m)",val("ep-hsp")],["Hauteur cheminée (m)",val("ep-hchem")],["Décharge dans la chaufferie",val("ep-dech")],["Lieu de décharge",val("ep-dech-lieu")],["Largeur portes mesurées",val("ep-portes")+(val("ep-portes-det")?" : "+val("ep-portes-det"):"")],["Accès extérieur",val("ep-acces")],["Ventilation chaufferie",val("ep-vent")],["Citerne à évacuer",val("ep-cit")],["Contenance",val("ep-cit-cap")],["Volume (L)",val("ep-cit-vol")],["Type",val("ep-cit-type")],["Lieu",val("ep-cit-lieu")],["Notes citerne",val("ep-cit-notes")],["Remarques",val("ep-rem-chauf"),1]]);
   sec("4 · Conduit de fumée",[["Type",val("ep-conduit")],["Ø intérieur (mm)",val("ep-conduit-d")],["État",val("ep-conduit-etat")],["Hauteur (m)",val("ep-hauteur")],["Remarques",val("ep-rem-conduit"),1]]);
   sec("5 · Circuit & régulation",(function(){
     var R=[["Ballon tampon",val("ep-tampon")],["Volume tampon actuel (L)",val("ep-tampon-vol")]];
