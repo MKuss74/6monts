@@ -1255,7 +1255,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v156 · 09/12/2026 (Plans : outil 📏 mesure — 2 points, distance réelle + horizontale/verticale affichées)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v156a · 09/12/2026 (fix calibrage fond de plan : l'échelle du dessin est maintenant prise en compte, plus de décalage fond/murs)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"]]; // v152
 var curSub="s-projet";
@@ -3953,12 +3953,15 @@ function plBgTap(p){ // 2 taps sur le fond = calibrage : longueur réelle → l'
   if(!PL.bgA){PL.bgA={x:p.x,y:p.y};return}
   var A={x:PL.bgA.x,y:PL.bgA.y};PL.bgA=null;
   var d=plDist(A,p);if(d<plRad(6))return;
-  var defv=(Math.round(d)/100).toFixed(2);
+  if(!(PL.scale>0)){ // v156a : aucune échelle définie → on en fixe une (1 px = 1 cm) pour que fond ET dessin vivent dans le même monde
+    plPush();PL.scale=0.01;
+  }
+  var defv=(d*PL.scale).toFixed(2); // v156a : valeur proposée = ce que ces 2 points mesurent ACTUELLEMENT en réel (cohérent avec l'outil 📏)
   var v=prompt("Longueur réelle entre les 2 points marqués\n(ex. un mur de longueur connue, en m) :",defv+" m");
   if(v==null)return;
   var L=plParseLen(v);
   if(!(L>0)){alert("Longueur invalide (ex. 4.25 m ou 425 cm).");return}
-  var f=(L*100)/d;
+  var f=L/(d*PL.scale); // v156a : BUG CORRIGÉ — avant : f=(L*100)/d supposait 1 px = 1 cm SANS tenir compte de PL.scale → fond faux dès que l'échelle venait d'un mur (décalage de quelques %)
   PL.bg={src:PL.bg.src,x:A.x+(PL.bg.x-A.x)*f,y:A.y+(PL.bg.y-A.y)*f,w:PL.bg.w*f,h:PL.bg.h*f,op:PL.bg.op}; // nouvel objet : l'historique garde l'ancien intact
 }
 function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;if(m!=="len")PL.meas=null;PL.posOp=null;PL.panning=null;PL.pinch=null;PL.roomDrag=null;PL.objDrag=null;PL.lineDrag=null;PL._lex=-1;PL.hoverP0=null;PL.bgA=null;if(PL.drag>=0)PL.drag=-1;PL.snapped=false;plPtrs={};if(m!=="line"){PL.penL=null;PL.hoverL=null}if(m!=="pipe"){PL.penP=null;PL.hoverP=null;PL.hoverP0=null;PL.curPipe=-1;PL.pipeSplit=false;PL.pipeFit=null;PL.fitSel=-1}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plRampHide();$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");$("pl-pipebar").style.display=(m==="pipe"?"block":"none");$("pl-bgbar").style.display=(m==="bg"&&PL.bg)?"block":"none";["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();if(m==="pipe"){plPipeHi();plPipeSplitHi();plPipeLautoHi();plPipeFitHi()}if(m==="bg"&&!PL.bg)plBgImport();plRender()}
