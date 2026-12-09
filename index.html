@@ -757,7 +757,7 @@ del{opacity:.55}
         <p>Relevé chaufferie bois : appareil, conduit de fumée, ventilation, circuit, stockage</p>
       </div>
       <div class="tile" onclick="goPel()">
-        <div class="ico">🌰</div><h3>Fiche Chaudière pellets</h3>
+        <div class="ico"><svg viewBox="0 0 64 64" style="width:30px;height:30px;vertical-align:middle"><ellipse cx="32" cy="56" rx="26" ry="4" fill="#000" opacity="0.08"/><g transform="rotate(-16 18 26)"><path d="M10 26 L10 44 A8 4 0 0 0 26 44 L26 26 Z" fill="#C9A26B"/><ellipse cx="18" cy="26" rx="8" ry="4" fill="#E8D3AC"/><ellipse cx="18" cy="26" rx="4.5" ry="2.2" fill="none" stroke="#C9A26B" stroke-width="1"/></g><g transform="rotate(14 44 30)"><path d="M36 30 L36 48 A8 4 0 0 0 52 48 L52 30 Z" fill="#B98B54"/><ellipse cx="44" cy="30" rx="8" ry="4" fill="#DFC494"/><ellipse cx="44" cy="30" rx="4.5" ry="2.2" fill="none" stroke="#B98B54" stroke-width="1"/></g><g transform="rotate(-6 30 52)"><path d="M24 48 L24 58 A6 3 0 0 0 36 58 L36 48 Z" fill="#D3B27E"/><ellipse cx="30" cy="48" rx="6" ry="3" fill="#EAD9B4"/></g></svg></div><h3>Fiche Chaudière pellets</h3>
         <p>Relevé chaudière pellets (Okofen, Easypell) : chaufferie, conduit, silo &amp; vis, livraison vrac</p>
       </div>
     </div>
@@ -924,7 +924,7 @@ del{opacity:.55}
 
 <section id="s-pel">
   <div class="print-only pel-printhead" style="display:none">
-    <span style="display:inline-block;background:#fff;border-radius:8px;padding:3px;line-height:0;vertical-align:-12px;margin-right:8px"><svg viewBox="0 0 512 512" style="width:34px;height:34px"><circle cx="392" cy="118" r="22" fill="#16324F"/><path d="M0 400 L55 348 L100 372 L158 300 L215 352 L272 312 L332 362 L392 326 L448 360 L512 338 L512 512 L0 512 Z" fill="#F7DB8E" opacity="0.7"/><path d="M0 470 L40 396 L76 420 L112 330 L146 362 L188 272 L230 344 L272 304 L314 356 L358 318 L404 386 L456 354 L512 408 L512 512 L0 512 Z" fill="#F5B800"/><path d="M188 272 L206 306 L192 310 L208 332 L180 306 L192 300 L178 296 Z" fill="#FFFFFF" opacity="0.95"/><path d="M112 330 L126 356 L114 359 L127 374 L104 354 L115 349 L105 346 Z" fill="#FFFFFF" opacity="0.9"/><text x="256" y="470" text-anchor="middle" font-family="Segoe UI,Helvetica Neue,Arial,sans-serif" font-size="470" font-weight="800" fill="#16324F" fill-opacity="0.85">6</text></svg></span>
+    <span style="display:inline-block;background:#fff;border-radius:8px;padding:3px;line-height:0;vertical-align:-12px;margin-right:8px"><svg viewBox="0 0 64 64" style="width:40px;height:40px"><ellipse cx="32" cy="56" rx="26" ry="4" fill="#000" opacity="0.08"/><g transform="rotate(-16 18 26)"><path d="M10 26 L10 44 A8 4 0 0 0 26 44 L26 26 Z" fill="#C9A26B"/><ellipse cx="18" cy="26" rx="8" ry="4" fill="#E8D3AC"/><ellipse cx="18" cy="26" rx="4.5" ry="2.2" fill="none" stroke="#C9A26B" stroke-width="1"/></g><g transform="rotate(14 44 30)"><path d="M36 30 L36 48 A8 4 0 0 0 52 48 L52 30 Z" fill="#B98B54"/><ellipse cx="44" cy="30" rx="8" ry="4" fill="#DFC494"/><ellipse cx="44" cy="30" rx="4.5" ry="2.2" fill="none" stroke="#B98B54" stroke-width="1"/></g><g transform="rotate(-6 30 52)"><path d="M24 48 L24 58 A6 3 0 0 0 36 58 L36 48 Z" fill="#D3B27E"/><ellipse cx="30" cy="48" rx="6" ry="3" fill="#EAD9B4"/></g></svg></span>
     <strong style="font-size:1.15rem">6Monts · Fiche chaudière pellets</strong>
     <div id="ep-pr-info" style="font-size:.85rem;opacity:.75;margin-top:2px"></div>
     <div style="height:3px;background:#f5b800;margin:8px 0 14px;border-radius:2px"></div>
@@ -1022,12 +1022,11 @@ del{opacity:.55}
       <div><label>Diamètre intérieur (mm)</label><input type="number" id="ep-conduit-d" min="0" step="10" placeholder="ex. 80-130 selon chaudière"></div>
     </div>
     <div class="row">
-      <div><label>État apparent</label><select id="ep-conduit-etat"><option value=""></option><option value="bon">Bon</option><option value="moyen">Moyen</option><option value="mauvais">Mauvais (fissures, joints)</option><option value="inconnu">Inconnu</option></select></div>
-      <div><label>Dernier ramonage</label><input type="text" id="ep-ramonage" placeholder="ex. il y a 2 ans / inconnu"></div>
+      <div><label>État</label><select id="ep-conduit-etat"><option value=""></option><option value="tuber">À tuber</option><option value="remplacer">À remplacer</option><option value="creer">À créer</option></select></div>
+      <div><label>Hauteur (m)</label><input type="number" id="ep-hauteur" min="0" step="0.5" placeholder="ex. 8"></div>
     </div>
     <div class="row">
-      <div><label>Dévoiement (coudes)</label><input type="text" id="ep-devoiement" placeholder="ex. 2 coudes 45°"></div>
-      <div><label>Dépassement de toit / tirage</label><input type="text" id="ep-tirage" placeholder="ex. 1 m au-dessus du faîtage, bon tirage"></div>
+      <div style="flex:1"><label>Remarques</label><textarea id="ep-rem-conduit" rows="2" placeholder="ex. dévoiement, dépassement de toit, tirage, tubage existant..."></textarea></div>
     </div>
   </div>
   <div class="card">
@@ -1425,7 +1424,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v157 · 09/12/2026 (Fiche chantier chaudière pellets Okofen / Easypell : chaufferie, conduit, silo & vis, livraison vrac, impression + PDF/email)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v157a · 09/12/2026 (Fiche pellets : logo granulés, conduit de fumée : état à tuber/à remplacer/à créer, hauteur, remarques)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"]]; // v152
 var curSub="s-projet";
@@ -2810,7 +2809,7 @@ function pelGroups(){ // v157 : sections de la fiche pellets pour impression et 
   sec("1 · Contexte",[["Motif / contexte",val("ep-motif"),1],["Projet",PRJ.name||""],["Adresse",(PRJ.adr||"").replace(/\n/g," · ")],["Date",val("ep-date")],["Concerne",val("ep-concerne")],["Nb personnes (ECS)",val("ep-users")],["Surface chauffée (m²)",val("ep-surface")]]);
   sec("2 · Installation existante",[["Appareil existant",val("ep-modele")],["Puissance actuelle (kW)",val("ep-pn-old")],["Année",val("ep-annee")],["Consommation (chaudière + appoint)",val("ep-conso"),1],["Thermostat",val("ep-thermo")+(val("ep-thermo-lieu")?" (lieu : "+val("ep-thermo-lieu")+")":"")+(val("ep-thermo-fil")?" · "+val("ep-thermo-fil"):"")],["Câblage thermostat",val("ep-thermo-cable")],["Production ECS",val("ep-ecs")+(val("ep-ecs-det")?" : "+val("ep-ecs-det"):"")],["Nb personnes ECS",val("ep-users")]]);
   sec("3 · Chaufferie & ventilation",[["Étage",val("ep-etage")],["HsP (m)",val("ep-hsp")],["Hauteur cheminée (m)",val("ep-hchem")],["Décharge dans la chaufferie",val("ep-dech")],["Lieu de décharge",val("ep-dech-lieu")],["Largeur portes mesurées",val("ep-portes")+(val("ep-portes-det")?" : "+val("ep-portes-det"):"")],["Accès extérieur",val("ep-acces")],["VB basse",val("ep-vb")],["VH haute",val("ep-vh")],["Air comburant mini",($("ep-ventcalc")||{}).textContent||""],["Ø équivalent mini",($("ep-ventdia")||{}).textContent||""],["Citerne à évacuer",val("ep-cit")],["Contenance",val("ep-cit-cap")],["Volume (L)",val("ep-cit-vol")],["Type",val("ep-cit-type")],["Lieu",val("ep-cit-lieu")],["Notes citerne",val("ep-cit-notes")]]);
-  sec("4 · Conduit de fumée",[["Type",val("ep-conduit")],["Ø intérieur (mm)",val("ep-conduit-d")],["État",val("ep-conduit-etat")],["Dernier ramonage",val("ep-ramonage")],["Dévoiement",val("ep-devoiement")],["Dépassement / tirage",val("ep-tirage")]]);
+  sec("4 · Conduit de fumée",[["Type",val("ep-conduit")],["Ø intérieur (mm)",val("ep-conduit-d")],["État",val("ep-conduit-etat")],["Hauteur (m)",val("ep-hauteur")],["Remarques",val("ep-rem-conduit"),1]]);
   sec("5 · Circuit & sécurité",[["Ballon tampon",val("ep-tampon")],["Volume tampon (L)",val("ep-tampon-vol")],["Circulateur / régulation",val("ep-circ")],["Vase d'expansion",val("ep-vase")],["Sécurités",val("ep-secu")],["Émetteurs",val("ep-emet")],["Remarques",val("ep-rem-circ"),1]]);
   sec("6 · Projet pellets & stockage",[["Marque",val("ep-marque")],["Modèle envisagé",val("ep-new-modele")],["Puissance envisagée (kW)",val("ep-pn")],["Ballon tampon prévu (L)",val("ep-new-tampon")],["Silo pellets",val("ep-silo-type")],["Volume / capacité silo",val("ep-silo-vol")],["Distance silo → chaudière (vis)",val("ep-silo-dist")],["Accès livraison vrac",val("ep-livr")],["Consommation estimée",val("ep-conso-est")],["ECS / ballon prévu",val("ep-ecs-new")],["Remarques",val("ep-rem"),1]]);
   return G;
