@@ -1254,7 +1254,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v155w · 09/12/2026 (Plans : marge émetteur 10 % par défaut · VC même symbole que radiateur + types Jaga sélectionnables + hauteur · radiateur « Autre (relevé) » hors base · émetteurs envoyés sur le plan cochés À installer + dimensions vérifiées)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v155x · 09/12/2026 (VC sur plan : largeur = type (16 -> 16 cm), hauteur transmise (Vertiga H 200, Vertilina taille retenue) ; même symbole que radiateur)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"]]; // v152
 var curSub="s-projet";
@@ -2440,8 +2440,8 @@ function emToPlan(){ // v155v : envoyer les émetteurs retenus sur le plan (modu
       arts.forEach(function(a){var cfg=artCfg(r,a);if(!(cfg.len>0))return;
         ems.push({t:"rad",w:cfg.len/1000,h:(RAD_TYPES[cfg.ty]?RAD_TYPES[cfg.ty].d:0.1),rt:cfg.ty,hh:(cfg.ht>0)?cfg.ht/1000:null})})} // ht en mm (hauteur radiateur)
     else if(r.em==="vc"){var F=VC_DB[r.vcf||"strada"]||VC_DB.strada;
-      if(F.lbl==="Hauteur")ems.push({t:"clim",w:0.41,h:0.15,rt:r.rty,hh:(r.rht>0)?r.rht/100:null,vcf:r.vcf||"vertilina"}); // Vertilina : vertical, 41 cm de large
-      else if(r.rht>0)ems.push({t:"clim",w:r.rht/100,h:0.25,rt:r.rty,vcf:r.vcf||"strada"});} // Strada/Vertiga : longueur retenue × profondeur
+      if(F.lbl==="Hauteur")ems.push({t:"clim",w:0.41,h:(parseInt(r.rty,10)>0)?parseInt(r.rty,10)/100:0.16,rt:r.rty,hh:(r.rht>0)?r.rht/100:null,vcf:r.vcf||"vertilina"}); // Vertilina : vertical, 41 cm de long, largeur = type (16 -> 16 cm), hauteur = taille retenue
+      else if(r.rht>0)ems.push({t:"clim",w:r.rht/100,h:(parseInt(r.rty,10)>0)?parseInt(r.rty,10)/100:0.16,rt:r.rty,hh:(r.vcf==="vertiga")?2:null,vcf:r.vcf||"strada"});} // Strada/Vertiga : longueur retenue x largeur = type ; Vertiga H 200 cm, Strada hauteur a saisir (35-95)
     if(!ems.length){nSk++;return}
     var gap=0.25/PL.scale; // 25 cm entre radiateurs
     var totW=0;ems.forEach(function(e){totW+=e.w/PL.scale});totW+=gap*(ems.length-1);
@@ -2737,7 +2737,7 @@ var PL_OBJS={ // dimensions standards en metres (modifiables par objet)
   stair:{n:"Escalier",w:0.9,h:2.6},
   pacout:{n:"PAC extérieure",w:1.0,h:0.3},
   pacin:{n:"PAC intérieure",w:0.5,h:0.35},
-  clim:{n:"Ventilo-convecteur",w:0.87,h:0.3},
+  clim:{n:"Ventilo-convecteur",w:0.87,h:0.16},
   ann:{n:"Annotation",w:0.4,h:0.4},
   north:{n:"Flèche Nord",w:0.3,h:0.3},
   elec:{n:"Coffret électrique",w:0.2,h:0.45},
@@ -3003,6 +3003,7 @@ function plObjApply(){var o=PL.objs[PL.objSel];if(!o)return;plPush();
   if(o.t==="clim"){ // v155w : type VC (famille + type de la base Jaga) + hauteur
     var vc2=$("pl-vctype").value.split("|");
     if(vc2.length===2){o.vcf=vc2[0];o.rt=vc2[1]}
+    var vt2=parseInt(o.rt,10);if(!isNaN(vt2)&&vt2>0&&vt2<100)o.h=vt2/100; // v155x : largeur du VC = type (type 16 -> 16 cm)
     var hh3=parseFloat($("pl-radh").value);
     o.hh=(!isNaN(hh3)&&hh3>5&&hh3<4000)?hh3/100:null;
     if(o.hh&&(phh0===null||Math.abs(hh3-phh0)>0.5))o.dim=true;
