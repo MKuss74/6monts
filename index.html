@@ -597,7 +597,7 @@ del{opacity:.55}
       <div style="opacity:.7;font-size:.8rem">Régime modifiable par pièce si besoin (option « général » = régime de l'étude).</div>
     </div>
     <div style="overflow-x:auto">
-      <table style="width:100%;min-width:1500px;table-layout:fixed;border-collapse:collapse;font-size:.78rem">
+      <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:.78rem">
         <thead><tr style="background:#16324f;color:#fff;text-align:left"><th style="padding:4px 8px;width:8.5%">Pièce</th><th style="padding:4px 4px;width:4.4%;white-space:nowrap" title="Surface de la pièce">Surf. m²</th><th style="padding:4px 4px;width:4.6%;white-space:nowrap" title="Puissance à émettre (W)">Puiss. (W)</th><th style="padding:4px 1px;width:2.6%" title="Nombre de radiateurs dans la pièce">Nb</th><th style="padding:4px 4px;width:7.2%">Émetteur</th><th style="padding:4px 4px;width:7.4%">Régime</th><th style="padding:4px 4px;width:18%">Détail</th><th style="padding:4px 4px;width:8.4%">Suggestion</th><th style="padding:4px 4px;width:10.5%">Retenu</th><th style="padding:4px 4px;width:4.6%;white-space:nowrap" title="Puissance retenue (W)">Puiss. W</th><th style="padding:4px 4px;width:10.5%">Sélection</th><th style="padding:4px 4px;width:7.2%" title="Réf distributeur (FACQ pour Radson, JAGA pour ventilo)">Réf dist.</th><th style="padding:4px 4px;width:4.5%" title="Prix brut distributeur">Prix €</th><th style="padding:4px 2px;width:1.6%"></th></tr></thead>
         <tbody id="em-tbody"></tbody>
       </table>
@@ -1245,7 +1245,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v155g · 09/12/2026 (Table 100% fenêtre)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v155h · 09/12/2026 (Fix min-width)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"]]; // v152
 var curSub="s-projet";
