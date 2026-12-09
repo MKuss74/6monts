@@ -1464,7 +1464,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159b · 09/12/2026 (Hydraulique : Ø ext électrozingué, vitesses 1,0/0,8/0,5, 1 case par radiateur)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159c · 09/12/2026 (Hydraulique : acier DN15-80, répartition auto entre tronçons frères)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2902,8 +2902,9 @@ var HYD={tr:[],nid:1,vmax:{tech:1.0,gaine:0.8,vie:0.5}}; // v159b : vitesses max
 var HYD_ZONES={tech:"Local technique",gaine:"Gaine / caisson",vie:"GT / pièces de vie"};
 var HYD_TUBES={
   ez:{n:"Électrozingué",pre:"DN",ds:[[15,12.5,21.3],[20,18.1,26.9],[25,24.9,33.7],[32,33.6,42.4],[40,39.5,48.3],[50,51.5,60.3]]},
-  mc:{n:"Multicouche Uponor",pre:"Ø",ds:[[16,12],[20,15],[26,20],[32,26]]},
-  cu:{n:"Cuivre",pre:"Ø",ds:[[15,13],[18,16],[22,20],[28,26],[35,32],[42,39]]}
+  ac:{n:"Acier",pre:"DN",ds:[[15,12.5,21.3],[20,18.1,26.9],[25,24.9,33.7],[32,33.6,42.4],[40,39.5,48.3],[50,51.5,60.3],[65,66.5,76.1],[80,79.5,88.9]]},
+  mc:{n:"Multicouche Uponor",pre:"Ø",ds:[[16,12,16],[20,15,20],[26,20,26],[32,26,32]]},
+  cu:{n:"Cuivre",pre:"Ø",ds:[[15,13,15],[18,16,18],[22,20,22],[28,26,28],[35,32,35],[42,39,42]]}
 };
 function hydBy(id){return HYD.tr.filter(function(x){return x.id===id})[0]||null}
 function hydKids(id){return HYD.tr.filter(function(x){return x.parent===id})}
@@ -2926,10 +2927,15 @@ function hydEms(){ // v159b : émetteurs desservis - 1 case PAR RADIATEUR si plu
   });
   return out;
 }
-function hydFlow(id){ // v159 : débit L/h d'un tronçon = ses émetteurs + tous ses descendants
+function hydBelow(id){ // v159c : union des émetteurs desservis par les descendants
+  var s={};
+  function add(i){hydKids(i).forEach(function(k){(k.ems||[]).forEach(function(e){s[e]=1});add(k.id)})}
+  add(id);return s;
+}
+function hydFlow(id){ // v159c : débit L/h = émetteurs DIRECTS (non déjà pris en dessous) + débits des enfants
   var t=hydBy(id);if(!t)return 0;
-  var ems=hydEms(),q=0;
-  (t.ems||[]).forEach(function(i){var e=null;for(var k=0;k<ems.length;k++)if(ems[k].k===i)e=ems[k];if(e&&e.pw>0)q+=e.pw/(e.dT*1.163)});
+  var ems=hydEms(),below=hydBelow(id),q=0;
+  (t.ems||[]).forEach(function(i){if(below[i])return;var e=null;for(var k=0;k<ems.length;k++)if(ems[k].k===i)e=ems[k];if(e&&e.pw>0)q+=e.pw/(e.dT*1.163)});
   hydKids(id).forEach(function(k){q+=hydFlow(k.id)});
   return q;
 }
@@ -2950,7 +2956,7 @@ function hydDia(t){ // v159 : couple [Ø ext, Ø int] réellement retenu (choix 
 }
 function hydDiaLbl(t,int){ // v159b : libellé Ø avec diamètre EXTÉRIEUR (électrozingué : le DN n'est pas le Ø)
   var d=hydDia(t),tb=HYD_TUBES[t.tube]||HYD_TUBES.ez;
-  return tb.pre+d[0]+((d[2]!=null)?" (ext "+String(d[2]).replace(".",",")+" mm)":"")+((int&&d[1]!=null)?" · int "+String(d[1]).replace(".",","):"");
+  return tb.pre+d[0]+((d[2]!=null&&d[2]!==d[0])?" (ext "+String(d[2]).replace(".",",")+" mm)":"")+((int&&d[1]!=null)?" · int "+String(d[1]).replace(".",","):"");
 }
 function hydVel(t){ // v159 : vitesse de l'eau (m/s) pour le Ø retenu
   var Q=hydFlow(t.id),d=hydDia(t)[1];
@@ -2968,11 +2974,13 @@ function hydPool(t){ // v159 : émetteurs proposés = ceux du parent (racine = t
 }
 function hydAdd(parent,inherit){ // v159 : nouveau tronçon (inherit = hérite des émetteurs du parent)
   var ems=[];
-  if(parent!=null){var p=hydBy(parent);if(p)ems=(p.ems||[]).slice()}
+  if(parent!=null&&inherit){var p=hydBy(parent);if(p)ems=(p.ems||[]).slice()}
   HYD.tr.push({id:HYD.nid++,parent:parent,tube:"ez",zone:(parent==null?"tech":"vie"),dia:0,len:0,ems:ems});
   hydRender();
 }
-function hydSplit(id){hydAdd(id,true);hydAdd(id,true)} // v159 : séparation → 2 sous-tronçons
+function hydSplit(id){ /* v159c : séparation, le 1er garde tout, le 2e démarre vide (pas de double comptage) */
+  hydAdd(id,true);hydAdd(id,false);hydRender();
+}
 function hydDel(id){ // v159 : supprime le tronçon ET ses descendants
   var t=hydBy(id);if(!t)return;
   function count(i){var k=hydKids(i),c=1;k.forEach(function(x){c+=count(x.id)});return c}
@@ -2989,7 +2997,16 @@ function hydSet(id,k,v){var t=hydBy(id);if(!t)return;
 }
 function hydEm(id,i,chk){var t=hydBy(id);if(!t)return;
   t.ems=t.ems||[];
-  if(chk){if(t.ems.indexOf(i)<0)t.ems.push(i)}
+  if(chk){
+    if(t.ems.indexOf(i)<0)t.ems.push(i);
+    if(t.parent!=null){ // v159c : un émetteur déjà pris par un tronçon frère (ou son sous-arbre) est enlevé automatiquement
+      hydKids(t.parent).forEach(function(s){
+        if(s.id===id)return;
+        function unck(x){x.ems=(x.ems||[]).filter(function(e){return e!==i});hydKids(x.id).forEach(unck)}
+        unck(s);
+      });
+    }
+  }
   else{t.ems=t.ems.filter(function(x){return x!==i})}
   hydRender();
 }
@@ -3011,7 +3028,7 @@ function hydRender(){ // v159 : rendu des tronçons + schéma + récap
   function card(t,depth){
     var Q=hydFlow(t.id),dia=hydDia(t),v=hydVel(t),vmax=hydVmax(t.zone),tb=HYD_TUBES[t.tube]||HYD_TUBES.ez;
     var pool=hydPool(t);
-    var warn=hydDup(t.id)?"⚠ un émetteur est desservi plusieurs fois dans ce tronçon ou ses sous-tronçons (débit compté en double) - décochez-le où il ne doit pas être":"";
+    var warn="";
     h+="<div style='"+(depth?"margin-left:20px;border-left:2px solid #f5b800;padding-left:10px;":"")+"margin-top:10px;background:#fafbfc;border:1px solid #e3e9ec;border-radius:10px;padding:10px'>";
     h+="<div style='display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center'><b style='font-size:.95rem'>Tronçon "+hydName(t)+"</b>";
     h+="<span style='font-size:.8rem'>Q : <b>"+fmt(Q,0)+" L/h</b></span>";
@@ -3024,7 +3041,7 @@ function hydRender(){ // v159 : rendu des tronçons + schéma + récap
     h+="<div><label>Type de tuyauterie</label><select onchange='hydSet("+t.id+",\"tube\",this.value)'>"+Object.keys(HYD_TUBES).map(function(k){return "<option value='"+k+"'"+(t.tube===k?" selected":"")+">"+HYD_TUBES[k].n+"</option>"}).join("")+"</select></div>";
     h+="<div><label>Zone</label><select onchange='hydSet("+t.id+",\"zone\",this.value)'>"+Object.keys(HYD_ZONES).map(function(k){return "<option value='"+k+"'"+(t.zone===k?" selected":"")+">"+HYD_ZONES[k]+" ("+hydVmax(k)+" m/s)</option>"}).join("")+"</select></div>";
     h+="<div><label>Ø préconisé</label><input readonly style='background:#f2f6f8;font-weight:600' value='"+hydDiaLbl(t)+"'></div>";
-    h+="<div><label>Ø retenu (modifiable)</label><select onchange='hydSet("+t.id+",\"dia\",this.value)'><option value='0'"+(!t.dia?" selected":"")+">= préconisé</option>"+tb.ds.map(function(d){return "<option value='"+d[0]+"'"+(t.dia===d[0]?" selected":"")+">"+tb.pre+d[0]+((d[2]!=null)?" · ext "+String(d[2]).replace(".",","):"")+" · int "+String(d[1]).replace(".",",")+"</option>"}).join("")+"</select></div>";
+    h+="<div><label>Ø retenu (modifiable)</label><select onchange='hydSet("+t.id+",\"dia\",this.value)'><option value='0'"+(!t.dia?" selected":"")+">= préconisé</option>"+tb.ds.map(function(d){return "<option value='"+d[0]+"'"+(t.dia===d[0]?" selected":"")+">"+tb.pre+d[0]+((d[2]!=null&&d[2]!==d[0])?" · ext "+String(d[2]).replace(".",","):"")+" · int "+String(d[1]).replace(".",",")+"</option>"}).join("")+"</select></div>";
     h+="<div><label>Longueur A/R (m)</label><input type='number' min='0' step='0.5' value='"+(t.len||0)+"' oninput=\"hydSet("+t.id+",'len',this.value)\"></div>";
     h+="</div>";
     if(pool.length){
