@@ -1252,7 +1252,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v155t · 09/12/2026 (Détail VC comme radiateurs ; suggestion VC = taille + puissance ; colonne Étage réduite)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v155u · 09/12/2026 (Détail VC : gamme + 3 champs sur 1 ligne ; suggestion VC « L xxx cm · xxx W »)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"]]; // v152
 var curSub="s-projet";
@@ -1760,7 +1760,7 @@ function ppSug(r,q,c){ // v150 : suggestion d'émetteur pour la ligne (retourne 
       if(!pick&&spd!==2)for(var k3=0;k3<szs.length;k3++){var pw2=P[szs[k3]];var ph=(pw2[2]!=null?pw2[2]:0)*fac; // passe 2 : vitesse max (sauf si déjà choisie)
         if(ph>=Preq){pick={sz:szs[k3],p:ph};spd=2;break}}
       if(!pick){var mx=P[szs[szs.length-1]]||[0,0,0];return {txt:"⚠ "+F.name+" "+r.rty+" insuffisant même en vitesse max ("+fmt((mx[2]!=null?mx[2]:mx[1]||0)*fac,0)+" W)"};}
-      return {txt:(F.lbl||"Taille")+" "+fmt(pick.sz,0)+" cm · "+fmt(pick.p,0)+" W"+(spd===2?" (vitesse max)":"")}; // v155t : comme les radiateurs — uniquement la valeur manquante (taille) et la puissance
+      return {txt:(F.lbl||"Taille").charAt(0).toUpperCase()+" "+fmt(pick.sz,0)+" cm · "+fmt(pick.p,0)+" W"+(spd===2?" (vitesse max)":"")}; // v155u : exactement comme les radiateurs — « L 140 cm · 3 592 W »
     }
     var wm50=(F.w[r.rty]||{})[r.rht];if(!wm50)return {txt:"taille invalide"};
     var wm=wm50*(VC_FAC[reg]||1); // W/m au régime (facteurs Jaga)
@@ -1920,10 +1920,11 @@ function ppDetailSel(i,r){ // v150 : colonne Détail — selects selon l'émette
       });
       return hd}
     var g=radGm(r);var tys=radHTypes(g);var hts=radHHts(g,r.rty||tys[tys.length-1]);return "<select class='pp-in' onchange=\"ppRe("+i+",'rgm',this.value)\" style='width:100%' title='Gamme'>"+GM.map(function(x){return "<option value='"+x[0]+"'"+(g===x[0]?" selected":"")+">"+x[1]+"</option>"}).join("")+"</select><br><select class='pp-in' onchange=\"ppRe("+i+",'rty',this.value)\" style='width:48%' title='Type'>"+opt(tys,r.rty||tys[tys.length-1])+"</select> <select class='pp-in' onchange=\"ppRe("+i+",'rht',this.value)\" style='width:48%' title='Hauteur mm'>"+opt(hts,r.rht||hts[0])+"</select>"}; // v154 : gamme Radson
-  if(r.em==="vc"){var F=VC_DB[r.vcf||"strada"]; // v155t : présentation comme les radiateurs — gamme seule en haut, type/caisson/vitesse en dessous
-    var third=(F.vhts)?" <select class='pp-in' onchange=\"ppRe("+i+",'vh',this.value)\" style='width:34%' title='Hauteur du caisson (cm) — sans effet sur la puissance'>"+opt(F.vhts,r.vh||50)+"</select>":((F.info)?" <span style='opacity:.55;font-size:.75rem;white-space:nowrap'>"+F.info+" (fixe)</span>":"");
-    var spd=(r.spd==null?1:r.spd);var spdSel=" <select class='pp-in' onchange=\"ppRe("+i+",'spd',this.value)\" style='width:34%' title='Vitesse de dimensionnement (basse = chambres, moyenne = pièces de vie)'><option value='0'"+(spd===0?" selected":"")+">Basse 26dB</option><option value='1'"+(spd===1?" selected":"")+">Moyenne 30dB</option><option value='2'"+(spd===2?" selected":"")+">Max</option></select>"; // v155
-    return "<select class='pp-in' onchange=\"ppRe("+i+",'vcf',this.value)\" style='width:100%' title='Gamme'>"+Object.keys(VC_DB).map(function(k){return "<option value='"+k+"'"+((r.vcf||"strada")===k?" selected":"")+">"+VC_DB[k].name+"</option>"}).join("")+"</select><br><select class='pp-in' onchange=\"ppRe("+i+",'rty',this.value)\" style='width:32%' title='Type'>"+opt(F.types,r.rty||F.types[F.types.length-1])+"</select>"+third+spdSel;}
+  if(r.em==="vc"){var F=VC_DB[r.vcf||"strada"]; // v155u : gamme seule en haut, type/caisson/vitesse sur UNE ligne (border-box + largeurs ajustées)
+    var bb=";box-sizing:border-box";
+    var third=(F.vhts)?"<select class='pp-in' onchange=\"ppRe("+i+",'vh',this.value)\" style='width:36%"+bb+";min-width:0;padding:4px 2px;font-size:.78rem' title='Hauteur du caisson (cm) — sans effet sur la puissance'>"+opt(F.vhts,r.vh||50)+"</select>":((F.info)?" <span style='opacity:.55;font-size:.75rem;white-space:nowrap'>"+F.info+"</span>":"");
+    var spd=(r.spd==null?1:r.spd);var spdSel="<select class='pp-in' onchange=\"ppRe("+i+",'spd',this.value)\" style='width:34%"+bb+";min-width:0;padding:4px 2px;font-size:.78rem' title='Vitesse de dimensionnement (basse = chambres, moyenne = pièces de vie)'><option value='0'"+(spd===0?" selected":"")+">26 dB</option><option value='1'"+(spd===1?" selected":"")+">30 dB</option><option value='2'"+(spd===2?" selected":"")+">Max</option></select>"; // v155u : libellés courts pour tenir
+    return "<select class='pp-in' onchange=\"ppRe("+i+",'vcf',this.value)\" style='width:100%' title='Gamme'>"+Object.keys(VC_DB).map(function(k){return "<option value='"+k+"'"+((r.vcf||"strada")===k?" selected":"")+">"+VC_DB[k].name+"</option>"}).join("")+"</select><br><select class='pp-in' onchange=\"ppRe("+i+",'rty',this.value)\" style='width:30%"+bb+";min-width:0;padding:4px 2px;font-size:.78rem' title='Type'>"+opt(F.types,r.rty||F.types[F.types.length-1])+"</select>"+third+spdSel;}
   return "<span style='opacity:.35'>-</span>";
 }
 function ppEmLabel(r){ // v150 : libellé émetteur pour le rapport
