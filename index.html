@@ -1247,7 +1247,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v155l · 09/12/2026 (std supprimé, Détail 2 lignes, tableau ajusté)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v155m · 09/12/2026 (récap : prix unitaire + total)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"]]; // v152
 var curSub="s-projet";
@@ -2004,9 +2004,9 @@ function emRender(){ // v152/v153 : onglet Émetteurs — dimensionnement par pi
       rc[kv2].qty+=1}});
   var rh="";
   if(rcO.length){var tot=0;
-    rh+="<h4 style='margin:14px 0 6px;font-size:.85rem'>📋 Récapitulatif des émetteurs</h4><div style='overflow-x:auto'><table style='width:100%;min-width:640px;border-collapse:collapse;font-size:.8rem'><thead><tr style='background:#16324f;color:#fff;text-align:left'><th style='padding:4px 8px'>Sélection</th><th style='padding:4px 6px;width:44px'>Qté</th><th style='padding:4px 6px;width:90px'>Distributeur</th><th style='padding:4px 6px;width:130px'>Réf</th><th style='padding:4px 6px;width:80px;text-align:right'>Prix €</th></tr></thead><tbody>";
+    rh+="<h4 style='margin:14px 0 6px;font-size:.85rem'>📋 Récapitulatif des émetteurs</h4><div style='overflow-x:auto'><table style='width:100%;min-width:640px;border-collapse:collapse;font-size:.8rem'><thead><tr style='background:#16324f;color:#fff;text-align:left'><th style='padding:4px 8px'>Sélection</th><th style='padding:4px 6px;width:44px'>Qté</th><th style='padding:4px 6px;width:90px'>Distributeur</th><th style='padding:4px 6px;width:130px'>Réf</th><th style='padding:4px 6px;width:100px;text-align:right' title='Prix unitaire, puis total selon la quantité'>Prix € u/t</th></tr></thead><tbody>";
     rcO.forEach(function(k){var e=rc[k];var px=(e.px!=null)?e.px*e.qty:null;if(px!=null)tot+=px;
-      rh+="<tr style='border-bottom:1px solid #e3e9ec'><td style='padding:4px 8px'>"+ppEsc(e.sel)+"</td><td style='padding:4px 6px'><b>"+e.qty+"</b></td><td style='padding:4px 6px'>"+e.dist+"</td><td style='padding:4px 6px'>"+e.ref+"</td><td style='padding:4px 6px;text-align:right'>"+((px!=null)?fmt(px,2):"—")+"</td></tr>"});
+      rh+="<tr style='border-bottom:1px solid #e3e9ec'><td style='padding:4px 8px'>"+ppEsc(e.sel)+"</td><td style='padding:4px 6px'><b>"+e.qty+"</b></td><td style='padding:4px 6px'>"+e.dist+"</td><td style='padding:4px 6px'>"+e.ref+"</td><td style='padding:4px 6px;text-align:right'>"+((px!=null)?(fmt(e.px,2)+((e.qty>1)?(" / "+fmt(px,2)):"")):"—")+"</td></tr>"});
     rh+="</tbody>"+((tot>0)?"<tfoot><tr style='background:#f5f7f9;font-weight:600'><td colspan='4' style='padding:4px 8px'>Σ prix brut distributeur</td><td style='padding:4px 6px;text-align:right'>"+fmt(tot,2)+" €</td></tr>":"")+"</tfoot></table></div>";}
   $("em-recap").innerHTML=rh;
   $("em-sum").innerHTML=PP.rows.length?"":"<p class='hint'>Aucune pièce : encodez d'abord les pièces dans l'onglet « Pièce par pièce ».</p>";
