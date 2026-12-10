@@ -169,7 +169,7 @@ del{opacity:.55}
 @media print{body.pc-plan section{display:none!important}body.pc-plan header{display:none!important}body.pc-plan #pl-print{display:block!important}}
 @media print{nav,header button,.noprint{display:none}section{display:block!important}header{background:#fff;color:#16324f;box-shadow:none;border-bottom:2px solid #f5b800}header .sub{opacity:.7}body.pc-boiler section:not(#s-boiler){display:none!important}body.pc-bois section:not(#s-bois){display:none!important}body.pc-pel section:not(#s-pel){display:none!important}body.pc-chauf #s-boiler{display:none!important}body.pc-plan section:not(#s-plans){display:none!important}body.pc-chauf section:not(#s-chauf){display:none!important}} /* v116 : le rapport besoin thermique imprime SEUL, pas les fiches/plan/clim */
 @media print{body.pc-pp section{display:none!important}body.pc-pp #subnav{display:none!important}body.pc-pp #s-chauf{display:block!important}body.pc-pp #s-chauf>*:not(#pp-report){display:none!important}body.pc-pp #pp-report{display:block!important}} #em-report{display:none} @media print{body.pc-em section{display:none!important}body.pc-em #subnav{display:none!important}body.pc-em #s-em{display:block!important}body.pc-em #s-em>*:not(#em-report){display:none!important}body.pc-em #em-report{display:block!important}} /* v155p : impression du récap émetteurs seul */ /* v135 : le pièce par pièce imprime seul (ou avec l'étude si confirmé) */
-@media print{#pp-report .rep{font-size:.72rem}#pp-report .rep th{padding:2px 6px;font-size:.72rem}#pp-report .rep td{padding:1px 6px}}
+@media print{body.pc-hyd section{display:none!important}body.pc-hyd #subnav{display:none!important}body.pc-hyd #s-hyd{display:block!important}body.pc-hyd #s-hyd .noprint{display:none!important}body.pc-hyd header button{display:none!important}} @media print{#pp-report .rep{font-size:.72rem}#pp-report .rep th{padding:2px 6px;font-size:.72rem}#pp-report .rep td{padding:1px 6px}}
 @media print{.rep.psel{border:2.5px solid #f5b800;border-radius:12px;overflow:hidden;box-shadow:0 0 0 4px #fdf3d3;margin:4px 0 8px}} /* v136 : cadre doré du bloc puissance retenue, impression uniquement */
 </style>
 </head>
@@ -617,12 +617,14 @@ del{opacity:.55}
 <section id="s-hyd">
   <div class="card">
     <h2>Hydraulique · tronçons &amp; diamètres</h2>
-    <p class="hint">Débit d'un tronçon = Σ puissance des émetteurs desservis ÷ (ΔT du régime d'eau × 1,163). Le ΔT est repris du régime de chaque émetteur (onglet Émetteurs ; ex. 75/65 = 10 K, 35/30 = 5 K). Le Ø préconisé est le plus petit diamètre du matériau tel que v ≤ vitesse max de la zone (valeurs Buildwise, modifiables). « Séparation » divise un tronçon en 2 sous-tronçons (ex. vers 2 collecteurs) : les enfants héritent des émetteurs, décochez ce qu'ils ne desservent pas.</p>
+    <p class="hint noprint">Débit d'un tronçon = Σ puissance des émetteurs desservis ÷ (ΔT du régime d'eau × 1,163). Le ΔT est repris du régime de chaque émetteur (onglet Émetteurs ; ex. 75/65 = 10 K, 35/30 = 5 K). Le Ø préconisé est le plus petit diamètre du matériau tel que v ≤ vitesse max de la zone (valeurs Buildwise, modifiables). « Séparation » divise un tronçon en 2 sous-tronçons (ex. vers 2 collecteurs) : les enfants héritent des émetteurs, décochez ce qu'ils ne desservent pas.</p>
     <div class="row" style="align-items:flex-end">
       <div><label>v max · local technique (m/s)</label><input type="number" id="hyd-vtech" step="0.1" min="0.2" style="width:80px" oninput="hydSetVmax('tech',this.value)"></div>
       <div><label>v max · gaine / caisson (m/s)</label><input type="number" id="hyd-vgaine" step="0.1" min="0.2" style="width:80px" oninput="hydSetVmax('gaine',this.value)"></div>
       <div><label>v max · pièces de vie (m/s)</label><input type="number" id="hyd-vvie" step="0.1" min="0.2" style="width:80px" oninput="hydSetVmax('vie',this.value)"></div>
       <div><label>&nbsp;</label><button class="minor" onclick="hydAdd(null)">➕ Tronçon (départ)</button></div>
+      <div><label>&nbsp;</label><button class="minor" onclick="prjSave()">💾 Sauvegarder</button></div>
+      <div><label>&nbsp;</label><button class="minor" onclick="hydPrint()">🖨️ Imprimer</button></div>
     </div>
     <div id="hyd-list"></div>
     <div id="hyd-empty" class="hint" style="margin-top:8px"></div>
@@ -1218,6 +1220,7 @@ del{opacity:.55}
             <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-pipe-fit-cpt" onclick="plPipeFitSet('cpt')">Ⓞ Compteur</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plPipeFloor(1)">⊕ Sup</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plPipeFloor(-1)">⊕ Inf</button></div>
+            <div><label>&nbsp;</label><button class="minor" style="width:100%;color:#e07b00" title="Reprend le matériau et le Ø de chaque tronçon de l'étude hydraulique pour les tuyaux de chauffage attribués" onclick="plPipeSyncStudy()">🔄 Appliquer l'étude</button></div>
           </div>
           <div class="row3 noprint" style="grid-template-columns:repeat(7,1fr);margin-top:6px">
             <div><label>Matériau</label><select id="pl-pipe-m" onchange="plPipeMatApply()"></select></div>
@@ -1469,7 +1472,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159n · 10/12/2026 (Plans↔Hydraulique : tuyaux de chauffage attribués aux tronçons, report des longueurs, couleurs de branche)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159o · 10/12/2026 (Hydraulique : bouton sauvegarder/imprimer ; Plans : « Appliquer l'étude » reprend matériau + Ø par tronçon)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2638,7 +2641,7 @@ function prjReset(){ // v71 : bouton « Nouveau projet » : backup auto PUIS eff
 // --- Module Boiler ECS (indépendant) ---
 function isoDate(v){var d=v?new Date(v+"T12:00:00"):new Date();var p=function(n){return ("0"+n).slice(-2)};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
 function printFileName(m){ // tâche M : NOM DU PROJET-6Monts-MODULE-AAAA-MM-JJ (v74 : aussi module Plans, v94 : fiche bois)
-  var mod=(m==="boiler")?"Fiche boiler":(m==="bois")?"Fiche chaudière bois":(m==="pel")?"Fiche chaudière pellets":(m==="em"?"Récap émetteurs":(m==="chauf"?"Rapport besoin thermique":(m==="plan"?"Plan":(m==="pp"?"Pièce par pièce":"Module"))));
+  var mod=(m==="boiler")?"Fiche boiler":(m==="bois")?"Fiche chaudière bois":(m==="pel")?"Fiche chaudière pellets":(m==="em"?"Récap émetteurs":(m==="chauf"?"Rapport besoin thermique":(m==="plan"?"Plan":(m==="hyd"?"Hydraulique":(m==="pp"?"Pièce par pièce":"Module")))));
   var dv=(m==="boiler")?($("bo-date")&&$("bo-date").value):((m==="bois")?($("wb-date")&&$("wb-date").value):((m==="pel")?($("ep-date")&&$("ep-date").value):"")); // v130 : module chauf = date du jour (rubrique Projet supprimée, infos reprises sur l'accueil)
   var nom=(PRJ&&PRJ.name?String(PRJ.name):"Projet").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()||"Projet";
   return nom+"-6Monts-"+mod+"-"+isoDate(dv);
@@ -3047,6 +3050,14 @@ function hydDel(id){ // v159 : supprime le tronçon ET ses descendants
   if(!confirm("Supprimer le tronçon "+hydName(t)+" et ses "+(count(id)-1)+" sous-tronçon(s) ?"))return;
   function rm(i){hydKids(i).forEach(function(x){rm(x.id)});HYD.tr=HYD.tr.filter(function(x){return x.id!==i})}
   rm(id);hydRender();
+}
+function hydPrint(){ /* v159o : imprime l'étude hydraulique seule (cartes + schéma + récap) */
+  if(!HYD.tr.length){alert("Aucun tronçon : commencez l'étude avant d'imprimer.");return}
+  hydSVG();hydRecap();
+  document.body.classList.add("pc-hyd");
+  var t=document.title;try{document.title=printFileName("hyd")}catch(e){}
+  window.print();
+  setTimeout(function(){document.body.classList.remove("pc-hyd");try{document.title=t}catch(e){}},800);
 }
 function hydLenFromPlan(id){ /* v159n : reporte la longueur plan (×2 pour l'A/R) dans le champ, sans re-render */
   var t=hydBy(id);if(!t)return;var L=hydPlanLen(id);if(L<=0)return;
@@ -5663,6 +5674,21 @@ function plPipeHydApply(){ /* v159n : attribue le tuyau sélectionné (ou fixe l
   PL.pipeHyd=v||0;
   if(typeof hydRender==="function"&&$("hyd-list"))hydRender();
   plRender();
+}
+function plPipeSyncStudy(){ /* v159o : chaque tuyau de chauffage attribué reprend le matériau + Ø de son tronçon (étude hydraulique) */
+  var n=0,miss=0;
+  (PL.pipes||[]).forEach(function(pp){
+    if(!pp||pp.net!=="ch"||!pp.hyd)return;
+    var t=hydBy(pp.hyd);
+    if(!t){miss++;return}
+    var d=hydDia(t),ext=(d[2]!=null)?d[2]:d[0];
+    pp.mat=t.tube;pp.d=ext;n++;
+  });
+  if(!n){alert("Aucun tuyau de chauffage attribué à un tronçon.\nTracez vos tuyaux en réseau 🟠 Chauffage, attribuez-les aux tronçons (sélect « Tronçon hydraulique »), puis relancez.");return}
+  plPush();
+  plPipeNetUi();
+  plRender();
+  alert(n+" tuyau(x) de chauffage aligné(s) sur l'étude hydraulique (matériau + Ø par tronçon)."+(miss?("\n"+miss+" tuyau(x) attribué(s) à un tronçon supprimé : non modifié(s)."):"")+"\nLe métré et les étiquettes du plan en tiennent compte.");
 }
 function plPipeQty(pipes){ // v97 : quantitatifs par réseau/Ø (longueurs réelles corrigées des coudes, coudes, tés, montées, ⊕)
   var rows={},order=[];
