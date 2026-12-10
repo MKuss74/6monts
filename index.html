@@ -1443,6 +1443,8 @@ del{opacity:.55}
     <p class="hint">Dimensionnement rapide de climatisation : pièces issues du plan, ratio W/m³ modifiable, puissance par pièce et total.</p>
     <div class="row noprint" style="margin-top:8px">
       <div><button class="primary" style="width:100%" onclick="climFromPlan()">📥 Récupérer les pièces du plan</button></div>
+      <div><button class="minor" style="width:100%" onclick="climAddRow()">➕ Pièce manuelle</button></div>
+      <div><button class="minor" style="width:100%" title="Préselectionne pour chaque pièce incluse la plus petite unité murale TZ ≥ besoin (max besoin thermique hiver / ratio froid)" onclick="climPreAll()">↻ Préselection unités</button></div>
       <div><button class="minor" style="width:100%" onclick="climClear()">🗑️ Vider la liste</button></div>
       <div><button class="minor" style="width:100%" onclick="prjSave()">💾 Sauver le projet</button></div>
     </div>
@@ -1450,7 +1452,8 @@ del{opacity:.55}
       <table id="clim-table" style="min-width:640px"></table>
     </div>
     <div class="row" id="clim-kpi" style="margin-top:10px"></div>
-    <p class="hint">Ratio par défaut 50 W/m³ (à ajuster selon l'isolation et l'exposition). Le volume est modifiable si la hauteur sous plafond manque dans le plan.</p>
+    <div id="clim-grps"></div>
+    <p class="hint">Besoin = max(puissance chauffage du module pièce par pièce ; ratio W/m³ × volume) — survolez la colonne Besoin pour le détail. Préselection par défaut : mural TZ Compact, modifiable par ligne (muraux TZ/Etherea Z, consoles). Décochez les pièces à ne pas climatiser ; répartissez-les entre les groupes A et B pour prévoir 2 unités extérieures (mono ou multi). Prix = RRP Panasonic 07/2026 (liste ACCUBEL). Liaison frigo = longueur tuyau UI→UE.</p>
   </div>
 </section>
 
@@ -1472,7 +1475,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159o · 10/12/2026 (Hydraulique : bouton sauvegarder/imprimer ; Plans : « Appliquer l'étude » reprend matériau + Ø par tronçon)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159p · 10/12/2026 (CLIM v2 : pièces manuelles, besoin thermique, préselection unités intérieures Panasonic, UE mono/multi par groupe, liaisons frigo, prix RRP)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -5221,9 +5224,39 @@ function plOpPosPick(p){
 }
 
 // --- Tâche E : bases du module CLIM ---
-var CLIM={rows:[]}; // {name, fl, area, vol, wins, ratio, on}
-function climData(){return{rows:CLIM.rows.map(function(r){return{name:r.name,fl:r.fl,area:r.area,vol:r.vol,wins:r.wins,ratio:r.ratio,on:r.on}})}}
-function climApplyData(d){CLIM={rows:(d&&d.rows)||[]};climTable()}
+var CLIM={rows:[],grp:[{ue:""},{ue:""}]}; /* v159p : {name,fl,area,vol,wins,ratio,on,ui,len,grp} + 2 groupes A/B avec chacun son unité extérieure */
+/* v159p : catalogue Panasonic (liste de prix ACCUBEL 07/2026, RAC hors BZ) — muraux + consoles */
+var CLIM_IN=[ /* g=gamme, kW froid, pr=prix RRP € */
+ {g:"Mural TZ Compact",ref:"CS-TZ20CKEW",kw:2,pr:431},{g:"Mural TZ Compact",ref:"CS-TZ25CKEW",kw:2.5,pr:509},{g:"Mural TZ Compact",ref:"CS-TZ35CKEW",kw:3.5,pr:607},{g:"Mural TZ Compact",ref:"CS-TZ42CKEW",kw:4.2,pr:770},{g:"Mural TZ Compact",ref:"CS-TZ50CKEW",kw:5,pr:898},{g:"Mural TZ Compact",ref:"CS-TZ60CKEW",kw:6,pr:1135},{g:"Mural TZ Compact",ref:"CS-TZ71CKEW",kw:7.1,pr:1509},
+ {g:"Mural Etherea Z",ref:"CS-Z20CKEW",kw:2,pr:609},{g:"Mural Etherea Z",ref:"CS-Z25CKEW",kw:2.5,pr:685},{g:"Mural Etherea Z",ref:"CS-Z35CKEW",kw:3.5,pr:842},{g:"Mural Etherea Z",ref:"CS-Z42CKEW",kw:4.2,pr:994},{g:"Mural Etherea Z",ref:"CS-Z50CKEW",kw:5,pr:1133},{g:"Mural Etherea Z",ref:"CS-Z71CKEW",kw:7.1,pr:1737},
+ {g:"Console",ref:"CS-MZ20CFEA",kw:2,pr:1135},{g:"Console",ref:"CS-Z25CFEAW",kw:2.5,pr:1187},{g:"Console",ref:"CS-Z35CFEAW",kw:3.5,pr:1365},{g:"Console",ref:"CS-Z50CFEAW",kw:5,pr:1712}
+];
+var CLIM_OUT={ /* v159p : unités extérieures mono et multi (kW = capacité totale) */
+ mono:[{ref:"CU-TZ20CKE",kw:2,pr:767},{ref:"CU-TZ25CKE",kw:2.5,pr:816},{ref:"CU-TZ35CKE",kw:3.5,pr:964},{ref:"CU-TZ42CKE",kw:4.2,pr:1418},{ref:"CU-TZ50CKE",kw:5,pr:1588},{ref:"CU-TZ60CKE",kw:6,pr:1683},{ref:"CU-TZ71CKE",kw:7.1,pr:2112}],
+ multi:[{ref:"CU-2TZ41TBE",kw:4.1,pr:1696},{ref:"CU-2TZ50TBE",kw:5,pr:2005},{ref:"CU-2Z41CBE",kw:4.1,pr:1985},{ref:"CU-2Z50CBE",kw:5,pr:2253},{ref:"CU-3TZ52TBE",kw:5.2,pr:2464},{ref:"CU-3Z52CBE",kw:5.2,pr:2559},{ref:"CU-3Z68CBE",kw:6.8,pr:2950},{ref:"CU-4Z68CBE",kw:6.8,pr:3380},{ref:"CU-4Z80CBE",kw:8,pr:3889},{ref:"CU-5Z90CBE",kw:9,pr:4614}]
+};
+function climInBy(ref){for(var i=0;i<CLIM_IN.length;i++)if(CLIM_IN[i].ref===ref)return CLIM_IN[i];return null}
+function climOutBy(ref){for(var i=0;i<CLIM_OUT.mono.length;i++)if(CLIM_OUT.mono[i].ref===ref)return CLIM_OUT.mono[i];for(var i=0;i<CLIM_OUT.multi.length;i++)if(CLIM_OUT.multi[i].ref===ref)return CLIM_OUT.multi[i];return null}
+function climNeedW(r){ /* v159p : besoin = max(puissance chauffage du pièce par pièce ; ratio W/m³ × volume) */
+  var chaud=0;
+  try{var c=ppCtx();PP.rows.forEach(function(p){if(p&&p.n===r.name&&(p.fl||0)===(r.fl||0)){var q=ppPi(p,c);if(q&&q.P>chaud)chaud=q.P}})}catch(e){}
+  var froid=(r.vol||0)*(r.ratio||0);
+  return {ch:chaud,fr:froid,mx:Math.max(chaud,froid)};
+}
+function climPreselect(r){ /* v159p : plus petite unité murale TZ ≥ besoin (sinon la plus grande) */
+  var nd=climNeedW(r).mx/1000,u=null,tz=CLIM_IN.filter(function(x){return x.g==="Mural TZ Compact"});
+  for(var i=0;i<tz.length;i++){if(tz[i].kw>=nd){u=tz[i];break}}
+  if(!u)u=tz[tz.length-1];
+  return u.ref;
+}
+function climPreAll(){ /* bouton ↻ : préselectionne les unités des pièces incluses sans choix manuel */
+  var n=0;CLIM.rows.forEach(function(r){if(r.on){r.ui=climPreselect(r);n++}});
+  if(!n){alert("Aucune pièce incluse : ajoutez ou recochez des pièces d'abord.");return}
+  climTable();
+}
+function climAddRow(){CLIM.rows.push({name:"Pièce "+(CLIM.rows.length+1),fl:(PL.floor||0),area:0,vol:0,wins:0,ratio:50,on:true,ui:"",len:0,grp:0});climTable();var s=document.querySelectorAll("#clim-table input[data-k='name']");if(s&&s.length)s[s.length-1].focus()}
+function climData(){return{rows:CLIM.rows.map(function(r){return{name:r.name,fl:r.fl,area:r.area,vol:r.vol,wins:r.wins,ratio:r.ratio,on:r.on,ui:r.ui||undefined,len:(typeof r.len==="number")?r.len:0,grp:(typeof r.grp==="number")?r.grp:0}}),grp:CLIM.grp.map(function(g){return{ue:g.ue||""}})}}
+function climApplyData(d){CLIM={rows:(d&&d.rows)||[],grp:(d&&d.grp&&d.grp.length===2)?[{ue:d.grp[0].ue||""},{ue:d.grp[1].ue||""}]:[{ue:""},{ue:""}]};climTable()}
 function climClear(){if(!CLIM.rows.length)return;if(!confirm("Vider la liste CLIM ?"))return;CLIM.rows=[];climTable()}
 function climFromPlan(){
   if(!(PL.rooms||[]).length){alert("Aucun plan : dessinez d'abord les pièces dans le module 📐 Plans.");return}
@@ -5233,42 +5266,75 @@ function climFromPlan(){
     var ar=plRoomArea(Rm),vol=ar&&Rm.h?ar*Rm.h:0;
     var wins=0;(Rm.ops||[]).forEach(function(op){if(op&&op.t==="win")wins++});
     var ex=null;CLIM.rows.forEach(function(r){if(r.name===Rm.name&&(r.fl||0)===(Rm.fl||0))ex=r});
-    if(ex){ex.area=ar;ex.vol=vol||ex.vol;ex.wins=wins} // mise à jour si déjà présente
-    else CLIM.rows.push({name:Rm.name,fl:(Rm.fl||0),area:ar,vol:vol,wins:wins,ratio:50,on:true});
+    if(ex){ex.area=ar;ex.vol=vol||ex.vol;ex.wins=wins;if(ex.ui===undefined)ex.ui=climPreselect(ex)} // mise à jour si déjà présente
+    else{var nr={name:Rm.name,fl:(Rm.fl||0),area:ar,vol:vol,wins:wins,ratio:50,on:true,ui:"",len:0,grp:0};nr.ui=climPreselect(nr);CLIM.rows.push(nr)}
     nb++;
   });
   if(!nb){alert("Aucune pièce fermée dans le plan : fermez d'abord les contours (✅ Fermer).");return}
   climTable();
 }
-function climCell(inp){ // édition inline (volume, ratio, inclusion, nom)
-  var i=parseInt(inp.dataset.i),k=inp.dataset.k,r=CLIM.rows[i];if(!r)return;
+function climCell(inp){ // édition inline (nom, volume, ratio, inclusion, liaison, groupe, unités)
+  var i=parseInt(inp.dataset.i),k=inp.dataset.k,r=CLIM.rows[i];
+  if(k==="ue"){var g=CLIM.grp[parseInt(inp.dataset.g)];if(g)g.ue=inp.value||"";climTable();return}
+  if(!r)return;
   if(k==="on"){r.on=inp.checked}
   else if(k==="name"){r.name=inp.value}
+  else if(k==="ui"){r.ui=inp.value||""}
+  else if(k==="grp"){r.grp=parseInt(inp.value)||0}
+  else if(k==="len"){var v1=parseFloat(String(inp.value).replace(",","."));r.len=isFinite(v1)?Math.max(0,v1):0}
   else{var v=parseFloat(String(inp.value).replace(",","."));if(isFinite(v))r[k]=v}
   climTable();
 }
 function climTable(){
-  var t=$("clim-table"),h="<thead><tr><th>Inclus</th><th>Pièce</th><th>Étage</th><th>Surface m²</th><th>Volume m³</th><th>Fenêtres</th><th>Ratio W/m³</th><th>Puissance W</th><th></th></tr></thead><tbody>";
+  var t=$("clim-table"),h="<thead><tr><th>Inclus</th><th>Pièce</th><th>Étage</th><th>Surface m²</th><th>Volume m³</th><th>Fen.</th><th>Besoin W</th><th>Unité intérieure</th><th>kW</th><th>Prix €</th><th>Liaison frigo m</th><th>Groupe</th><th></th></tr></thead><tbody>";
   CLIM.rows.forEach(function(r,i){
-    var pw=Math.round((r.vol||0)*(r.ratio||0));
+    var nd=climNeedW(r),u=climInBy(r.ui),pw=Math.round(nd.mx);
     h+="<tr style='"+(r.on?"":"opacity:.45")+"'>"+
       "<td><input type='checkbox' data-i='"+i+"' data-k='on' onchange='climCell(this)' style='width:auto' "+(r.on?"checked":"")+"></td>"+
       "<td><input type='text' value='"+plEsc(r.name)+"' data-i='"+i+"' data-k='name' onchange='climCell(this)' style='width:110px'></td>"+
       "<td>"+plEsc((PL.floors&&PL.floors[r.fl]&&PL.floors[r.fl].name)||("Étage "+(r.fl||0)))+"</td>"+
       "<td>"+(r.area?fmt(r.area,2):"-")+"</td>"+
-      "<td><input type='text' value='"+(r.vol||"")+"' data-i='"+i+"' data-k='vol' onchange='climCell(this)' style='width:70px'></td>"+
+      "<td><input type='text' value='"+(r.vol||"")+"' data-i='"+i+"' data-k='vol' onchange='climCell(this)' style='width:64px'></td>"+
       "<td>"+(r.wins||0)+"</td>"+
-      "<td><input type='text' value='"+(r.ratio||"")+"' data-i='"+i+"' data-k='ratio' onchange='climCell(this)' style='width:64px'></td>"+
-      "<td style='font-weight:700'>"+pw+"</td>"+
+      "<td title='chaud "+Math.round(nd.ch)+" W (pièce par pièce) · froid "+Math.round(nd.fr)+" W (ratio × volume)'>"+pw+"</td>"+
+      "<td><select data-i='"+i+"' data-k='ui' onchange='climCell(this)' style='max-width:150px'><option value=''>— aucune —</option>";
+    ["Mural TZ Compact","Mural Etherea Z","Console"].forEach(function(g){
+      h+="<optgroup label='"+g+"'>"+CLIM_IN.filter(function(x){return x.g===g}).map(function(x){return "<option value='"+x.ref+"'"+((r.ui===x.ref)?" selected":"")+">"+x.ref+" · "+String(x.kw).replace(".",",")+" kW</option>"}).join("")+"</optgroup>";
+    });
+    h+="</select></td>"+
+      "<td>"+((u)?String(u.kw).replace(".",","):"-")+"</td>"+
+      "<td>"+((u)?u.pr:"-")+"</td>"+
+      "<td><input type='text' value='"+(r.len||"")+"' data-i='"+i+"' data-k='len' onchange='climCell(this)' style='width:64px'></td>"+
+      "<td><select data-i='"+i+"' data-k='grp' onchange='climCell(this)'><option value='0'"+((r.grp||0)===0?" selected":"")+">A</option><option value='1'"+(r.grp===1?" selected":"")+">B</option></select></td>"+
       "<td><button class='minor' style='margin:0' onclick='climDel("+i+")'>X</button></td></tr>";
   });
-  if(!CLIM.rows.length)h+="<tr><td colspan='9' class='hint'>Aucune pièce : utilisez 📥 Récupérer les pièces du plan.</td></tr>";
-  t.innerHTML=h+"</tbody>";
-  var pwT=0,vT=0,aT=0;CLIM.rows.forEach(function(r){if(!r.on)return;pwT+=(r.vol||0)*(r.ratio||0);vT+=(r.vol||0);aT+=(r.area||0)});
+  if(!CLIM.rows.length)h+="<tr><td colspan='13' class='hint'>Aucune pièce : 📥 Récupérer les pièces du plan ou ➕ Pièce manuelle.</td></tr>";
+  h+="</tbody>";
+  t.innerHTML=h;
+  var pwT=0,vT=0,kwT=0,prT=0;
+  CLIM.rows.forEach(function(r){if(!r.on)return;pwT+=climNeedW(r).mx;vT+=(r.vol||0);var u=climInBy(r.ui);if(u){kwT+=u.kw;prT+=u.pr}});
+  var gh="";
+  ["A","B"].forEach(function(lb,gi){
+    var rows=CLIM.rows.filter(function(r){return r.on&&(r.grp||0)===gi}),n=rows.length,sumKw=0,sumLen=0,sumPr=0;
+    rows.forEach(function(r){var u=climInBy(r.ui);if(u){sumKw+=u.kw;sumPr+=u.pr}sumLen+=(r.len||0)});
+    var ue=climOutBy(CLIM.grp[gi].ue),isMono=ue&&CLIM_OUT.mono.indexOf(ue)>=0,warn="";
+    if(ue&&sumKw>ue.kw+0.001)warn="⚠ Σ unités int. ("+fmt(sumKw,1)+" kW) > capacité UE ("+fmt(ue.kw,1)+" kW)";
+    if(ue&&isMono&&n>1)warn=(warn?warn+" · ":"")+"⚠ UE mono-split : 1 seule unité intérieure";
+    gh+="<div style='border:1px solid #e3e9ec;border-radius:10px;padding:10px;margin-top:8px;background:#fafcfd'>"+
+      "<div class='row' style='align-items:flex-end'><div><label><b>Groupe "+lb+"</b> · unité extérieure</label><select data-g='"+gi+"' data-k='ue' onchange='climCell(this)'><option value=''>— aucune —</option><optgroup label='Mono-split'>"+CLIM_OUT.mono.map(function(o){return "<option value='"+o.ref+"'"+((CLIM.grp[gi].ue===o.ref)?" selected":"")+">"+o.ref+" · "+String(o.kw).replace(".",",")+" kW</option>"}).join("")+"</optgroup><optgroup label='Multi-split'>"+CLIM_OUT.multi.map(function(o){return "<option value='"+o.ref+"'"+((CLIM.grp[gi].ue===o.ref)?" selected":"")+">"+o.ref+" · "+String(o.kw).replace(".",",")+" kW</option>"}).join("")+"</optgroup></select></div>"+
+      "<div><label>&nbsp;</label><span>"+((ue)?("UE : "+fmt(ue.kw,1)+" kW · "+ue.pr+" €"):("-"))+"</span></div>"+
+      "<div><label>&nbsp;</label><span>"+n+" unité(s) int. · Σ "+fmt(sumKw,1)+" kW</span></div>"+
+      "<div><label>&nbsp;</label><span>Liaisons : "+fmt(sumLen,1)+" m</span></div></div>"+
+      ((warn)?"<p style='color:#c0392b;font-size:.8rem;margin:6px 0 0'>"+warn+"</p>":"")+
+      "</div>";
+    if(ue)prT+=ue.pr;
+  });
+  $("clim-grps").innerHTML=gh;
   $("clim-kpi").innerHTML="<div><div class='lab'>Pièces incluses</div><div class='val'>"+CLIM.rows.filter(function(r){return r.on}).length+"</div></div>"+
     "<div><div class='lab'>Volume total</div><div class='val'>"+fmt(vT,1)+" m³</div></div>"+
-    "<div><div class='lab'>Puissance CLIM</div><div class='val'>"+(pwT>=1000?fmt(pwT/1000,2)+" kW":Math.round(pwT)+" W")+"</div></div>"+
-    "<div><div class='lab'>Ratio moyen</div><div class='val'>"+(vT>0?fmt(pwT/vT,0)+" W/m³":"-")+"</div></div>";
+    "<div><div class='lab'>Besoin CLIM (max chaud/froid)</div><div class='val'>"+(pwT>=1000?fmt(pwT/1000,2)+" kW":Math.round(pwT)+" W")+"</div></div>"+
+    "<div><div class='lab'>Unités intérieures</div><div class='val'>"+fmt(kwT,1)+" kW</div></div>"+
+    "<div><div class='lab'>Matériel (UI + UE)</div><div class='val'>"+fmt(prT,0)+" €</div></div>";
 }
 function climDel(i){CLIM.rows.splice(i,1);climTable()}
 ["pointerup","pointercancel"].forEach(function(ev){ // pointercancel inclus : en tactile le navigateur peut reprendre la main (paume, bord d'écran, notification) SANS pointerup → sans ça les états de geste restaient collés pour toujours
