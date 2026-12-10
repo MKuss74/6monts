@@ -1464,7 +1464,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159d · 09/12/2026 (Hydraulique : libellés Ø ext, marge schéma, bouton sous-tronçon suppl.)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159e · 10/12/2026 (Hydraulique : électrozingué gamme CV Ø 15-42)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2901,7 +2901,7 @@ function emailFichePel(){ // v157
 var HYD={tr:[],nid:1,vmax:{tech:1.0,gaine:0.8,vie:0.5}}; // v159b : vitesses max selon Marc
 var HYD_ZONES={tech:"Local technique",gaine:"Gaine / caisson",vie:"GT / pièces de vie"};
 var HYD_TUBES={
-  ez:{n:"Électrozingué",pre:"DN",ds:[[15,12.5,21.3],[20,18.1,26.9],[25,24.9,33.7],[32,33.6,42.4],[40,39.5,48.3],[50,51.5,60.3]]},
+  ez:{n:"Électrozingué",pre:"Ø",ds:[[15,12.6,15],[22,19,22],[28,25,28],[35,32,35],[42,39,42]]}, /* v159e : gamme CV Mannesmann paroi fine (Desco 15x1,2/22x1,5/28x1,5/35x1,5/42x1,5) */
   ac:{n:"Acier",pre:"DN",ds:[[15,12.5,21.3],[20,18.1,26.9],[25,24.9,33.7],[32,33.6,42.4],[40,39.5,48.3],[50,51.5,60.3],[65,66.5,76.1],[80,79.5,88.9]]},
   mc:{n:"Multicouche Uponor",pre:"Ø",ds:[[16,12,16],[20,15,20],[26,20,26],[32,26,32]]},
   cu:{n:"Cuivre",pre:"Ø",ds:[[15,13,15],[18,16,18],[22,20,22],[28,26,28],[35,32,35],[42,39,42]]}
