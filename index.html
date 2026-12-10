@@ -1203,10 +1203,12 @@ del{opacity:.55}
           <p class="hint" style="margin:6px 0 0">🖼️ Fond de plan : glissez l'image pour la placer ; 2 taps sur 2 points de longueur connue (ex. un mur) puis la longueur réelle → image à l'échelle ; réglez la transparence ◐/◑, dessinez par-dessus (✏️), puis 🗑️ Retirer une fois le tracé terminé.</p>
         </div>
     <div id="pl-pipebar" class="noprint" style="display:none;margin-top:8px">
-          <div class="row3 noprint" style="grid-template-columns:repeat(8,1fr)">
+          <div class="row3 noprint" style="grid-template-columns:repeat(10,1fr)">
             <div><button class="pl-mode" id="pl-net-ef" style="width:100%;color:#2f6f9f" onclick="plSetNet('ef')">🔵 EF</button></div>
             <div><button class="pl-mode" id="pl-net-ec" style="width:100%;color:#c0504d" onclick="plSetNet('ec')">🔴 EC</button></div>
             <div><button class="pl-mode" id="pl-net-ch" style="width:100%;color:#e07b00" onclick="plSetNet('ch')">🟠 Chauffage</button></div>
+            <div><button class="pl-mode" id="pl-net-eu" style="width:100%;color:#795548" onclick="plSetNet('eu')">🟤 EU / Déch.</button></div>
+            <div><button class="pl-mode" id="pl-net-vmc" style="width:100%;color:#00897b" onclick="plSetNet('vmc')">🟢 VMC</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-pipe-eye" onclick="plPipeEyes()">👁️</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plPipeDel()">🗑️ Tronçon</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-pipe-split" onclick="plPipeSplitToggle()">✂ Diviser</button></div>
@@ -1216,15 +1218,16 @@ del{opacity:.55}
             <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plPipeFloor(1)">⊕ Sup</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plPipeFloor(-1)">⊕ Inf</button></div>
           </div>
-          <div class="row3 noprint" style="grid-template-columns:repeat(6,1fr);margin-top:6px">
-            <div><label>Diamètre (mm)</label><input type="number" id="pl-pipe-d" min="6" max="250" step="1" value="20" onchange="plPipeDApply()"></div>
+          <div class="row3 noprint" style="grid-template-columns:repeat(7,1fr);margin-top:6px">
+            <div><label>Matériau</label><select id="pl-pipe-m" onchange="plPipeMatApply()"></select></div>
+            <div><label>Diamètre</label><select id="pl-pipe-d" onchange="plPipeDApply()"></select></div>
             <div><label>Pose (m)</label><input type="number" id="pl-pose" min="0" max="10" step="0.05" value="0.5" onchange="plPipePoseApply()"></div>
             <div><label>Hauteur (m)</label><input type="number" id="pl-pipe-z" min="0" max="10" step="0.05" value="2.5"></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plPipeVert(1)">⬆ Montée</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plPipeVert(-1)">⬇ Descente</button></div>
             <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plPipeEnd()">✓ Terminer</button></div>
           </div>
-          <p class="hint" style="margin:6px 0 0">Tap = points du tronçon (aimanté sur les tuyaux existants → Té). Les angles sont COURBÉS au rayon R = 1,5 × Ø (éditeur, impression et 3D ; pas aux montées ⬆/⬇ ni aux passages ⊕). « Pose » = hauteur habituelle du tronçon ; « Hauteur » + ⬆/⬇ = montée/descente à l'endroit atteint (ex. 0,50 → 2,50 m, puis le tracé repart à l'horizontale à la nouvelle hauteur). Tronçon sélectionné : tap sur un point → le supprimer ; tap sur un segment → insérer un point. Ø &gt; 55 mm : double trait. « ⊕ Sup/Inf » : le tronçon poursuit à l'étage au-dessus/en dessous (symbole ⊕ aux deux étages ; re-tap pour annuler). « ✂ Diviser » : active le couteau, puis tap sur un segment de tuyau → le tronçon est coupé en 2 à cet endroit (re-tap le bouton pour désactiver). Ne pas confondre avec le mode ✂️ de la barre principale, qui supprime un tronçon ENTIER (avec confirmation). PC/Mac : Ctrl+Z = annuler, Suppr/Retour = effacer l'élément sélectionné.</p>
+          <p class="hint" style="margin:6px 0 0">Tap = points du tronçon (aimanté sur les tuyaux existants → Té). Les angles sont COURBÉS au rayon R = 1,5 × Ø (éditeur, impression et 3D ; pas aux montées ⬆/⬇ ni aux passages ⊕). « Pose » = hauteur habituelle du tronçon ; « Hauteur » + ⬆/⬇ = montée/descente à l'endroit atteint (ex. 0,50 → 2,50 m, puis le tracé repart à l'horizontale à la nouvelle hauteur). Tronçon sélectionné : tap sur un point → le supprimer ; tap sur un segment → insérer un point. Ø &gt; 55 mm : double trait. « ⊕ Sup/Inf » : le tronçon poursuit à l'étage au-dessus/en dessous (symbole ⊕ aux deux étages ; re-tap pour annuler). « ✂ Diviser » : active le couteau, puis tap sur un segment de tuyau → le tronçon est coupé en 2 à cet endroit (re-tap le bouton pour désactiver). Réseaux : EF/EC (multicouche ou cuivre), Chauffage (matériaux de l'onglet Hydraulique : EZ, acier, multicouche, cuivre), EU/décharges (PP ou PVC 32-110), VMC (galva 100-250 ou ISDF Ubbink 125/155-200/230 ; le Ø dessiné = Ø extérieur). Ne pas confondre avec le mode ✂️ de la barre principale, qui supprime un tronçon ENTIER (avec confirmation). PC/Mac : Ctrl+Z = annuler, Suppr/Retour = effacer l'élément sélectionné.</p>
         </div>
     <div id="pl-objbar" class="noprint" style="display:none;margin-top:10px">
     <div class="row3" style="grid-template-columns:repeat(5,1fr)">
@@ -1464,7 +1467,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159l · 10/12/2026 (Hydraulique : warning régimes mélangés, masquage des départs)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159m · 10/12/2026 (Plans : réseaux EU + VMC, matériaux et Ø par réseau alignés sur l'hydraulique)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -3288,7 +3291,7 @@ function emailFicheBois(){
 ["ep-pn","ep-pn-old","ep-tampon","ep-cir1-th","ep-cir2-th","ep-cir3-type","ep-ecs","ep-dech","ep-cit","ep-date"].forEach(function(id){var el=$(id);if(el){el.addEventListener("input",pelCalc);el.addEventListener("change",pelCalc)}});
 loadBoisList();loadPelList();
 // --- Module Plans (dessin de pièce à l'échelle) ---
-var PL={rooms:[],active:0,scale:0,mode:"sel",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,meas:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeD:20,pipeH:0.5,net:"ef",pipeOnly:false,penP:null,hoverP:null,curPipe:-1,fits:[],pipeFit:null,fitSel:-1,printAll:0,printMEP:0,cotes:0,hoverP0:null,elevs:[],elevRC:0.5,bg:null,bgA:null,bgDrag:null};
+var PL={rooms:[],active:0,scale:0,mode:"sel",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,meas:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeD:20,pipeH:0.5,net:"ef",pipeMat:"mc",pipeOnly:false,penP:null,hoverP:null,curPipe:-1,fits:[],pipeFit:null,fitSel:-1,printAll:0,printMEP:0,cotes:0,hoverP0:null,elevs:[],elevRC:0.5,bg:null,bgA:null,bgDrag:null};
 var plPtrs={};
 function plNewRoom(name){var fl=(PL.floor||0);var n=1;PL.rooms.forEach(function(r){if((r.fl||0)===fl)n++});return{name:name||("Pièce "+n),pts:[],closed:false,locks:[],ops:[],h:null,fl:fl}}
 function plRoomsOf(fl){return PL.rooms.filter(function(r){return (r.fl||0)===fl})}
@@ -4594,7 +4597,7 @@ function plBgTap(p){ // 2 taps sur le fond = calibrage : longueur réelle → l'
   var f=L/(d*PL.scale); // v156a : BUG CORRIGÉ — avant : f=(L*100)/d supposait 1 px = 1 cm SANS tenir compte de PL.scale → fond faux dès que l'échelle venait d'un mur (décalage de quelques %)
   PL.bg={src:PL.bg.src,x:A.x+(PL.bg.x-A.x)*f,y:A.y+(PL.bg.y-A.y)*f,w:PL.bg.w*f,h:PL.bg.h*f,op:PL.bg.op}; // nouvel objet : l'historique garde l'ancien intact
 }
-function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;if(m!=="len")PL.meas=null;PL.posOp=null;PL.panning=null;PL.pinch=null;PL.roomDrag=null;PL.objDrag=null;PL.lineDrag=null;PL._lex=-1;PL.hoverP0=null;PL.bgA=null;if(PL.drag>=0)PL.drag=-1;PL.snapped=false;plPtrs={};if(m!=="line"){PL.penL=null;PL.hoverL=null}if(m!=="pipe"){PL.penP=null;PL.hoverP=null;PL.hoverP0=null;PL.curPipe=-1;PL.pipeSplit=false;PL.pipeFit=null;PL.fitSel=-1}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plRampHide();$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");$("pl-pipebar").style.display=(m==="pipe"?"block":"none");$("pl-bgbar").style.display=(m==="bg"&&PL.bg)?"block":"none";["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();if(m==="pipe"){plPipeHi();plPipeSplitHi();plPipeLautoHi();plPipeFitHi()}if(m==="bg"&&!PL.bg)plBgImport();plRender()}
+function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;if(m!=="len")PL.meas=null;PL.posOp=null;PL.panning=null;PL.pinch=null;PL.roomDrag=null;PL.objDrag=null;PL.lineDrag=null;PL._lex=-1;PL.hoverP0=null;PL.bgA=null;if(PL.drag>=0)PL.drag=-1;PL.snapped=false;plPtrs={};if(m!=="line"){PL.penL=null;PL.hoverL=null}if(m!=="pipe"){PL.penP=null;PL.hoverP=null;PL.hoverP0=null;PL.curPipe=-1;PL.pipeSplit=false;PL.pipeFit=null;PL.fitSel=-1}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plRampHide();$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");$("pl-pipebar").style.display=(m==="pipe"?"block":"none");$("pl-bgbar").style.display=(m==="bg"&&PL.bg)?"block":"none";["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();if(m==="pipe"){plPipeNetUi();plPipeHi();plPipeSplitHi();plPipeLautoHi();plPipeFitHi()}if(m==="bg"&&!PL.bg)plBgImport();plRender()}
 ["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.addEventListener("click",function(){plMode(k)})});
 function plToggleOrtho(){PL.ortho=!PL.ortho;plOrthoBtn();plRender()}
 function plOrthoBtn(){var b=$("pl-m-ortho");b.classList.toggle("on",PL.ortho);b.textContent=PL.ortho?"🧲 90° ON":"🧲 90° OFF";
@@ -4850,7 +4853,7 @@ $("pl-svg").addEventListener("pointerdown",function(e){
   }
   if(PL.mode==="sel"){ // 👉 : sélectionner un élément ou un objet sans rien créer
     var piS=-1,pbS=plRad(10);(PL.pipes||[]).forEach(function(pp,pi){if(!pp||!pp.pts)return;if((pp.fl||0)!==(PL.floor||0))return;for(var i2=0;i2<pp.pts.length-1;i2++){var dp=plPtSegDist(p,pp.pts[i2],pp.pts[i2+1]);if(dp<pbS){pbS=dp;piS=pi}}});
-    if(piS>=0){PL.pipeSel=piS;PL.lineSel=-1;PL.objSel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";PL.mode="pipe";plMode("pipe");$("pl-pipe-d").value=PL.pipes[piS].d||20;$("pl-pose").value=(PL.pipes[piS].h!=null?PL.pipes[piS].h:0.5);plRender();return}
+    if(piS>=0){PL.pipeSel=piS;PL.lineSel=-1;PL.objSel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";PL.mode="pipe";PL.net=PL.pipes[piS].net||PL.net;PL.pipeMat=PL.pipes[piS].mat||((PL_PIPEDATA[PL.net]||PL_PIPEDATA.ef).def);PL.pipeD=PL.pipes[piS].d||20;plMode("pipe");plPipeNetUi(PL.pipeD);$("pl-pose").value=(PL.pipes[piS].h!=null?PL.pipes[piS].h:0.5);plRender();return}
     PL.pipeSel=-1;
     var liS=-1,lbS=plRad(12);(PL.lines||[]).forEach(function(ln,li){if(!ln||!ln.a)return;var dd=plPtSegDist(p,ln.a,ln.b);if(dd<lbS){lbS=dd;liS=li}});
     if(liS>=0){PL.lineSel=liS;PL.opSel=-1;PL.objSel=-1;$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plShowLineLen();plRender();return}
@@ -5390,7 +5393,20 @@ function plLineType(d){ // type du prochain trait ; s'applique aussi au trait s�
 }
 function plLineBtnHi(){for(var k=0;k<4;k++){var b=$("pl-lb-"+k);if(b)b.classList.toggle("on",PL.lineDash===k)}}
 // --- Tuyauterie (v83) : 3 réseaux (EF/EC/chauffage), chaque polyligne = un tronçon avec son Ø ---
-var PL_NETS={ef:{n:"EF",c:"#2f6f9f",c3:0x2f6f9f},ec:{n:"EC",c:"#c0504d",c3:0xc0504d},ch:{n:"Chauffage",c:"#e07b00",c3:0xe07b00}};
+var PL_NETS={ef:{n:"EF",c:"#2f6f9f",c3:0x2f6f9f},ec:{n:"EC",c:"#c0504d",c3:0xc0504d},ch:{n:"Chauffage",c:"#e07b00",c3:0xe07b00},eu:{n:"EU / Décharges",c:"#795548",c3:0x795548},vmc:{n:"VMC",c:"#00897b",c3:0x00897b}}; /* v159m : + EU (PP/PVC) + VMC (galva/ISDF) */
+function plPipeChMats(){ /* v159m : matériaux du réseau Chauffage = ceux de l'onglet Hydraulique (Ø ext réels) */
+  var m={};
+  Object.keys(HYD_TUBES).forEach(function(k){var tb=HYD_TUBES[k];
+    m[k]={n:tb.n,ds:tb.ds.map(function(d){var ext=(d[2]!=null)?d[2]:d[0];return [ext,(k==="ac")?("DN "+d[0]+" (ext "+ext+")"):("Ø "+ext)]})}});
+  return m;
+}
+var PL_PIPEDATA={ /* v159m : matériaux + Ø usuels par réseau */
+  ef:{mats:{mc:{n:"Multicouche",ds:[[16,"Ø 16"],[20,"Ø 20"],[26,"Ø 26"],[32,"Ø 32"]]},cu:{n:"Cuivre",ds:[[15,"Ø 15"],[18,"Ø 18"],[22,"Ø 22"],[28,"Ø 28"],[35,"Ø 35"],[42,"Ø 42"]]}},def:"mc"},
+  ec:{mats:{mc:{n:"Multicouche",ds:[[16,"Ø 16"],[20,"Ø 20"],[26,"Ø 26"],[32,"Ø 32"]]},cu:{n:"Cuivre",ds:[[15,"Ø 15"],[18,"Ø 18"],[22,"Ø 22"],[28,"Ø 28"],[35,"Ø 35"],[42,"Ø 42"]]}},def:"cu"},
+  ch:{mats:null,def:"ez"},
+  eu:{mats:{pp:{n:"PP",ds:[[32,"Ø 32"],[40,"Ø 40"],[50,"Ø 50"],[90,"Ø 90"],[110,"Ø 110"]]},pvc:{n:"PVC",ds:[[32,"Ø 32"],[40,"Ø 40"],[50,"Ø 50"],[90,"Ø 90"],[110,"Ø 110"]]}},def:"pp"},
+  vmc:{mats:{galva:{n:"Galva",ds:[[100,"Ø 100"],[125,"Ø 125"],[160,"Ø 160"],[180,"Ø 180"],[200,"Ø 200"],[250,"Ø 250"]]},isdf:{n:"ISDF (Ubbink)",ds:[[155,"125/155"],[180,"160/180"],[210,"180/210"],[230,"200/230"]]}},def:"galva"}
+};
 function plPipeW(d){ // largeur du trait à l'échelle (unités plan), avec minimum lisible
   return PL.scale>0?Math.max(2,((d||20)/1000)/PL.scale):Math.max(2,(d||20)/40);
 }
@@ -5427,8 +5443,25 @@ function plPipePath(pts,d){ // v93 : tracé avec arcs R=1,5×Ø aux angles (édi
   }
   return h;
 }
-function plPipeHi(){["ef","ec","ch"].forEach(function(k){var b=$("pl-net-"+k);if(b)b.classList.toggle("on",k===PL.net)});var e=$("pl-pipe-eye");if(e)e.textContent=PL.pipeOnly?"👁️ seul":"👁️"}
-function plSetNet(n){if(!PL_NETS[n])return;if(PL.penP&&PL.curPipe>=0){PL.curPipe=-1;PL.pipeSel=-1}PL.net=n;plPipeHi();plRender()} // v98 : réseau à la volée → le prochain point démarre un nouveau tronçon
+function plPipeHi(){["ef","ec","ch","eu","vmc"].forEach(function(k){var b=$("pl-net-"+k);if(b)b.classList.toggle("on",k===PL.net)});var e=$("pl-pipe-eye");if(e)e.textContent=PL.pipeOnly?"👁️ seul":"👁️"}
+function plPipeNetUi(dSel){ /* v159m : sélects Matériau + Ø selon le réseau actif */
+  var nd=PL_PIPEDATA[PL.net]||PL_PIPEDATA.ef;
+  if(!nd.mats)nd.mats=plPipeChMats();
+  var mats=nd.mats;
+  if(!PL.pipeMat||!mats[PL.pipeMat])PL.pipeMat=nd.def;
+  var m=$("pl-pipe-m");if(m)m.innerHTML=Object.keys(mats).map(function(k){return "<option value='"+k+"'"+(k===PL.pipeMat?" selected":"")+">"+mats[k].n+"</option>"}).join("");
+  var ds=mats[PL.pipeMat].ds,d=(typeof dSel==="number")?dSel:PL.pipeD,extra=ds.every(function(x){return x[0]!==d});
+  if(extra&&typeof dSel!=="number"){PL.pipeD=ds[0][0];d=PL.pipeD;extra=false}
+  var dd=$("pl-pipe-d");if(dd)dd.innerHTML=ds.map(function(x){return "<option value='"+x[0]+"'"+(x[0]===d?" selected":"")+">"+x[1]+"</option>"}).join("")+((extra)?("<option value='"+d+"' selected>"+d+" mm</option>"):"");
+}
+function plPipeMatApply(){ /* v159m : matériau → Ø par défaut du matériau */
+  PL.pipeMat=$("pl-pipe-m").value;
+  PL.pipeD=(PL_PIPEDATA[PL.net]||PL_PIPEDATA.ef).mats[PL.pipeMat].ds[0][0];
+  plPipeNetUi();plPipeDApply();
+}
+function plSetNet(n){if(!PL_NETS[n])return;if(PL.penP&&PL.curPipe>=0){PL.curPipe=-1;PL.pipeSel=-1}PL.net=n;
+  var nd=PL_PIPEDATA[n]||PL_PIPEDATA.ef;if(!nd.mats)nd.mats=plPipeChMats();PL.pipeMat=nd.def;PL.pipeD=nd.mats[PL.pipeMat].ds[0][0];
+  plPipeNetUi();plPipeHi();plRender()} /* v159m : matériau/Ø par défaut du réseau */
 function plPipeEyes(){PL.pipeOnly=!PL.pipeOnly;plPipeHi();plRender()}
 function plPipeDApply(){ // Ø du prochain tronçon, ou du tronçon sélectionné
   var v=parseFloat($("pl-pipe-d").value);
@@ -5453,7 +5486,7 @@ function plPipeTap(p){ // v98 : le TAP pose un point du tronçon (mêmes aimanta
     if(Math.abs(dxa)>0.05&&Math.abs(dya)>0.05)addPts.unshift((Math.abs(dxa)>=Math.abs(dya))?{x:p.x,y:PL.penP.y}:{x:PL.penP.x,y:p.y}); // segment dominant d'abord
   }
   if(PL.curPipe<0||!PL.pipes[PL.curPipe]){ // 2e tap : le tronçon existe, les suivants l'étendent
-    PL.pipes.push({net:PL.net,d:PL.pipeD||20,h:PL.pipeH!=null?PL.pipeH:0.5,fl:PL.floor||0,pts:[{x:PL.penP.x,y:PL.penP.y}].concat(addPts),_id:plPipeId()});
+    PL.pipes.push({net:PL.net,mat:PL.pipeMat,d:PL.pipeD||20,h:PL.pipeH!=null?PL.pipeH:0.5,fl:PL.floor||0,pts:[{x:PL.penP.x,y:PL.penP.y}].concat(addPts),_id:plPipeId()}); /* v159m : + matériau */
     PL.curPipe=PL.pipes.length-1;PL.pipeSel=PL.curPipe;
   }else addPts.forEach(function(q){PL.pipes[PL.curPipe].pts.push({x:q.x,y:q.y})});
   PL.penP={x:p.x,y:p.y};
