@@ -1464,7 +1464,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159k · 10/12/2026 (Émetteurs : choix « Etude » zone ; Hydraulique : sous-tronçon décale aussi la teinte)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159l · 10/12/2026 (Hydraulique : warning régimes mélangés, masquage des départs)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2465,7 +2465,7 @@ function applyProjData(d){
   });
   if(d._pp){PP.src=d._pp.src||"man";PP.reg=d._pp.reg||"75/65";PP.mg=(typeof d._pp.mg==="number")?d._pp.mg:10;PP.rows=(d._pp.rows||[]).map(function(r){return{n:r.n||"",s:r.s,h:r.h,t:r.t,fl:(typeof r.fl==="number")?r.fl:0,ig:!!r.ig,em:r.em||"",reg:r.reg||"auto",rty:((r.arts&&r.arts[0]&&r.arts[0].gm&&r.arts[0].ty)?r.arts[0].ty:(r.rty||"")),rht:((r.arts&&typeof (r.arts[0]||{}).ht==="number")?r.arts[0].ht:((typeof r.rht==="number")?r.rht:0)),vcf:r.vcf||"strada",vh:(typeof r.vh==="number")?r.vh:0,sdm:(typeof r.sdm==="number")?r.sdm:0,rlen:(typeof r.rlen==="number")?r.rlen:0,rpw:(typeof r.rpw==="number")?r.rpw:0,rgm:((r.arts&&r.arts[0]&&r.arts[0].gm)?r.arts[0].gm:(r.rgm||(RAD_V[r.rty]?"rv":""))),arts:Array.isArray(r.arts)?r.arts.map(function(a){return{len:(typeof a.len==="number")?a.len:0,qty:(typeof a.qty==="number")&&a.qty>0?a.qty:1}}):[],spd:(typeof r.spd==="number")?r.spd:1}}).map(function(r){if(r.em==="rad"&&(r.rgm==="std"||!r.rgm)){r.rgm="rif";r.rlen=(r.rlen>0)?Math.round(r.rlen*10):0;(r.arts||[]).forEach(function(a){a.len=(a.len>0)?Math.round(a.len*10):0})} // v155k : migration standard → Integra Flex (longueurs cm → mm)
   if(r.em==="rad"){var g=radGm(r);if(radHTypes(g).indexOf(r.rty)<0)r.rty=radHTypes(g)[radHTypes(g).length-1];if(radHHts(g,r.rty).indexOf(r.rht)<0)r.rht=radHHts(g,r.rty)[0];var T=radTab(r);if(T&&!(r.rlen>0&&T[r.rlen]))r.rlen=0;if(r.em==="rad"&&!r.arts.length&&r.rlen>0)r.arts=[{len:r.rlen,qty:1}]}return r});ppRender();if(typeof emRender==="function")emRender()} // v154 : gammes Radson + revalidation des données v153 // v147 : + étage ; v148 : + ig ; v150 : + émetteurs
-  if(d._hyd){HYD.tr=(d._hyd.tr||[]);HYD.nid=(d._hyd.nid||1);if(d._hyd.vmax)HYD.vmax=d._hyd.vmax;hydRender()} // v159
+  if(d._hyd){HYD.tr=(d._hyd.tr||[]);HYD.nid=(d._hyd.nid||1);if(d._hyd.vmax)HYD.vmax=d._hyd.vmax;HYD.hide=(d._hyd.hide||{});hydRender()} // v159
   calc();
 }
 function loadProj(n){
@@ -2618,7 +2618,7 @@ function prjReset(){ // v71 : bouton « Nouveau projet » : backup auto PUIS eff
   if($("pl-opbox"))$("pl-opbox").style.display="none";
   plRender();
   CLIM.rows=[];climTable();
-  HYD.tr=[];HYD.nid=1;hydRender(); // v159
+  HYD.tr=[];HYD.nid=1;HYD.hide={};hydRender(); // v159
   prjHiTiles(null);
   PRJ.name=null;localStorage.removeItem("prj-cur"); // v47 : le nom du projet est aussi effacé (nouveau projet vierge)
   PRJ.adr="";localStorage.removeItem("prj-adr"); // v70 : l'adresse du projet aussi
@@ -2905,7 +2905,7 @@ function emailFichePel(){ // v157
   sharePDF(pdf,fname,"Fiche chaudière pellets","Fiche de relevé chaudière pellets 6Monts");
 }
 // --- v159 : Hydraulique (onglet du module Besoin thermique) ---
-var HYD={tr:[],nid:1,vmax:{tech:1.0,gaine:0.8,vie:0.5}}; // v159b : vitesses max selon Marc
+var HYD={tr:[],nid:1,vmax:{tech:1.0,gaine:0.8,vie:0.5},hide:{}}; // v159l : hide = départs masqués
 var HYD_ZONES={tech:"Local technique",gaine:"Gaine / caisson",vie:"Pièces de vie"};
 var HYD_TUBES={
   ez:{n:"Électrozingué",ab:"Ez",pre:"Ø",ds:[[15,12.6,15],[22,19,22],[28,25,28],[35,32,35],[42,39,42]]}, /* v159e : gamme CV Mannesmann paroi fine (Desco 15x1,2/22x1,5/28x1,5/35x1,5/42x1,5) */
@@ -2996,6 +2996,21 @@ function hydHue(t){ /* v159j : teinte héritée de la branche (figée à la cré
   t.hue=(hue+45*shift)%360;
   return t.hue;
 }
+function hydVisRoots(){return HYD.tr.filter(function(t){return t.parent==null&&!HYD.hide[t.id]})}
+function hydVisSet(){ /* v159l : ids visibles = départs non masqués + leurs sous-arbres */
+  var s={},f=function(id){hydKids(id).forEach(function(k){s[k.id]=1;f(k.id)})};
+  hydVisRoots().forEach(function(t){s[t.id]=1;f(t.id)});
+  return s;
+}
+function hydToggleDir(id){HYD.hide[id]=!HYD.hide[id];hydRender()} /* v159l : masquer/afficher un départ */
+function hydShowAll(){HYD.hide={};hydRender()}
+function hydRegs(t){ /* v159l : régimes d'eau des émetteurs du sous-arbre (directs + descendants) */
+  var ems=hydEms(),below=hydBelow(t.id),seen={},out=[];
+  function add(k){if(seen[k])return;seen[k]=1;for(var j=0;j<ems.length;j++)if(ems[j].k===k){if(out.indexOf(ems[j].reg)<0)out.push(ems[j].reg);return}}
+  (t.ems||[]).forEach(add);
+  Object.keys(below).forEach(add);
+  return out;
+}
 function hydPool(t){ // v159 : émetteurs proposés = ceux du parent (racine = tous)
   if(t.parent==null)return hydEms();
   var p=hydBy(t.parent);if(!p)return hydEms();
@@ -3072,6 +3087,17 @@ function hydRender(){ // v159 : rendu des tronçons + schéma + récap
   ["tech","gaine","vie"].forEach(function(z){var e=$("hyd-v"+z);if(e)e.value=HYD.vmax[z]});
   var ems=hydEms(),h="";
   var roots=HYD.tr.filter(function(x){return x.parent==null});
+  if(roots.length>1){ /* v159l : barre de masquage des départs */
+    var anyHide=roots.some(function(rt){return HYD.hide[rt.id]});
+    h+="<div style='display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:4px'><b style='font-size:.85rem'>Départs :</b>";
+    roots.forEach(function(rt){
+      var hid=!!HYD.hide[rt.id],hu=hydHue(rt);
+      h+="<button class='minor' style='margin:0;padding:3px 10px;border-radius:14px;font-size:.8rem;background:"+(hid?"#eee":"hsl("+hu+",55%,90%)")+";border:1px solid hsl("+hu+",35%,70%);"+(hid?"opacity:.55":"")+"' onclick='hydToggleDir("+rt.id+")' title='"+(hid?"Afficher":"Masquer")+" ce départ (raccourci pour travailler départ par départ)'>"+(hid?"🚫":"👁")+" Départ "+hydName(rt)+((rt.nm)?" · "+ppEsc(rt.nm):"")+"</button>";
+    });
+    if(anyHide)h+="<button class='minor' style='margin:0;padding:3px 10px;font-size:.8rem' onclick='hydShowAll()'>Tout afficher</button>";
+    h+="</div>";
+  }
+  roots=roots.filter(function(rt){return !HYD.hide[rt.id]});
   function card(t,depth){
     var Q=hydFlow(t.id),dia=hydDia(t),v=hydVel(t),vmax=hydVmax(t.zone),tb=HYD_TUBES[t.tube]||HYD_TUBES.ez;
     var pool=hydPool(t),taken={};
@@ -3088,6 +3114,8 @@ function hydRender(){ // v159 : rendu des tronçons + schéma + récap
     h+="<span style='font-size:.8rem'>Q : <b>"+fmt(Q,0)+" L/h</b></span>";
     h+="<span style='font-size:.8rem'>P : <b>"+fmt(hydPow(t.id),0)+" W</b></span>";
     h+="<span style='font-size:.8rem"+(v>vmax?"color:#c0392b;font-weight:700":"")+"'>v : <b>"+fmt(v,2)+" m/s</b> (max "+vmax+")</span>";
+    var regs=hydRegs(t); /* v159l : mélange de régimes dans le sous-arbre */
+    if(regs.length>1)h+="<span style='font-size:.75rem;color:#c0392b;font-weight:600' title='Un départ doit servir un seul régime d\'eau : créez un nouveau départ (➕ Tronçon (départ)) pour l\'autre régime'>⚠ régimes mélangés ("+regs.join(" + ")+")</span>";
     if(warn)h+="<span style='font-size:.75rem;color:#c0392b'>"+warn+"</span>";
     h+="<button class='minor' style='margin:0' onclick='hydSplit("+t.id+")'>➕ Séparation</button>";
     h+="<button class='minor' style='margin:0' onclick='hydAdd("+t.id+",true,true)'>➕ Sous-tronçon supplémentaire</button>";
@@ -3115,25 +3143,26 @@ function hydRender(){ // v159 : rendu des tronçons + schéma + récap
   }
   roots.forEach(function(t){card(t,0)});
   $("hyd-list").innerHTML=h;
-  $("hyd-empty").innerHTML=HYD.tr.length?"":"Aucun tronçon : « ➕ Tronçon (départ) » pour commencer (chaudière → tronçon 1). Les émetteurs viennent de l'onglet Émetteurs.";
+  $("hyd-empty").innerHTML=(!HYD.tr.length)?"Aucun tronçon : « ➕ Tronçon (départ) » pour commencer (chaudière → tronçon 1). Les émetteurs viennent de l'onglet Émetteurs.":((!roots.length)?"Tous les départs sont masqués : cliquez 👁 dans la barre Départs (ou « Tout afficher ») pour les retrouver.":"");
   hydSVG();hydRecap();
 }
 function hydSVG(){ // v159 : schéma de principe auto (chaudière à gauche, arbre vers la droite)
-  var host=$("hyd-svg");
+  var host=$("hyd-svg"),visR=hydVisRoots();
   if(!HYD.tr.length){host.innerHTML="<p class='hint'>Le schéma apparaîtra ici dès qu'un tronçon existe.</p>";return}
-  var X0=10,DX=200,DY=44,PT=26;
+  if(!visR.length){host.innerHTML="<p class='hint'>Tous les départs sont masqués : affichez-en un dans la barre Départs.</p>";return}
+  var X0=10,DX=200,DY=44,PT=26,visS=hydVisSet();
   var pos={},ny=X0,leaves=[];
   function walk(t){ // y = moyenne des enfants (feuilles réparties verticalement)
     var kids=hydKids(t.id);
     if(!kids.length){pos[t.id]=ny;ny+=DY;leaves.push(t);return pos[t.id]}
     var ys=kids.map(walk);var y=(Math.min.apply(null,ys)+Math.max.apply(null,ys))/2;pos[t.id]=y;return y;
   }
-  HYD.tr.filter(function(t){return t.parent==null}).forEach(walk);
+  visR.forEach(walk);
   function depth(t){var d=0,p=hydBy(t.parent);while(p){d++;p=hydBy(p.parent)}return d}
-  var W=0;HYD.tr.forEach(function(t){var x=X0+depth(t)*DX;if(x+DX>W)W=x+DX});
+  var W=0;HYD.tr.filter(function(t){return visS[t.id]}).forEach(function(t){var x=X0+depth(t)*DX;if(x+DX>W)W=x+DX});
   var H=ny+10,MG=18,sv="<svg viewBox='"+(-MG)+" "+(-MG)+" "+(W+2*MG)+" "+(H+2*MG)+"' style='width:100%;min-width:"+Math.max(600,W+2*MG)+"px;max-width:1400px'>";
   sv+="<circle cx='"+(X0-2)+"' cy='"+(ny/2)+"' r='6' fill='#16324f'/><text x='"+(X0-2)+"' y='"+(ny/2-12)+"' text-anchor='middle' font-size='10' fill='#16324f' font-weight='600'>chaudière</text>";
-  HYD.tr.forEach(function(t){
+  HYD.tr.filter(function(t){return visS[t.id]}).forEach(function(t){
     var dp=depth(t),x=X0+dp*DX,y=pos[t.id],tb=HYD_TUBES[t.tube]||HYD_TUBES.ez,hue=hydHue(t),sA=Math.max(30,45-6*dp),col="hsl("+hue+","+sA+"%,"+(32+Math.min(dp,4)*6)+"%)";
     var vm=hydVmax(t.zone),v=hydVel(t),over=(v>vm);
     var p=hydBy(t.parent),px=(p==null)?X0:X0+depth(p)*DX+DX*0.55,py=(p==null)?ny/2:pos[p.id];
@@ -3146,8 +3175,9 @@ function hydSVG(){ // v159 : schéma de principe auto (chaudière à gauche, arb
   host.innerHTML=sv;
 }
 function hydRecap(){ // v159 : longueurs par matériau + Ø (base de commande)
-  var host=$("hyd-recap"),g={},go=[];
+  var host=$("hyd-recap"),g={},go=[],visS=hydVisSet();
   HYD.tr.forEach(function(t){
+    if(!visS[t.id])return; /* v159l : départs masqués exclus du tableau de commande */
     if(!(t.len>0))return;
     var tb=HYD_TUBES[t.tube]||HYD_TUBES.ez,k=t.tube+"."+hydDia(t)[0];
     if(!g[k]){g[k]={tube:tb.n,lbl:hydDiaLbl(t),n:0,m:0};go.push(k)}
@@ -3162,7 +3192,7 @@ function hydRecap(){ // v159 : longueurs par matériau + Ø (base de commande)
   h+="</tbody><tfoot><tr style='background:#f5f7f9;font-weight:600'><td colspan='3' style='padding:4px 10px'>Total</td><td style='padding:4px 8px;text-align:right'>"+fmt(tot,1)+" m</td></tr></tfoot></table></div>";
   host.innerHTML=h;
 }
-function hydData(){return {tr:HYD.tr,nid:HYD.nid,vmax:HYD.vmax}}
+function hydData(){return {tr:HYD.tr,nid:HYD.nid,vmax:HYD.vmax,hide:HYD.hide}}
 function wbCalc(){ // calculs et affichages conditionnels de la fiche bois
   $("wb-thermo-lieu").parentNode.style.display=$("wb-thermo").value==="oui"?"block":"none";
   $("wb-thermo-fil").parentNode.style.display=$("wb-thermo").value==="oui"?"block":"none";
