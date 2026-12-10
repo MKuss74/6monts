@@ -1464,7 +1464,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159i · 10/12/2026 (Hydraulique : teinte décalée à chaque séparation)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159j · 10/12/2026 (Hydraulique : teinte héritée figée, opposée à chaque séparation, adoucie en profondeur)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2976,28 +2976,38 @@ function hydName(t){ // v159 : numérotation automatique 1 / 1.1 / 1.2 / 1.1.1..
   if(t.parent==null){var roots=HYD.tr.filter(function(x){return x.parent==null});return String(roots.indexOf(t)+1)}
   var p=hydBy(t.parent),sib=hydKids(t.parent);return hydName(p)+"."+(sib.indexOf(t)+1);
 }
-var HYD_HUES=[210,145,28,270,190,340,55]; /* v159h : famille de couleur par tronçon de départ (bleu, vert, orange, violet...) */
-function hydHue(t){ /* v159i : teinte = racine + décalage à CHAQUE séparation (chaque frère décale, sinon 1 seule racine = tout de la même couleur) */
-  var path=[],r=t;
+var HYD_HUES=[210,145,28,270,190,340,55];
+function hydDepth(t){var d=0,p=hydBy(t.parent);while(p){d++;p=hydBy(p.parent)}return d} /* v159h : famille de couleur par tronçon de départ (bleu, vert, orange, violet...) */
+function hydHue(t){ /* v159j : teinte héritée de la branche (figée à la création) — un coup d'œil suffit pour remonter à sa séparation */
+  if(typeof t.hue==="number")return t.hue;
+  var path=[],r=t; /* migration : ancien projet sans t.hue → ancienne formule, puis figée */
   while(r){path.unshift(r);r=hydBy(r.parent)}
   var roots=HYD.tr.filter(function(x){return x.parent==null});
   var ri=roots.indexOf(path[0]);if(ri<0)ri=0;
   var hue=HYD_HUES[ri%HYD_HUES.length],shift=0;
-  for(var i=1;i<path.length;i++){ /* chaque étage de séparation décale la teinte selon le n° du frère */
-    var sib=hydKids(path[i].parent),idx=sib.indexOf(path[i]);if(idx<0)idx=0;
-    shift+=idx*i;
-  }
-  return (hue+45*shift)%360;
+  for(var i=1;i<path.length;i++){var sib=hydKids(path[i].parent),idx=sib.indexOf(path[i]);if(idx<0)idx=0;shift+=idx*i}
+  t.hue=(hue+45*shift)%360;
+  return t.hue;
 }
 function hydPool(t){ // v159 : émetteurs proposés = ceux du parent (racine = tous)
   if(t.parent==null)return hydEms();
   var p=hydBy(t.parent);if(!p)return hydEms();
   var all=hydEms();return all.filter(function(e){return (p.ems||[]).indexOf(e.k)>=0});
 }
-function hydAdd(parent,inherit){ // v159 : nouveau tronçon (inherit = hérite des émetteurs du parent)
-  var ems=[];
-  if(parent!=null&&inherit){var p=hydBy(parent);if(p)ems=(p.ems||[]).slice()}
-  HYD.tr.push({id:HYD.nid++,parent:parent,tube:"ez",zone:(parent==null?"tech":"vie"),dia:0,len:0,ems:ems});
+function hydAdd(parent,inherit){ /* v159j : teinte FIGÉE à la création (jamais recalculée) */
+  var ems=[],hue;
+  if(parent==null){hue=HYD_HUES[HYD.tr.filter(function(x){return x.parent==null}).length%HYD_HUES.length]}
+  else{
+    var p=hydBy(parent);
+    if(inherit&&p)ems=(p.ems||[]).slice();
+    var n=hydKids(parent).length+1; /* ce nouveau tronçon inclus */
+    hue=(p&&typeof p.hue==="number")?p.hue:210;
+    if(n>1){ /* v159j : frère → décalage tranché en haut du schéma (+180°), de plus en plus nuancé en profondeur (÷2 par étage) */
+      var decay=Math.max(0.25,Math.pow(0.5,hydDepth(p)));
+      hue=(hue+Math.round((n-1)*Math.round(360/n)*decay))%360;
+    }
+  }
+  HYD.tr.push({id:HYD.nid++,parent:parent,tube:"ez",zone:(parent==null?"tech":"vie"),dia:0,len:0,ems:ems,hue:hue});
   hydRender();
 }
 function hydSplit(id){ /* v159c : séparation, le 1er garde tout, le 2e démarre vide (pas de double comptage) */
@@ -3064,9 +3074,9 @@ function hydRender(){ // v159 : rendu des tronçons + schéma + récap
       });
     }
     var warn="";
-    var hue=hydHue(t);
-    h+="<div style='"+(depth?("margin-left:"+(26*depth)+"px;"):"")+"margin-top:10px;background:hsl("+hue+",55%,"+(97-Math.min(depth,3))+"%);border:1px solid hsl("+hue+",30%,85%);border-left:4px solid hsl("+hue+",45%,"+(38+Math.min(depth,4)*8)+"%);border-radius:10px;padding:10px'>";
-    h+="<div style='display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center'><b id='hyd-tt-"+t.id+"' style='font-size:.95rem;color:hsl("+hue+",45%,28%)'>Tronçon "+hydName(t)+((t.nm)?" · "+ppEsc(t.nm):"")+"</b>";
+    var hue=hydHue(t),sB=Math.max(28,45-6*depth),sF=Math.max(22,55-8*depth);
+    h+="<div style='"+(depth?("margin-left:"+(26*depth)+"px;"):"")+"margin-top:10px;background:hsl("+hue+","+sF+"%,"+(97-Math.min(depth,3))+"%);border:1px solid hsl("+hue+","+Math.max(18,30-4*depth)+"%,85%);border-left:4px solid hsl("+hue+","+sB+"%,"+(38+Math.min(depth,4)*8)+"%);border-radius:10px;padding:10px'>";
+    h+="<div style='display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center'><b id='hyd-tt-"+t.id+"' style='font-size:.95rem;color:hsl("+hue+","+sB+"%,"+(28+Math.min(depth,4)*6)+"%)'>Tronçon "+hydName(t)+((t.nm)?" · "+ppEsc(t.nm):"")+"</b>";
     h+="<span style='font-size:.8rem'>Q : <b>"+fmt(Q,0)+" L/h</b></span>";
     h+="<span style='font-size:.8rem'>P : <b>"+fmt(hydPow(t.id),0)+" W</b></span>";
     h+="<span style='font-size:.8rem"+(v>vmax?"color:#c0392b;font-weight:700":"")+"'>v : <b>"+fmt(v,2)+" m/s</b> (max "+vmax+")</span>";
@@ -3116,11 +3126,11 @@ function hydSVG(){ // v159 : schéma de principe auto (chaudière à gauche, arb
   var H=ny+10,MG=18,sv="<svg viewBox='"+(-MG)+" "+(-MG)+" "+(W+2*MG)+" "+(H+2*MG)+"' style='width:100%;min-width:"+Math.max(600,W+2*MG)+"px;max-width:1400px'>";
   sv+="<circle cx='"+(X0-2)+"' cy='"+(ny/2)+"' r='6' fill='#16324f'/><text x='"+(X0-2)+"' y='"+(ny/2-12)+"' text-anchor='middle' font-size='10' fill='#16324f' font-weight='600'>chaudière</text>";
   HYD.tr.forEach(function(t){
-    var x=X0+depth(t)*DX,y=pos[t.id],tb=HYD_TUBES[t.tube]||HYD_TUBES.ez,hue=hydHue(t),col="hsl("+hue+",45%,32%)";
+    var dp=depth(t),x=X0+dp*DX,y=pos[t.id],tb=HYD_TUBES[t.tube]||HYD_TUBES.ez,hue=hydHue(t),sA=Math.max(30,45-6*dp),col="hsl("+hue+","+sA+"%,"+(32+Math.min(dp,4)*6)+"%)";
     var vm=hydVmax(t.zone),v=hydVel(t),over=(v>vm);
     var p=hydBy(t.parent),px=(p==null)?X0:X0+depth(p)*DX+DX*0.55,py=(p==null)?ny/2:pos[p.id];
     if(p!=null){sv+="<path d='M "+px+" "+py+" L "+px+" "+y+" L "+(x-8)+" "+y+"' fill='none' stroke='"+col+"' stroke-width='1.5'/>"}
-    sv+="<line x1='"+(x-8)+"' y1='"+y+"' x2='"+(x+DX*0.55)+"' y2='"+y+"' stroke='"+(over?"#c0392b":("hsl("+hue+",55%,45%)"))+"' stroke-width='4' stroke-linecap='round'/>";
+    sv+="<line x1='"+(x-8)+"' y1='"+y+"' x2='"+(x+DX*0.55)+"' y2='"+y+"' stroke='"+(over?"#c0392b":("hsl("+hue+","+Math.max(35,55-8*dp)+"%,"+(45+Math.min(dp,4)*4)+"%)"))+"' stroke-width='4' stroke-linecap='round'/>";
     sv+="<text x='"+(x-6)+"' y='"+(y-7)+"' font-size='11' font-weight='700' fill='"+col+"'>"+hydName(t)+((t.nm)?" · "+t.nm:"")+"</text>"; /* v159f : N° + nom */
     sv+="<text x='"+(x-6)+"' y='"+(y+12)+"' font-size='9.5' fill='#4a5b66'>"+((tb.ab)||tb.n)+" "+hydDiaLbl(t)+" · v "+fmt(v,2)+" m/s · "+fmt(t.len||0,1)+" m</text>"; /* v159f : type abrégé + Ø + vitesse + longueur (pas de débit/puissance) */
   });
