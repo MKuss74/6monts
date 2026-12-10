@@ -1464,7 +1464,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159g · 10/12/2026 (Hydraulique : frappe longueur/nom sans perte de curseur)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159h · 10/12/2026 (Hydraulique : familles de couleur par branche, schéma coloré, zone Pièces de vie)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2899,7 +2899,7 @@ function emailFichePel(){ // v157
 }
 // --- v159 : Hydraulique (onglet du module Besoin thermique) ---
 var HYD={tr:[],nid:1,vmax:{tech:1.0,gaine:0.8,vie:0.5}}; // v159b : vitesses max selon Marc
-var HYD_ZONES={tech:"Local technique",gaine:"Gaine / caisson",vie:"GT / pièces de vie"};
+var HYD_ZONES={tech:"Local technique",gaine:"Gaine / caisson",vie:"Pièces de vie"};
 var HYD_TUBES={
   ez:{n:"Électrozingué",ab:"Ez",pre:"Ø",ds:[[15,12.6,15],[22,19,22],[28,25,28],[35,32,35],[42,39,42]]}, /* v159e : gamme CV Mannesmann paroi fine (Desco 15x1,2/22x1,5/28x1,5/35x1,5/42x1,5) */
   ac:{n:"Acier",ab:"Ac",pre:"DN",ds:[[15,12.5,21.3],[20,18.1,26.9],[25,24.9,33.7],[32,33.6,42.4],[40,39.5,48.3],[50,51.5,60.3],[65,66.5,76.1],[80,79.5,88.9]]},
@@ -2976,6 +2976,13 @@ function hydName(t){ // v159 : numérotation automatique 1 / 1.1 / 1.2 / 1.1.1..
   if(t.parent==null){var roots=HYD.tr.filter(function(x){return x.parent==null});return String(roots.indexOf(t)+1)}
   var p=hydBy(t.parent),sib=hydKids(t.parent);return hydName(p)+"."+(sib.indexOf(t)+1);
 }
+var HYD_HUES=[210,145,28,270,190,340,55]; /* v159h : famille de couleur par tronçon de départ (bleu, vert, orange, violet...) */
+function hydHue(t){ /* v159h : teinte de la branche (tronçon racine) */
+  var r=t;while(r.parent!=null){r=hydBy(r.parent);if(!r)break}
+  var roots=HYD.tr.filter(function(x){return x.parent==null});
+  var b=roots.indexOf(r);if(b<0)b=0;
+  return HYD_HUES[b%HYD_HUES.length];
+}
 function hydPool(t){ // v159 : émetteurs proposés = ceux du parent (racine = tous)
   if(t.parent==null)return hydEms();
   var p=hydBy(t.parent);if(!p)return hydEms();
@@ -3051,8 +3058,9 @@ function hydRender(){ // v159 : rendu des tronçons + schéma + récap
       });
     }
     var warn="";
-    h+="<div style='"+(depth?"margin-left:20px;border-left:2px solid #f5b800;padding-left:10px;":"")+"margin-top:10px;background:#fafbfc;border:1px solid #e3e9ec;border-radius:10px;padding:10px'>";
-    h+="<div style='display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center'><b id='hyd-tt-"+t.id+"' style='font-size:.95rem'>Tronçon "+hydName(t)+((t.nm)?" · "+ppEsc(t.nm):"")+"</b>";
+    var hue=hydHue(t);
+    h+="<div style='"+(depth?("margin-left:"+(26*depth)+"px;"):"")+"margin-top:10px;background:hsl("+hue+",55%,"+(97-Math.min(depth,3))+"%);border:1px solid hsl("+hue+",30%,85%);border-left:4px solid hsl("+hue+",45%,"+(38+Math.min(depth,4)*8)+"%);border-radius:10px;padding:10px'>";
+    h+="<div style='display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center'><b id='hyd-tt-"+t.id+"' style='font-size:.95rem;color:hsl("+hue+",45%,28%)'>Tronçon "+hydName(t)+((t.nm)?" · "+ppEsc(t.nm):"")+"</b>";
     h+="<span style='font-size:.8rem'>Q : <b>"+fmt(Q,0)+" L/h</b></span>";
     h+="<span style='font-size:.8rem'>P : <b>"+fmt(hydPow(t.id),0)+" W</b></span>";
     h+="<span style='font-size:.8rem"+(v>vmax?"color:#c0392b;font-weight:700":"")+"'>v : <b>"+fmt(v,2)+" m/s</b> (max "+vmax+")</span>";
@@ -3102,12 +3110,12 @@ function hydSVG(){ // v159 : schéma de principe auto (chaudière à gauche, arb
   var H=ny+10,MG=18,sv="<svg viewBox='"+(-MG)+" "+(-MG)+" "+(W+2*MG)+" "+(H+2*MG)+"' style='width:100%;min-width:"+Math.max(600,W+2*MG)+"px;max-width:1400px'>";
   sv+="<circle cx='"+(X0-2)+"' cy='"+(ny/2)+"' r='6' fill='#16324f'/><text x='"+(X0-2)+"' y='"+(ny/2-12)+"' text-anchor='middle' font-size='10' fill='#16324f' font-weight='600'>chaudière</text>";
   HYD.tr.forEach(function(t){
-    var x=X0+depth(t)*DX,y=pos[t.id],tb=HYD_TUBES[t.tube]||HYD_TUBES.ez;
+    var x=X0+depth(t)*DX,y=pos[t.id],tb=HYD_TUBES[t.tube]||HYD_TUBES.ez,hue=hydHue(t),col="hsl("+hue+",45%,32%)";
     var vm=hydVmax(t.zone),v=hydVel(t),over=(v>vm);
     var p=hydBy(t.parent),px=(p==null)?X0:X0+depth(p)*DX+DX*0.55,py=(p==null)?ny/2:pos[p.id];
-    if(p!=null){sv+="<path d='M "+px+" "+py+" L "+px+" "+y+" L "+(x-8)+" "+y+"' fill='none' stroke='#16324f' stroke-width='1.5'/>"}
-    sv+="<line x1='"+(x-8)+"' y1='"+y+"' x2='"+(x+DX*0.55)+"' y2='"+y+"' stroke='"+(over?"#c0392b":"#f5b800")+"' stroke-width='4' stroke-linecap='round'/>";
-    sv+="<text x='"+(x-6)+"' y='"+(y-7)+"' font-size='11' font-weight='700' fill='#16324f'>"+hydName(t)+((t.nm)?" · "+t.nm:"")+"</text>"; /* v159f : N° + nom */
+    if(p!=null){sv+="<path d='M "+px+" "+py+" L "+px+" "+y+" L "+(x-8)+" "+y+"' fill='none' stroke='"+col+"' stroke-width='1.5'/>"}
+    sv+="<line x1='"+(x-8)+"' y1='"+y+"' x2='"+(x+DX*0.55)+"' y2='"+y+"' stroke='"+(over?"#c0392b":("hsl("+hue+",55%,45%)"))+"' stroke-width='4' stroke-linecap='round'/>";
+    sv+="<text x='"+(x-6)+"' y='"+(y-7)+"' font-size='11' font-weight='700' fill='"+col+"'>"+hydName(t)+((t.nm)?" · "+t.nm:"")+"</text>"; /* v159f : N° + nom */
     sv+="<text x='"+(x-6)+"' y='"+(y+12)+"' font-size='9.5' fill='#4a5b66'>"+((tb.ab)||tb.n)+" "+hydDiaLbl(t)+" · v "+fmt(v,2)+" m/s · "+fmt(t.len||0,1)+" m</text>"; /* v159f : type abrégé + Ø + vitesse + longueur (pas de débit/puissance) */
   });
   sv+="</svg>";
