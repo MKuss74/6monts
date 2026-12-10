@@ -1209,6 +1209,7 @@ del{opacity:.55}
             <div><button class="pl-mode" id="pl-net-ch" style="width:100%;color:#e07b00" onclick="plSetNet('ch')">🟠 Chauffage</button></div>
             <div><button class="pl-mode" id="pl-net-eu" style="width:100%;color:#795548" onclick="plSetNet('eu')">🟤 EU / Déch.</button></div>
             <div><button class="pl-mode" id="pl-net-vmc" style="width:100%;color:#00897b" onclick="plSetNet('vmc')">🟢 VMC</button></div>
+            <div><button class="pl-mode" id="pl-net-fu" style="width:100%;color:#7b3fa0" onclick="plSetNet('fu')">🟣 Fumisterie</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-pipe-eye" onclick="plPipeEyes()">👁️</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plPipeDel()">🗑️ Tronçon</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-pipe-split" onclick="plPipeSplitToggle()">✂ Diviser</button></div>
@@ -1227,7 +1228,7 @@ del{opacity:.55}
             <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plPipeVert(-1)">⬇ Descente</button></div>
             <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plPipeEnd()">✓ Terminer</button></div>
           </div>
-          <p class="hint" style="margin:6px 0 0">Tap = points du tronçon (aimanté sur les tuyaux existants → Té). Les angles sont COURBÉS au rayon R = 1,5 × Ø (éditeur, impression et 3D ; pas aux montées ⬆/⬇ ni aux passages ⊕). « Pose » = hauteur habituelle du tronçon ; « Hauteur » + ⬆/⬇ = montée/descente à l'endroit atteint (ex. 0,50 → 2,50 m, puis le tracé repart à l'horizontale à la nouvelle hauteur). Tronçon sélectionné : tap sur un point → le supprimer ; tap sur un segment → insérer un point. Ø &gt; 55 mm : double trait. « ⊕ Sup/Inf » : le tronçon poursuit à l'étage au-dessus/en dessous (symbole ⊕ aux deux étages ; re-tap pour annuler). « ✂ Diviser » : active le couteau, puis tap sur un segment de tuyau → le tronçon est coupé en 2 à cet endroit (re-tap le bouton pour désactiver). Réseaux : EF/EC (multicouche ou cuivre), Chauffage (matériaux de l'onglet Hydraulique : EZ, acier, multicouche, cuivre), EU/décharges (PP ou PVC 32-110), VMC (galva 100-250 ou ISDF Ubbink 125/155-200/230 ; le Ø dessiné = Ø extérieur). Ne pas confondre avec le mode ✂️ de la barre principale, qui supprime un tronçon ENTIER (avec confirmation). PC/Mac : Ctrl+Z = annuler, Suppr/Retour = effacer l'élément sélectionné.</p>
+          <p class="hint" style="margin:6px 0 0">Tap = points du tronçon (aimanté sur les tuyaux existants → Té). Les angles sont COURBÉS au rayon R = 1,5 × Ø (éditeur, impression et 3D ; pas aux montées ⬆/⬇ ni aux passages ⊕). « Pose » = hauteur habituelle du tronçon ; « Hauteur » + ⬆/⬇ = montée/descente à l'endroit atteint (ex. 0,50 → 2,50 m, puis le tracé repart à l'horizontale à la nouvelle hauteur). Tronçon sélectionné : tap sur un point → le supprimer ; tap sur un segment → insérer un point. Ø &gt; 55 mm : double trait. « ⊕ Sup/Inf » : le tronçon poursuit à l'étage au-dessus/en dessous (symbole ⊕ aux deux étages ; re-tap pour annuler). « ✂ Diviser » : active le couteau, puis tap sur un segment de tuyau → le tronçon est coupé en 2 à cet endroit (re-tap le bouton pour désactiver). Réseaux : EF/EC (multicouche ou cuivre), Chauffage (matériaux de l'onglet Hydraulique : EZ, acier, multicouche, cuivre), EU/décharges (PP ou PVC 32-110), VMC (galva 100-250 ou ISDF Ubbink 125/155-200/230 ; le Ø dessiné = Ø extérieur). Fumisterie : inox simple/double paroi Ø 80-180, concentrique (condensation) 60/100 ou 80/125. Ne pas confondre avec le mode ✂️ de la barre principale, qui supprime un tronçon ENTIER (avec confirmation). PC/Mac : Ctrl+Z = annuler, Suppr/Retour = effacer l'élément sélectionné.</p>
         </div>
     <div id="pl-objbar" class="noprint" style="display:none;margin-top:10px">
     <div class="row3" style="grid-template-columns:repeat(5,1fr)">
@@ -1467,7 +1468,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159m · 10/12/2026 (Plans : réseaux EU + VMC, matériaux et Ø par réseau alignés sur l'hydraulique)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159m · 10/12/2026 (Plans : réseaux EU, VMC, fumisterie ; matériaux et Ø par réseau alignés sur l'hydraulique)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -5393,7 +5394,7 @@ function plLineType(d){ // type du prochain trait ; s'applique aussi au trait s�
 }
 function plLineBtnHi(){for(var k=0;k<4;k++){var b=$("pl-lb-"+k);if(b)b.classList.toggle("on",PL.lineDash===k)}}
 // --- Tuyauterie (v83) : 3 réseaux (EF/EC/chauffage), chaque polyligne = un tronçon avec son Ø ---
-var PL_NETS={ef:{n:"EF",c:"#2f6f9f",c3:0x2f6f9f},ec:{n:"EC",c:"#c0504d",c3:0xc0504d},ch:{n:"Chauffage",c:"#e07b00",c3:0xe07b00},eu:{n:"EU / Décharges",c:"#795548",c3:0x795548},vmc:{n:"VMC",c:"#00897b",c3:0x00897b}}; /* v159m : + EU (PP/PVC) + VMC (galva/ISDF) */
+var PL_NETS={ef:{n:"EF",c:"#2f6f9f",c3:0x2f6f9f},ec:{n:"EC",c:"#c0504d",c3:0xc0504d},ch:{n:"Chauffage",c:"#e07b00",c3:0xe07b00},eu:{n:"EU / Décharges",c:"#795548",c3:0x795548},vmc:{n:"VMC",c:"#00897b",c3:0x00897b},fu:{n:"Fumisterie",c:"#7b3fa0",c3:0x7b3fa0}}; /* v159m : + EU (PP/PVC) + VMC (galva/ISDF) + Fumisterie (inox/DP/concentrique) */
 function plPipeChMats(){ /* v159m : matériaux du réseau Chauffage = ceux de l'onglet Hydraulique (Ø ext réels) */
   var m={};
   Object.keys(HYD_TUBES).forEach(function(k){var tb=HYD_TUBES[k];
@@ -5405,7 +5406,8 @@ var PL_PIPEDATA={ /* v159m : matériaux + Ø usuels par réseau */
   ec:{mats:{mc:{n:"Multicouche",ds:[[16,"Ø 16"],[20,"Ø 20"],[26,"Ø 26"],[32,"Ø 32"]]},cu:{n:"Cuivre",ds:[[15,"Ø 15"],[18,"Ø 18"],[22,"Ø 22"],[28,"Ø 28"],[35,"Ø 35"],[42,"Ø 42"]]}},def:"cu"},
   ch:{mats:null,def:"ez"},
   eu:{mats:{pp:{n:"PP",ds:[[32,"Ø 32"],[40,"Ø 40"],[50,"Ø 50"],[90,"Ø 90"],[110,"Ø 110"]]},pvc:{n:"PVC",ds:[[32,"Ø 32"],[40,"Ø 40"],[50,"Ø 50"],[90,"Ø 90"],[110,"Ø 110"]]}},def:"pp"},
-  vmc:{mats:{galva:{n:"Galva",ds:[[100,"Ø 100"],[125,"Ø 125"],[160,"Ø 160"],[180,"Ø 180"],[200,"Ø 200"],[250,"Ø 250"]]},isdf:{n:"ISDF (Ubbink)",ds:[[155,"125/155"],[180,"160/180"],[210,"180/210"],[230,"200/230"]]}},def:"galva"}
+  vmc:{mats:{galva:{n:"Galva",ds:[[100,"Ø 100"],[125,"Ø 125"],[160,"Ø 160"],[180,"Ø 180"],[200,"Ø 200"],[250,"Ø 250"]]},isdf:{n:"ISDF (Ubbink)",ds:[[155,"125/155"],[180,"160/180"],[210,"180/210"],[230,"200/230"]]}},def:"galva"},
+  fu:{mats:{si:{n:"Inox simple paroi",ds:[[80,"Ø 80"],[100,"Ø 100"],[130,"Ø 130"],[150,"Ø 150"],[180,"Ø 180"]]},dp:{n:"Inox double paroi",ds:[[80,"Ø 80"],[100,"Ø 100"],[130,"Ø 130"],[150,"Ø 150"],[180,"Ø 180"]]},cc:{n:"Concentrique (condensation)",ds:[[100,"60/100"],[125,"80/125"]]}},def:"dp"}
 };
 function plPipeW(d){ // largeur du trait à l'échelle (unités plan), avec minimum lisible
   return PL.scale>0?Math.max(2,((d||20)/1000)/PL.scale):Math.max(2,(d||20)/40);
@@ -5443,7 +5445,7 @@ function plPipePath(pts,d){ // v93 : tracé avec arcs R=1,5×Ø aux angles (édi
   }
   return h;
 }
-function plPipeHi(){["ef","ec","ch","eu","vmc"].forEach(function(k){var b=$("pl-net-"+k);if(b)b.classList.toggle("on",k===PL.net)});var e=$("pl-pipe-eye");if(e)e.textContent=PL.pipeOnly?"👁️ seul":"👁️"}
+function plPipeHi(){["ef","ec","ch","eu","vmc","fu"].forEach(function(k){var b=$("pl-net-"+k);if(b)b.classList.toggle("on",k===PL.net)});var e=$("pl-pipe-eye");if(e)e.textContent=PL.pipeOnly?"👁️ seul":"👁️"}
 function plPipeNetUi(dSel){ /* v159m : sélects Matériau + Ø selon le réseau actif */
   var nd=PL_PIPEDATA[PL.net]||PL_PIPEDATA.ef;
   if(!nd.mats)nd.mats=plPipeChMats();
