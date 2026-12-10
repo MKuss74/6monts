@@ -1464,7 +1464,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159j · 10/12/2026 (Hydraulique : teinte héritée figée, opposée à chaque séparation, adoucie en profondeur)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159k · 10/12/2026 (Émetteurs : choix « Etude » zone ; Hydraulique : sous-tronçon décale aussi la teinte)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -1935,6 +1935,7 @@ function ppSug(r,q,c){ // v150 : suggestion d'émetteur pour la ligne (retourne 
   if(!(q.P>0))return {txt:"-"};
   var em=r.em||"";
   if(!em)return {txt:""};
+  if(em==="etu")return {txt:"étude de zone → "+fmt(Preq,0)+" W"}; /* v159k */
   var reg=ppEffReg(r),dT=ppDT(reg,c.Tb);
   var Ti=parseFloat(r.t);if(isNaN(Ti))Ti=c.Tb;dT=ppDT(reg,Ti);
   if(em==="rad"){
@@ -2113,6 +2114,7 @@ function ppFloorSub(fl){ // v147 : ligne de sous-total d'un étage (cellules rem
 function ppFlName(fl){var F=(PL.floors||[])[fl];return (F&&F.name)?F.name:("Étage "+fl)}
 function ppAdd(){PP.rows.push({n:"",s:"",h:2.5,t:ppTb(),fl:(PL.floor||0),reg:"auto",rty:"",rht:0,vcf:"strada"});ppRender()} // v147 : + étage ; v150 : + émetteurs
 function ppDetailSel(i,r){ // v150 : colonne Détail — selects selon l'émetteur
+  if(r.em==="etu")return "<span style='opacity:.4'>zone à étudier</span>"; /* v159k */
   var opt=function(list,cur){return list.map(function(v){return "<option value='"+v+"'"+(String(cur)===String(v)?" selected":"")+">"+v+"</option>"}).join("")};
   if(!r.em)return "<span style='opacity:.35'>-</span>";
   if(r.em==="sol"){var sv0=parseFloat(r.s)||0,sd0=(typeof r.sdm==="number")?r.sdm:0; // v155p : surface à déduire (SdB, douche, placard...) — déplacée ici, colonne Surf trop étroite
@@ -2243,6 +2245,11 @@ function emRender(){ // v152/v153 : onglet Émetteurs — dimensionnement par pi
       var jp=jagaRefPx(r); // v155s : réf JAGA (code catalogue) + prix du tarif BELUX
       refCell=jp?("<div style='font-size:.72rem;line-height:1.3'>JAGA "+jp.ref+"</div>"):"JAGA";
       pxCell=jp?("<div style='font-size:.72rem;line-height:1.3'>"+fmt(jp.px,2)+" €</div>"):pxCell;}
+    if(!r.ig&&r.em==="etu"){ /* v159k : Etude → puissance de base + marge émetteur générale, pas de modèle */
+      pwCell="<b style='color:#1e9e50'>"+fmt(Preq,0)+" W</b>";
+      selCell="<span style='font-size:.72rem;opacity:.6'>zone · base "+fmt(q.P,0)+" W + "+(PP.mg||0)+" %</span>";
+      SumR+=Preq;
+    }
     if(!r.ig&&(r.em==="rad"||r.em==="vc")){
       var Pw=(typeof r.rpw==="number"&&r.rpw>0)?r.rpw:emPowOf(r,q,c);
       if(Pw!=null&&Pw>0){var ok=Pw>=Preq*0.999;
@@ -2253,7 +2260,7 @@ function emRender(){ // v152/v153 : onglet Émetteurs — dimensionnement par pi
     h+="<tr"+(r.ig?" style='opacity:.45'":"")+"><td>"+ppEsc(r.n||"-")+"</td>"+sCell+
       "<td>"+(r.ig?"-":"<b>"+fmt(q.P,0)+"</b>")+"</td>"+
       "<td>"+(r.ig?"-":nbCell)+"</td>"+
-      "<td><select class='pp-in' onchange=\"ppRe("+i+",'em',this.value)\" style='width:100%'><option value=''></option><option value='rad'"+(r.em==="rad"?" selected":"")+">Radiateur</option><option value='sol'"+(r.em==="sol"?" selected":"")+">Chauffage sol</option><option value='vc'"+(r.em==="vc"?" selected":"")+">Ventilo-convecteur</option></select></td>"+
+      "<td><select class='pp-in' onchange=\"ppRe("+i+",'em',this.value)\" style='width:100%'><option value=''></option><option value='rad'"+(r.em==="rad"?" selected":"")+">Radiateur</option><option value='sol'"+(r.em==="sol"?" selected":"")+">Chauffage sol</option><option value='vc'"+(r.em==="vc"?" selected":"")+">Ventilo-convecteur</option><option value='etu'"+(r.em==="etu"?" selected":"")+" title='Zone sans détail pièce par pièce : puissance de base + marge émetteur, pas de modèle'>Etude</option></select></td>"+
       "<td><select class='pp-in' onchange=\"ppRe("+i+",'reg',this.value)\" style='width:100%' title=\"Régime propre à la pièce (général = régime de l'étude)\"><option value='auto'"+(r.reg&&r.reg!=="auto"?"":" selected")+">général</option>"+PP_REGS.map(function(g){return "<option value='"+g+"'"+(r.reg===g?" selected":"")+">"+g+"</option>"}).join("")+"</select></td>"+
       "<td>"+ppDetailSel(i,r)+"</td>"+
       ((r.em==="sol"&&!r.ig)?"<td style='font-size:.8rem;position:relative'><div style='position:absolute;left:0;top:2px;width:340%'>"+ppSug(r,q,c).txt+"</div></td>":"<td style='font-size:.8rem'>"+(r.ig?"-":ppSug(r,q,c).txt)+"</td>")+
@@ -2922,7 +2929,7 @@ function hydEms(){ // v159b : émetteurs desservis - 1 case PAR RADIATEUR si plu
       r.arts.forEach(function(a,ai){out.push({k:1000+i*10+ai,lbl:base+" · radiateur "+(ai+1),reg:reg,dT:dT,pw:pw0*((a.qty||1)/(tot||1))})});
       return;
     }
-    var pw=(typeof r.rpw==="number"&&r.rpw>0)?r.rpw:((r.em==="sol")?(q.P||0):(emPowOf(r,q,c)||(q.P||0)));
+    var pw=(typeof r.rpw==="number"&&r.rpw>0)?r.rpw:((r.em==="sol")?(q.P||0):((r.em==="etu")?(q.P*(1+(parseFloat(PP.mg)||0)/100)):(emPowOf(r,q,c)||(q.P||0)))); /* v159k : Etude = base+marge */
     out.push({k:i,lbl:base,reg:reg,dT:dT,pw:pw});
   });
   return out;
@@ -2994,7 +3001,7 @@ function hydPool(t){ // v159 : émetteurs proposés = ceux du parent (racine = t
   var p=hydBy(t.parent);if(!p)return hydEms();
   var all=hydEms();return all.filter(function(e){return (p.ems||[]).indexOf(e.k)>=0});
 }
-function hydAdd(parent,inherit){ /* v159j : teinte FIGÉE à la création (jamais recalculée) */
+function hydAdd(parent,inherit,force){ /* v159k : teinte FIGÉE à la création ; force (sous-tronçon) décale AUSSI la teinte */
   var ems=[],hue;
   if(parent==null){hue=HYD_HUES[HYD.tr.filter(function(x){return x.parent==null}).length%HYD_HUES.length]}
   else{
@@ -3002,9 +3009,10 @@ function hydAdd(parent,inherit){ /* v159j : teinte FIGÉE à la création (jamai
     if(inherit&&p)ems=(p.ems||[]).slice();
     var n=hydKids(parent).length+1; /* ce nouveau tronçon inclus */
     hue=(p&&typeof p.hue==="number")?p.hue:210;
-    if(n>1){ /* v159j : frère → décalage tranché en haut du schéma (+180°), de plus en plus nuancé en profondeur (÷2 par étage) */
+    var idx=force?n:(n-1); /* v159k : sous-tronçon (force) compte comme frère suivant, même en 1er enfant */
+    if(idx>0){ /* décalage tranché en haut du schéma, ÷2 par étage de profondeur (nuances douces) */
       var decay=Math.max(0.25,Math.pow(0.5,hydDepth(p)));
-      hue=(hue+Math.round((n-1)*Math.round(360/n)*decay))%360;
+      hue=(hue+Math.round(idx*Math.round(360/(idx+1))*decay))%360;
     }
   }
   HYD.tr.push({id:HYD.nid++,parent:parent,tube:"ez",zone:(parent==null?"tech":"vie"),dia:0,len:0,ems:ems,hue:hue});
@@ -3082,7 +3090,7 @@ function hydRender(){ // v159 : rendu des tronçons + schéma + récap
     h+="<span style='font-size:.8rem"+(v>vmax?"color:#c0392b;font-weight:700":"")+"'>v : <b>"+fmt(v,2)+" m/s</b> (max "+vmax+")</span>";
     if(warn)h+="<span style='font-size:.75rem;color:#c0392b'>"+warn+"</span>";
     h+="<button class='minor' style='margin:0' onclick='hydSplit("+t.id+")'>➕ Séparation</button>";
-    h+="<button class='minor' style='margin:0' onclick='hydAdd("+t.id+",true)'>➕ Sous-tronçon supplémentaire</button>";
+    h+="<button class='minor' style='margin:0' onclick='hydAdd("+t.id+",true,true)'>➕ Sous-tronçon supplémentaire</button>";
     h+="<button class='minor' style='margin:0' onclick='hydDel("+t.id+")'>🗑️</button></div>";
     h+="<div class='row' style='margin-top:6px'>";
     h+="<div><label>Type de tuyauterie</label><select onchange='hydSet("+t.id+",\"tube\",this.value)'>"+Object.keys(HYD_TUBES).map(function(k){return "<option value='"+k+"'"+(t.tube===k?" selected":"")+">"+HYD_TUBES[k].n+"</option>"}).join("")+"</select></div>";
