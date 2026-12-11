@@ -1475,7 +1475,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159p · 10/12/2026 (CLIM v2 : pièces manuelles, besoin thermique, préselection unités intérieures Panasonic, UE mono/multi par groupe, liaisons frigo, prix RRP)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159q · 11/12/2026 (CLIM : coloris Etherea graphite/argenté, contrôles Pmax, sorties UE, min 2 UI en multi, longueurs de liaison frigo max)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -5228,12 +5228,14 @@ var CLIM={rows:[],grp:[{ue:""},{ue:""}]}; /* v159p : {name,fl,area,vol,wins,rati
 /* v159p : catalogue Panasonic (liste de prix ACCUBEL 07/2026, RAC hors BZ) — muraux + consoles */
 var CLIM_IN=[ /* g=gamme, kW froid, pr=prix RRP € */
  {g:"Mural TZ Compact",ref:"CS-TZ20CKEW",kw:2,pr:431},{g:"Mural TZ Compact",ref:"CS-TZ25CKEW",kw:2.5,pr:509},{g:"Mural TZ Compact",ref:"CS-TZ35CKEW",kw:3.5,pr:607},{g:"Mural TZ Compact",ref:"CS-TZ42CKEW",kw:4.2,pr:770},{g:"Mural TZ Compact",ref:"CS-TZ50CKEW",kw:5,pr:898},{g:"Mural TZ Compact",ref:"CS-TZ60CKEW",kw:6,pr:1135},{g:"Mural TZ Compact",ref:"CS-TZ71CKEW",kw:7.1,pr:1509},
- {g:"Mural Etherea Z",ref:"CS-Z20CKEW",kw:2,pr:609},{g:"Mural Etherea Z",ref:"CS-Z25CKEW",kw:2.5,pr:685},{g:"Mural Etherea Z",ref:"CS-Z35CKEW",kw:3.5,pr:842},{g:"Mural Etherea Z",ref:"CS-Z42CKEW",kw:4.2,pr:994},{g:"Mural Etherea Z",ref:"CS-Z50CKEW",kw:5,pr:1133},{g:"Mural Etherea Z",ref:"CS-Z71CKEW",kw:7.1,pr:1737},
+ {g:"Mural Etherea Z blanc mat",ref:"CS-Z20CKEW",kw:2,pr:609},{g:"Mural Etherea Z blanc mat",ref:"CS-Z25CKEW",kw:2.5,pr:685},{g:"Mural Etherea Z blanc mat",ref:"CS-Z35CKEW",kw:3.5,pr:842},{g:"Mural Etherea Z blanc mat",ref:"CS-Z42CKEW",kw:4.2,pr:994},{g:"Mural Etherea Z blanc mat",ref:"CS-Z50CKEW",kw:5,pr:1133},{g:"Mural Etherea Z blanc mat",ref:"CS-Z71CKEW",kw:7.1,pr:1737},
+ {g:"Mural Etherea Z graphite",ref:"CS-XZ20CKEW-H",kw:2,pr:705},{g:"Mural Etherea Z graphite",ref:"CS-XZ25CKEW-H",kw:2.5,pr:794},{g:"Mural Etherea Z graphite",ref:"CS-XZ35CKEW-H",kw:3.5,pr:974},{g:"Mural Etherea Z graphite",ref:"CS-XZ42CKEW-H",kw:4.2,pr:1162},
+ {g:"Mural Etherea Z gris argenté",ref:"CS-XZ20CKEW",kw:2,pr:683},{g:"Mural Etherea Z gris argenté",ref:"CS-XZ25CKEW",kw:2.5,pr:821},{g:"Mural Etherea Z gris argenté",ref:"CS-XZ35CKEW",kw:3.5,pr:943},{g:"Mural Etherea Z gris argenté",ref:"CS-XZ50CKEW",kw:5,pr:1357},
  {g:"Console",ref:"CS-MZ20CFEA",kw:2,pr:1135},{g:"Console",ref:"CS-Z25CFEAW",kw:2.5,pr:1187},{g:"Console",ref:"CS-Z35CFEAW",kw:3.5,pr:1365},{g:"Console",ref:"CS-Z50CFEAW",kw:5,pr:1712}
 ];
-var CLIM_OUT={ /* v159p : unités extérieures mono et multi (kW = capacité totale) */
- mono:[{ref:"CU-TZ20CKE",kw:2,pr:767},{ref:"CU-TZ25CKE",kw:2.5,pr:816},{ref:"CU-TZ35CKE",kw:3.5,pr:964},{ref:"CU-TZ42CKE",kw:4.2,pr:1418},{ref:"CU-TZ50CKE",kw:5,pr:1588},{ref:"CU-TZ60CKE",kw:6,pr:1683},{ref:"CU-TZ71CKE",kw:7.1,pr:2112}],
- multi:[{ref:"CU-2TZ41TBE",kw:4.1,pr:1696},{ref:"CU-2TZ50TBE",kw:5,pr:2005},{ref:"CU-2Z41CBE",kw:4.1,pr:1985},{ref:"CU-2Z50CBE",kw:5,pr:2253},{ref:"CU-3TZ52TBE",kw:5.2,pr:2464},{ref:"CU-3Z52CBE",kw:5.2,pr:2559},{ref:"CU-3Z68CBE",kw:6.8,pr:2950},{ref:"CU-4Z68CBE",kw:6.8,pr:3380},{ref:"CU-4Z80CBE",kw:8,pr:3889},{ref:"CU-5Z90CBE",kw:9,pr:4614}]
+var CLIM_OUT={ /* v159q : + pmax (puissance frigo max), nb (sorties/UI max), lmax (liaison par unité), ltot (liaison totale) — fiche technique Panasonic R32 */
+ mono:[{ref:"CU-TZ20CKE",kw:2,pr:767,pmax:2.5,nb:1,lmax:15,ltot:15},{ref:"CU-TZ25CKE",kw:2.5,pr:816,pmax:3,nb:1,lmax:15,ltot:15},{ref:"CU-TZ35CKE",kw:3.5,pr:964,pmax:4,nb:1,lmax:15,ltot:15},{ref:"CU-TZ42CKE",kw:4.2,pr:1418,pmax:4.6,nb:1,lmax:15,ltot:15},{ref:"CU-TZ50CKE",kw:5,pr:1588,pmax:5.6,nb:1,lmax:20,ltot:20},{ref:"CU-TZ60CKE",kw:6,pr:1683,pmax:6.5,nb:1,lmax:30,ltot:30},{ref:"CU-TZ71CKE",kw:7.1,pr:2112,pmax:8.4,nb:1,lmax:30,ltot:30}],
+ multi:[{ref:"CU-2TZ41TBE",kw:4.1,pr:1696,pmax:6,nb:2,lmax:20,ltot:30},{ref:"CU-2TZ50TBE",kw:5,pr:2005,pmax:7.7,nb:2,lmax:20,ltot:30},{ref:"CU-2Z41CBE",kw:4.1,pr:1985,pmax:6,nb:2,lmax:20,ltot:30},{ref:"CU-2Z50CBE",kw:5,pr:2253,pmax:7.7,nb:2,lmax:20,ltot:30},{ref:"CU-3TZ52TBE",kw:5.2,pr:2464,pmax:9.5,nb:3,lmax:25,ltot:50},{ref:"CU-3Z52CBE",kw:5.2,pr:2559,pmax:9.5,nb:3,lmax:25,ltot:50},{ref:"CU-3Z68CBE",kw:6.8,pr:2950,pmax:11.2,nb:3,lmax:25,ltot:60},{ref:"CU-4Z68CBE",kw:6.8,pr:3380,pmax:11.5,nb:4,lmax:25,ltot:60},{ref:"CU-4Z80CBE",kw:8,pr:3889,pmax:14.7,nb:4,lmax:25,ltot:70},{ref:"CU-5Z90CBE",kw:9,pr:4614,pmax:18.3,nb:5,lmax:25,ltot:80}]
 };
 function climInBy(ref){for(var i=0;i<CLIM_IN.length;i++)if(CLIM_IN[i].ref===ref)return CLIM_IN[i];return null}
 function climOutBy(ref){for(var i=0;i<CLIM_OUT.mono.length;i++)if(CLIM_OUT.mono[i].ref===ref)return CLIM_OUT.mono[i];for(var i=0;i<CLIM_OUT.multi.length;i++)if(CLIM_OUT.multi[i].ref===ref)return CLIM_OUT.multi[i];return null}
@@ -5298,7 +5300,7 @@ function climTable(){
       "<td>"+(r.wins||0)+"</td>"+
       "<td title='chaud "+Math.round(nd.ch)+" W (pièce par pièce) · froid "+Math.round(nd.fr)+" W (ratio × volume)'>"+pw+"</td>"+
       "<td><select data-i='"+i+"' data-k='ui' onchange='climCell(this)' style='max-width:150px'><option value=''>— aucune —</option>";
-    ["Mural TZ Compact","Mural Etherea Z","Console"].forEach(function(g){
+    ["Mural TZ Compact","Mural Etherea Z blanc mat","Mural Etherea Z graphite","Mural Etherea Z gris argenté","Console"].forEach(function(g){
       h+="<optgroup label='"+g+"'>"+CLIM_IN.filter(function(x){return x.g===g}).map(function(x){return "<option value='"+x.ref+"'"+((r.ui===x.ref)?" selected":"")+">"+x.ref+" · "+String(x.kw).replace(".",",")+" kW</option>"}).join("")+"</optgroup>";
     });
     h+="</select></td>"+
@@ -5315,17 +5317,22 @@ function climTable(){
   CLIM.rows.forEach(function(r){if(!r.on)return;pwT+=climNeedW(r).mx;vT+=(r.vol||0);var u=climInBy(r.ui);if(u){kwT+=u.kw;prT+=u.pr}});
   var gh="";
   ["A","B"].forEach(function(lb,gi){
-    var rows=CLIM.rows.filter(function(r){return r.on&&(r.grp||0)===gi}),n=rows.length,sumKw=0,sumLen=0,sumPr=0;
+    var rows=CLIM.rows.filter(function(r){return r.on&&(r.grp||0)===gi}),n=rows.length,sumKw=0,sumLen=0,sumPr=0,warns=[];
     rows.forEach(function(r){var u=climInBy(r.ui);if(u){sumKw+=u.kw;sumPr+=u.pr}sumLen+=(r.len||0)});
-    var ue=climOutBy(CLIM.grp[gi].ue),isMono=ue&&CLIM_OUT.mono.indexOf(ue)>=0,warn="";
-    if(ue&&sumKw>ue.kw+0.001)warn="⚠ Σ unités int. ("+fmt(sumKw,1)+" kW) > capacité UE ("+fmt(ue.kw,1)+" kW)";
-    if(ue&&isMono&&n>1)warn=(warn?warn+" · ":"")+"⚠ UE mono-split : 1 seule unité intérieure";
+    var ue=climOutBy(CLIM.grp[gi].ue),isMono=ue&&CLIM_OUT.mono.indexOf(ue)>=0;
+    if(ue){
+      if(sumKw>ue.pmax+0.001)warns.push("⚠ Σ unités int. ("+fmt(sumKw,1)+" kW) > puissance max de l'UE (Pmax "+fmt(ue.pmax,1)+" kW)");
+      if(n>ue.nb)warns.push("⚠ "+n+" unités int. > "+ue.nb+" sortie(s) de l'UE");
+      if(!isMono&&n<2)warns.push("⚠ UE multi-split : raccordez au minimum 2 unités intérieures");
+      rows.forEach(function(r){if((r.len||0)>ue.lmax+0.001)warns.push("⚠ Liaison « "+plEsc(r.name)+" » ("+fmt(r.len||0,1)+" m) > longueur max par unité ("+ue.lmax+" m)")});
+      if(sumLen>ue.ltot+0.001)warns.push("⚠ Σ liaisons ("+fmt(sumLen,1)+" m) > longueur totale max ("+ue.ltot+" m)");
+    }
     gh+="<div style='border:1px solid #e3e9ec;border-radius:10px;padding:10px;margin-top:8px;background:#fafcfd'>"+
-      "<div class='row' style='align-items:flex-end'><div><label><b>Groupe "+lb+"</b> · unité extérieure</label><select data-g='"+gi+"' data-k='ue' onchange='climCell(this)'><option value=''>— aucune —</option><optgroup label='Mono-split'>"+CLIM_OUT.mono.map(function(o){return "<option value='"+o.ref+"'"+((CLIM.grp[gi].ue===o.ref)?" selected":"")+">"+o.ref+" · "+String(o.kw).replace(".",",")+" kW</option>"}).join("")+"</optgroup><optgroup label='Multi-split'>"+CLIM_OUT.multi.map(function(o){return "<option value='"+o.ref+"'"+((CLIM.grp[gi].ue===o.ref)?" selected":"")+">"+o.ref+" · "+String(o.kw).replace(".",",")+" kW</option>"}).join("")+"</optgroup></select></div>"+
-      "<div><label>&nbsp;</label><span>"+((ue)?("UE : "+fmt(ue.kw,1)+" kW · "+ue.pr+" €"):("-"))+"</span></div>"+
+      "<div class='row' style='align-items:flex-end'><div><label><b>Groupe "+lb+"</b> · unité extérieure</label><select data-g='"+gi+"' data-k='ue' onchange='climCell(this)'><option value=''>— aucune —</option><optgroup label='Mono-split'>"+CLIM_OUT.mono.map(function(o){return "<option value='"+o.ref+"'"+((CLIM.grp[gi].ue===o.ref)?" selected":"")+">"+o.ref+" · "+String(o.kw).replace(".",",")+" kW · Pmax "+String(o.pmax).replace(".",",")+"</option>"}).join("")+"</optgroup><optgroup label='Multi-split'>"+CLIM_OUT.multi.map(function(o){return "<option value='"+o.ref+"'"+((CLIM.grp[gi].ue===o.ref)?" selected":"")+">"+o.ref+" · "+String(o.kw).replace(".",",")+" kW · Pmax "+String(o.pmax).replace(".",",")+" · "+o.nb+" sorties</option>"}).join("")+"</optgroup></select></div>"+
+      "<div><label>&nbsp;</label><span>"+((ue)?("UE : "+fmt(ue.kw,1)+" kW nom. · Pmax "+fmt(ue.pmax,1)+" kW · "+ue.nb+" sortie(s) · "+ue.pr+" €"):("-"))+"</span></div>"+
       "<div><label>&nbsp;</label><span>"+n+" unité(s) int. · Σ "+fmt(sumKw,1)+" kW</span></div>"+
-      "<div><label>&nbsp;</label><span>Liaisons : "+fmt(sumLen,1)+" m</span></div></div>"+
-      ((warn)?"<p style='color:#c0392b;font-size:.8rem;margin:6px 0 0'>"+warn+"</p>":"")+
+      "<div><label>&nbsp;</label><span>Liaisons : "+fmt(sumLen,1)+" m"+((ue)?(" / "+ue.ltot+" m max"):"")+"</span></div></div>"+
+      ((warns.length)?"<p style='color:#c0392b;font-size:.8rem;margin:6px 0 0'>"+warns.join("<br>")+"</p>":"")+
       "</div>";
     if(ue)prT+=ue.pr;
   });
