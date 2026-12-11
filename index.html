@@ -169,7 +169,7 @@ del{opacity:.55}
 @media print{body.pc-plan section{display:none!important}body.pc-plan header{display:none!important}body.pc-plan #pl-print{display:block!important}}
 @media print{nav,header button,.noprint{display:none}section{display:block!important}header{background:#fff;color:#16324f;box-shadow:none;border-bottom:2px solid #f5b800}header .sub{opacity:.7}body.pc-boiler section:not(#s-boiler){display:none!important}body.pc-bois section:not(#s-bois){display:none!important}body.pc-pel section:not(#s-pel){display:none!important}body.pc-chauf #s-boiler{display:none!important}body.pc-plan section:not(#s-plans){display:none!important}body.pc-chauf section:not(#s-chauf){display:none!important}} /* v116 : le rapport besoin thermique imprime SEUL, pas les fiches/plan/clim */
 @media print{body.pc-pp section{display:none!important}body.pc-pp #subnav{display:none!important}body.pc-pp #s-chauf{display:block!important}body.pc-pp #s-chauf>*:not(#pp-report){display:none!important}body.pc-pp #pp-report{display:block!important}} #em-report{display:none} @media print{body.pc-em section{display:none!important}body.pc-em #subnav{display:none!important}body.pc-em #s-em{display:block!important}body.pc-em #s-em>*:not(#em-report){display:none!important}body.pc-em #em-report{display:block!important}} /* v155p : impression du récap émetteurs seul */ /* v135 : le pièce par pièce imprime seul (ou avec l'étude si confirmé) */
-@media print{body.pc-hyd section{display:none!important}body.pc-hyd #subnav{display:none!important}body.pc-hyd #s-hyd{display:block!important}body.pc-hyd #s-hyd .noprint{display:none!important}body.pc-hyd header button{display:none!important}} @media print{body.pc-clim section{display:none!important}body.pc-clim #subnav{display:none!important}body.pc-clim #s-clim{display:block!important}body.pc-clim #s-clim .noprint{display:none!important}body.pc-clim header button{display:none!important}} @media print{#pp-report .rep{font-size:.72rem}#pp-report .rep th{padding:2px 6px;font-size:.72rem}#pp-report .rep td{padding:1px 6px}}
+@media print{body.pc-hyd section{display:none!important}body.pc-hyd #subnav{display:none!important}body.pc-hyd #s-hyd{display:block!important}body.pc-hyd #s-hyd .noprint{display:none!important}body.pc-hyd header button{display:none!important}} @media print{body.pc-clim section{display:none!important}body.pc-clim #subnav{display:none!important}body.pc-clim #s-clim{display:block!important}body.pc-clim #s-clim .noprint{display:none!important}body.pc-clim header button{display:none!importantbody.pc-clim #s-clim .card>*:not(#clim-print){display:none!important}body.pc-clim #s-clim #clim-print{display:block!important}} @media print{#pp-report .rep{font-size:.72rem}#pp-report .rep th{padding:2px 6px;font-size:.72rem}#pp-report .rep td{padding:1px 6px}}
 @media print{.rep.psel{border:2.5px solid #f5b800;border-radius:12px;overflow:hidden;box-shadow:0 0 0 4px #fdf3d3;margin:4px 0 8px}} /* v136 : cadre doré du bloc puissance retenue, impression uniquement */
 </style>
 </head>
@@ -1456,6 +1456,7 @@ del{opacity:.55}
     <div class="row" id="clim-kpi" style="margin-top:10px"></div>
     <div id="clim-grps"></div>
     <div id="clim-schema"></div>
+    <div id="clim-print" style="display:none"></div>
     <p class="hint">Besoin = max(puissance chauffage du module pièce par pièce ; ratio W/m³ × volume) — survolez la colonne Besoin pour le détail. Préselection par défaut : mural TZ Compact, modifiable par ligne (muraux TZ/Etherea Z, consoles). Décochez les pièces à ne pas climatiser ; répartissez-les entre les groupes A et B pour prévoir 2 unités extérieures (mono ou multi). Prix = RRP Panasonic 07/2026 (liste ACCUBEL). Liaison frigo = longueur tuyau UI→UE.</p>
   </div>
 </section>
@@ -1478,7 +1479,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159w · 11/12/2026 (CLIM : colonne UI élargie, kW·Prix neutre après liaison, mono/multi-split auto, bouton Envoyer vers plans)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159x · 11/12/2026 (CLIM : impression synthétique style fiche chantier — tableaux propres au lieu des champs de saisie)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -5228,9 +5229,59 @@ function plOpPosPick(p){
 
 // --- Tâche E : bases du module CLIM ---
 var CLIM={rows:[],grp:[{ue:"",pos:""},{ue:"",pos:""}]};
-function climPrint(){ /* v159s : imprime l'étude CLIM seule (tableau + groupes + schéma) */
+function climPrint(){ /* v159x : impression SYNTHÉTIQUE style fiche chantier — tableaux propres, jamais les champs de saisie */
   if(!CLIM.rows.length){alert("Aucune pièce : commencez l'étude CLIM avant d'imprimer.");return}
-  climTable();
+  climTable(); // met à jour KPI, groupes et schéma
+  var P=$("clim-print");if(!P)return;
+  var TH="style='background:#eef3f6;font-size:.78rem;padding:3px 6px;border:1px solid #cfd9df;text-align:left'",
+      TD="style='font-size:.8rem;padding:2px 6px;border:1px solid #cfd9df'",
+      TDH="style='font-size:.8rem;padding:2px 6px;border:1px solid #cfd9df;color:#8a5a17'",
+      TDB="style='font-size:.8rem;padding:2px 6px;border:1px solid #cfd9df;color:#175f8e;font-weight:700'";
+  var nOn=0,chT=0,frT=0,vT=0,kwT=0,prUI=0,prUE=0;
+  CLIM.rows.forEach(function(r){if(!r.on)return;nOn++;var nd=climNeedW(r);chT+=nd.ch;frT+=nd.fr;vT+=(r.vol||0);var u=climInBy(r.ui);if(u){kwT+=u.kw;prUI+=u.pr}});
+  [0,1].forEach(function(gi){var ue=climOutBy(CLIM.grp[gi].ue);if(ue)prUE+=ue.pr});
+  var wU=function(v){return (v>=1000)?fmt(v/1000,2)+" kW":Math.round(v)+" W"};
+  var h="<div style='max-width:100%'>";
+  h+="<div style='display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #16324f;padding-bottom:4px'><h2 style='margin:0;font-size:1.15rem'>❄️ Étude climatisation — "+plEsc((PRJ&&PRJ.name)||"Projet")+"</h2><span style='font-size:.8rem;opacity:.8'>"+isoDate("")+" · 6Monts "+APP_VER.split(" ·")[0]+"</span></div>";
+  h+="<table style='width:100%;border-collapse:collapse;margin-top:8px'><tr>"+
+    "<td "+TH+">Pièces climatisées</td><td "+TH+">Besoin froid Σ</td><td "+TH+">Besoin chaud Σ</td><td "+TH+">Volume total</td><td "+TH+">Unités intérieures</td><td "+TH+">Matériel (UI + UE)</td></tr>"+
+    "<tr><td "+TD+"><b>"+nOn+"</b></td><td "+TDB+"><b>"+wU(frT)+"</b></td><td "+TDH+"><b>"+wU(chT)+"</b></td><td "+TD+">"+fmt(vT,1)+" m³</td><td "+TD+">"+fmt(kwT,1)+" kW</td><td "+TD+">"+fmt(prUI+prUE,0)+" €</td></tr></table>";
+  h+="<div style='font-weight:700;margin:10px 0 3px;font-size:.9rem'>Pièces</div>";
+  h+="<table style='width:100%;border-collapse:collapse'><tr><th "+TH+">Pièce</th><th "+TH+">Étage</th><th "+TH+">m²</th><th "+TH+">m³</th><th "+TH+">Froid W</th><th "+TH+">Unité intérieure</th><th "+TH+">kW</th><th "+TH+">Liaison m</th><th "+TH+">Ø frigo</th><th "+TH+">Chaud W</th><th "+TH+">Prix €</th><th "+TH+">Position</th><th "+TH+">Gr.</th></tr>";
+  CLIM.rows.forEach(function(r){
+    if(!r.on)return;
+    var nd=climNeedW(r),u=climInBy(r.ui),fl=(PL.floors&&PL.floors[r.fl]&&PL.floors[r.fl].name)||("Étage "+(r.fl||0));
+    h+="<tr><td "+TD+">"+plEsc(r.name)+"</td><td "+TD+">"+plEsc(fl)+"</td><td "+TD+">"+fmt(r.area||0,1)+"</td><td "+TD+">"+fmt(r.vol||0,0)+"</td><td "+TDB+">"+Math.round(nd.fr)+"</td><td "+TD+">"+((u)?(u.ref+" ("+plEsc(u.g)+")"):"-")+"</td><td "+TD+">"+((u)?String(u.kw).replace(".",","):"-")+"</td><td "+TD+">"+fmt(r.len||0,1)+"</td><td "+TD+">"+((u)?("1/4 + "+u.dg):"-")+"</td><td "+TDH+">"+Math.round(nd.ch)+"</td><td "+TD+">"+((u)?u.pr:"-")+"</td><td "+TD+">"+plEsc(r.pos||"")+"</td><td "+TD+">"+["A","B"][r.grp||0]+"</td></tr>";
+  });
+  h+="</table>";
+  ["A","B"].forEach(function(lb,gi){
+    var rows=CLIM.rows.filter(function(r){return r.on&&(r.grp||0)===gi}),ue=climOutBy(CLIM.grp[gi].ue);
+    if(!rows.length&&!ue)return;
+    var sumKw=0,sumLen=0,sumPr=0,chG=0;
+    rows.forEach(function(r){var u=climInBy(r.ui);if(u){sumKw+=u.kw;sumPr+=u.pr}sumLen+=(r.len||0);chG+=climNeedW(r).ch});
+    h+="<div style='font-weight:700;margin:12px 0 3px;font-size:.9rem'>Groupe "+lb+((ue)?(" · "+(CLIM_OUT.mono.indexOf(ue)>=0?"Mono-split":"Multi-split")+" · "+ue.ref):" · UE non choisie")+((CLIM.grp[gi].pos)?(" — pos. UE : "+plEsc(CLIM.grp[gi].pos)):"")+"</div>";
+    if(ue)h+="<div style='font-size:.8rem;margin-bottom:3px'>"+ue.kw+" kW nom. · Pmax "+fmt(ue.pmax,1)+" kW · "+ue.nb+" sortie(s) · dims "+ue.dim+" mm · chaud à -7 °C "+((ue.h7)?fmt(ue.h7,2)+" kW (besoin du groupe "+fmt(chG/1000,2)+" kW)":"n.d.")+" · fusible "+ue.fz+" A · alim. "+ue.sec+" mm² · "+ue.pr+" €</div>";
+    h+="<table style='width:100%;border-collapse:collapse'><tr><th "+TH+">Pièce</th><th "+TH+">Unité intérieure</th><th "+TH+">kW</th><th "+TH+">Liaison m</th><th "+TH+">Ø frigo</th><th "+TH+">Position</th><th "+TH+">Prix €</th></tr>";
+    rows.forEach(function(r){var u=climInBy(r.ui);
+      h+="<tr><td "+TD+">"+plEsc(r.name)+"</td><td "+TD+">"+((u)?u.ref:"-")+"</td><td "+TD+">"+((u)?String(u.kw).replace(".",","):"-")+"</td><td "+TD+">"+fmt(r.len||0,1)+"</td><td "+TD+">"+((u)?("1/4 + "+u.dg):"-")+"</td><td "+TD+">"+plEsc(r.pos||"")+"</td><td "+TD+">"+((u)?u.pr:"-")+"</td></tr>"});
+    if(!rows.length)h+="<tr><td "+TD+" colspan='7'>Aucune unité intérieure</td></tr>";
+    h+="</table>";
+    if(ue){
+      var warns=[];
+      if(sumKw>ue.pmax+0.001)warns.push("Σ unités int. ("+fmt(sumKw,1)+" kW) > Pmax UE ("+fmt(ue.pmax,1)+" kW)");
+      if(rows.length>ue.nb)warns.push(rows.length+" unités int. > "+ue.nb+" sortie(s)");
+      if(CLIM_OUT.mono.indexOf(ue)<0&&rows.length<2)warns.push("UE multi-split : minimum 2 unités intérieures");
+      rows.forEach(function(r){if((r.len||0)>ue.lmax+0.001)warns.push("Liaison « "+r.name+" » ("+fmt(r.len||0,1)+" m) > "+ue.lmax+" m max")});
+      if(sumLen>ue.ltot+0.001)warns.push("Σ liaisons ("+fmt(sumLen,1)+" m) > "+ue.ltot+" m max");
+      if(ue.h7&&chG>ue.h7*1000+1)warns.push("Σ besoin chaud ("+fmt(chG/1000,1)+" kW) > chaud -7 °C UE ("+fmt(ue.h7,1)+" kW)");
+      if(warns.length)h+="<div style='border:1.5px solid #c0392b;color:#c0392b;font-weight:700;font-size:.78rem;padding:4px 8px;margin-top:4px;border-radius:6px'>⚠ "+warns.join(" · ")+"</div>";
+    }
+  });
+  var sc2=$("clim-schema");
+  if(sc2&&sc2.innerHTML)h+="<div style='margin-top:12px'>"+sc2.innerHTML+"</div>";
+  h+="<div style='font-size:.72rem;opacity:.75;margin-top:8px'>Besoin froid = ratio W/m³ × volume · besoin chaud = étude thermique pièce par pièce (ou saisie manuelle) · prix = RRP Panasonic 07/2026 (liste ACCUBEL) · liaison frigo = tuyau UI→UE, Ø gaz selon l'unité intérieure.</div>";
+  h+="</div>";
+  P.innerHTML=h;
   document.body.classList.add("pc-clim");
   var t=document.title;try{document.title=printFileName("clim")}catch(e){}
   window.print();
