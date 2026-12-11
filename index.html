@@ -1477,7 +1477,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159t · 11/12/2026  (CLIM : KPI besoin froid, couleurs bleu froid / orange chaud, schéma à angles droits)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159u · 11/12/2026 (CLIM : positions sous les carrés du schéma, tableau compact : fusions m²·m³, kW·€, liaison·Ø, chaud à droite)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -5341,32 +5341,30 @@ function climCell(inp){ // édition inline (nom, volume, ratio, inclusion, liais
   climTable();
 }
 function climTable(){
-  var t=$("clim-table"),h="<thead><tr><th>Inclus</th><th>Pièce</th><th>Étage</th><th>Surface m²</th><th>Volume m³</th><th>Fen.</th><th style='background:#fdeed7;color:#8a5a17'>Chaud W</th><th style='background:#d9ecfa;color:#175f8e;font-weight:700'>Froid W</th><th>Unité intérieure</th><th>kW</th><th>Prix €</th><th>Liaison frigo m</th><th>Ø frigo</th><th>Position</th><th>Groupe</th><th></th></tr></thead><tbody>";
+  var t=$("clim-table"),h="<thead><tr><th>Inclus</th><th>Pièce</th><th>Étage</th><th>m² · m³</th><th>Fen.</th><th style='background:#d9ecfa;color:#175f8e;font-weight:700'>Froid W</th><th>Unité intérieure</th><th style='background:#eaf4fb;color:#175f8e'>Liaison · Ø frigo</th><th>Position</th><th>Groupe</th><th style='background:#fdeed7;color:#8a5a17'>Chaud W</th><th style='background:#fdf3e3;color:#8a5a17'>kW · Prix €</th><th></th></tr></thead><tbody>";
   CLIM.rows.forEach(function(r,i){
     var nd=climNeedW(r),u=climInBy(r.ui),pw=Math.round(nd.mx);
     h+="<tr style='"+(r.on?"":"opacity:.45")+"'>"+
       "<td><input type='checkbox' data-i='"+i+"' data-k='on' onchange='climCell(this)' style='width:auto' "+(r.on?"checked":"")+"></td>"+
       "<td><input type='text' value='"+plEsc(r.name)+"' data-i='"+i+"' data-k='name' onchange='climCell(this)' style='width:110px'></td>"+
       "<td>"+plEsc((PL.floors&&PL.floors[r.fl]&&PL.floors[r.fl].name)||("Étage "+(r.fl||0)))+"</td>"+
-      "<td>"+(r.area?fmt(r.area,2):"-")+"</td>"+
-      "<td><input type='text' value='"+(r.vol||"")+"' data-i='"+i+"' data-k='vol' onchange='climCell(this)' style='width:64px'></td>"+
+      "<td style='white-space:nowrap'>"+(r.area?fmt(r.area,1):"-")+" m² · <input type='text' value='"+(r.vol||"")+"' data-i='"+i+"' data-k='vol' onchange='climCell(this)' style='width:50px'> m³</td>"+
       "<td>"+(r.wins||0)+"</td>"+
-      "<td title='source : "+nd.src+"'><input type='text' value='"+((nd.ch>0)?Math.round(nd.ch):"")+"' data-i='"+i+"' data-k='mw' placeholder='auto' onchange='climCell(this)' style='width:64px"+((nd.src==="étude thermique")?";background:#fdeed7":"")+((nd.src==="manuel")?";background:#fbd9a8;font-weight:700":"")+"'></td>"+
+      
       "<td style='background:#d9ecfa;color:#175f8e;font-weight:700;white-space:nowrap'>"+Math.round(nd.fr)+" W</td>"+
       "<td><select data-i='"+i+"' data-k='ui' onchange='climCell(this)' style='max-width:150px'><option value=''>— aucune —</option>";
     ["Mural TZ Compact","Mural Etherea Z blanc mat","Mural Etherea Z graphite","Mural Etherea Z gris argenté","Console"].forEach(function(g){
       h+="<optgroup label='"+g+"'>"+CLIM_IN.filter(function(x){return x.g===g}).map(function(x){return "<option value='"+x.ref+"'"+((r.ui===x.ref)?" selected":"")+">"+x.ref+" · "+String(x.kw).replace(".",",")+" kW</option>"}).join("")+"</optgroup>";
     });
     h+="</select></td>"+
-      "<td>"+((u)?String(u.kw).replace(".",","):"-")+"</td>"+
-      "<td>"+((u)?u.pr:"-")+"</td>"+
-      "<td><input type='text' value='"+(r.len||"")+"' data-i='"+i+"' data-k='len' onchange='climCell(this)' style='width:64px'></td>"+
-      "<td style='white-space:nowrap'>"+((u)?("1/4 + "+u.dg):"-")+"</td>"+
+      "<td style='white-space:nowrap;background:#eaf4fb'><input type='text' value='"+(r.len||"")+"' data-i='"+i+"' data-k='len' onchange='climCell(this)' style='width:48px;background:transparent;border-color:#a9cbe4'> m · "+((u)?("<span style='color:#175f8e;font-weight:700'>1/4 + "+u.dg+"</span>"):"-")+"</td>"+
       "<td><input type='text' value='"+plEsc(r.pos||"")+"' data-i='"+i+"' data-k='pos' placeholder='ex. mur nord' onchange='climCell(this)' style='width:96px'></td>"+
       "<td><select data-i='"+i+"' data-k='grp' onchange='climCell(this)'><option value='0'"+((r.grp||0)===0?" selected":"")+">A</option><option value='1'"+(r.grp===1?" selected":"")+">B</option></select></td>"+
+      "<td title='source : "+nd.src+"'><input type='text' value='"+((nd.ch>0)?Math.round(nd.ch):"")+"' data-i='"+i+"' data-k='mw' placeholder='auto' onchange='climCell(this)' style='width:56px"+((nd.src==="étude thermique")?";background:#fdeed7":"")+((nd.src==="manuel")?";background:#fbd9a8;font-weight:700":"")+"'></td>"+
+      "<td style='white-space:nowrap;background:#fdf3e3;color:#8a5a17'>"+((u)?(String(u.kw).replace(".",",")+" kW · "+u.pr+" €"):"-")+"</td>"+
       "<td><button class='minor' style='margin:0' onclick='climDel("+i+")'>X</button></td></tr>";
   });
-  if(!CLIM.rows.length)h+="<tr><td colspan='16' class='hint'>Aucune pièce : 📥 Récupérer les pièces du plan ou ➕ Pièce manuelle.</td></tr>";
+  if(!CLIM.rows.length)h+="<tr><td colspan='13' class='hint'>Aucune pièce : 📥 Récupérer les pièces du plan ou ➕ Pièce manuelle.</td></tr>";
   h+="</tbody>";
   t.innerHTML=h;
   var pwT=0,vT=0,kwT=0,prT=0;
@@ -5414,13 +5412,14 @@ function climSchema(){ /* v159s : petit schéma récap par groupe — UE à gauc
     var ue=climOutBy(CLIM.grp[gi].ue);
     if(!rows.length&&!ue)return;
     var n=Math.max(1,rows.length),hh=n*66+58,y0=30,yUE=hh/2-30;
-    h2+="<div style='margin-top:14px'><div style='font-weight:700;font-size:.9rem;margin-bottom:2px'>Schéma · Groupe "+lb+((ue)?(" — "+ue.ref):"")+((CLIM.grp[gi].pos)?(" ("+plEsc(CLIM.grp[gi].pos)+")"):"")+"</div>";
+    h2+="<div style='margin-top:14px'><div style='font-weight:700;font-size:.9rem;margin-bottom:2px'>Schéma · Groupe "+lb+((ue)?(" — "+ue.ref):"")+"</div>";
     h2+="<svg viewBox='0 0 "+H+" "+hh+"' style='width:100%;max-width:900px;background:#fff;border:1px solid #e3e9ec;border-radius:10px'>";
     if(ue){
       h2+="<rect x='16' y='"+yUE+"' width='96' height='60' rx='8' fill='#eef3f6' stroke='#16324f' stroke-width='1.5'/>"+
         "<text x='64' y='"+(yUE+18)+"' text-anchor='middle' font-size='11' font-weight='700' fill='#16324f'>UE</text>"+
         "<text x='64' y='"+(yUE+33)+"' text-anchor='middle' font-size='9.5' fill='#16324f'>"+ue.ref+"</text>"+
-        "<text x='64' y='"+(yUE+47)+"' text-anchor='middle' font-size='8.5' fill='#5a7a94'>"+ue.dim+"</text>";
+        "<text x='64' y='"+(yUE+47)+"' text-anchor='middle' font-size='8.5' fill='#5a7a94'>"+ue.dim+"</text>"+
+        ((CLIM.grp[gi].pos)?("<text x='64' y='"+(yUE+76)+"' text-anchor='middle' font-size='8.5' font-style='italic' fill='#175f8e'>📍 "+plEsc(CLIM.grp[gi].pos)+"</text>"):"");
     }else h2+="<text x='64' y='"+(hh/2)+"' text-anchor='middle' font-size='10' fill='#c0392b'>UE non choisie</text>";
     rows.forEach(function(r,i){
       var u=climInBy(r.ui),y=y0+i*66,x1=112,x2=620;
@@ -5429,8 +5428,9 @@ function climSchema(){ /* v159s : petit schéma récap par groupe — UE à gauc
       h2+="<text x='"+((xm+x2)/2)+"' y='"+(y+22-5)+"' text-anchor='middle' font-size='9.5' fill='#175f8e'>"+fmt(r.len||0,1)+" m · 1/4 + "+u.dg+"</text>";
       h2+="<rect x='"+x2+"' y='"+y+"' width='264' height='44' rx='7' fill='#f8fbfc' stroke='#5a7a94' stroke-width='1'/>";
       h2+="<text x='"+(x2+8)+"' y='"+(y+16)+"' font-size='10' font-weight='700' fill='#16324f'>"+plEsc(r.name)+" — "+u.ref+" · "+String(u.kw).replace(".",",")+" kW</text>";
-      h2+="<text x='"+(x2+8)+"' y='"+(y+31)+"' font-size='8.5' fill='#5a7a94'>"+u.dim+" mm"+((r.pos)?(" · "+plEsc(r.pos)):"")+"</text>";
+      h2+="<text x='"+(x2+8)+"' y='"+(y+31)+"' font-size='8.5' fill='#5a7a94'>"+u.dim+" mm</text>";
       h2+="<text x='"+(x2+8)+"' y='"+(y+41)+"' font-size='8' fill='#5a7a94'>besoin "+Math.round(climNeedW(r).mx)+" W</text>";
+      if(r.pos)h2+="<text x='"+(x2+8)+"' y='"+(y+56)+"' font-size='8.5' font-style='italic' fill='#175f8e'>📍 "+plEsc(r.pos)+"</text>";
     });
     if(!rows.length)h2+="<text x='380' y='"+(hh/2+4)+"' text-anchor='middle' font-size='10' fill='#c0392b'>Aucune unité intérieure attribuée</text>";
     h2+="</svg></div>";
