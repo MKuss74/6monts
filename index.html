@@ -1477,7 +1477,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159s · 11/12/2026 (CLIM : Ø liaison frigo, dimensions UI/UE, champ position, boutons imprimer/sauver, schéma récap par groupe)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159t · 11/12/2026  (CLIM : KPI besoin froid, couleurs bleu froid / orange chaud, schéma à angles droits)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -5341,7 +5341,7 @@ function climCell(inp){ // édition inline (nom, volume, ratio, inclusion, liais
   climTable();
 }
 function climTable(){
-  var t=$("clim-table"),h="<thead><tr><th>Inclus</th><th>Pièce</th><th>Étage</th><th>Surface m²</th><th>Volume m³</th><th>Fen.</th><th>Chaud W</th><th>Froid W</th><th>Unité intérieure</th><th>kW</th><th>Prix €</th><th>Liaison frigo m</th><th>Ø frigo</th><th>Position</th><th>Groupe</th><th></th></tr></thead><tbody>";
+  var t=$("clim-table"),h="<thead><tr><th>Inclus</th><th>Pièce</th><th>Étage</th><th>Surface m²</th><th>Volume m³</th><th>Fen.</th><th style='background:#fdeed7;color:#8a5a17'>Chaud W</th><th style='background:#d9ecfa;color:#175f8e;font-weight:700'>Froid W</th><th>Unité intérieure</th><th>kW</th><th>Prix €</th><th>Liaison frigo m</th><th>Ø frigo</th><th>Position</th><th>Groupe</th><th></th></tr></thead><tbody>";
   CLIM.rows.forEach(function(r,i){
     var nd=climNeedW(r),u=climInBy(r.ui),pw=Math.round(nd.mx);
     h+="<tr style='"+(r.on?"":"opacity:.45")+"'>"+
@@ -5351,8 +5351,8 @@ function climTable(){
       "<td>"+(r.area?fmt(r.area,2):"-")+"</td>"+
       "<td><input type='text' value='"+(r.vol||"")+"' data-i='"+i+"' data-k='vol' onchange='climCell(this)' style='width:64px'></td>"+
       "<td>"+(r.wins||0)+"</td>"+
-      "<td title='source : "+nd.src+"'><input type='text' value='"+((nd.ch>0)?Math.round(nd.ch):"")+"' data-i='"+i+"' data-k='mw' placeholder='auto' onchange='climCell(this)' style='width:64px"+((nd.src==="étude thermique")?";background:#f2f8f2":"")+((nd.src==="manuel")?";background:#fdf3d3;font-weight:700":"")+"'></td>"+
-      "<td style='opacity:.75'>"+Math.round(nd.fr)+"</td>"+
+      "<td title='source : "+nd.src+"'><input type='text' value='"+((nd.ch>0)?Math.round(nd.ch):"")+"' data-i='"+i+"' data-k='mw' placeholder='auto' onchange='climCell(this)' style='width:64px"+((nd.src==="étude thermique")?";background:#fdeed7":"")+((nd.src==="manuel")?";background:#fbd9a8;font-weight:700":"")+"'></td>"+
+      "<td style='background:#d9ecfa;color:#175f8e;font-weight:700;white-space:nowrap'>"+Math.round(nd.fr)+" W</td>"+
       "<td><select data-i='"+i+"' data-k='ui' onchange='climCell(this)' style='max-width:150px'><option value=''>— aucune —</option>";
     ["Mural TZ Compact","Mural Etherea Z blanc mat","Mural Etherea Z graphite","Mural Etherea Z gris argenté","Console"].forEach(function(g){
       h+="<optgroup label='"+g+"'>"+CLIM_IN.filter(function(x){return x.g===g}).map(function(x){return "<option value='"+x.ref+"'"+((r.ui===x.ref)?" selected":"")+">"+x.ref+" · "+String(x.kw).replace(".",",")+" kW</option>"}).join("")+"</optgroup>";
@@ -5398,9 +5398,10 @@ function climTable(){
   });
   climSchema();
   $("clim-grps").innerHTML=gh;
-  var chT=0;CLIM.rows.forEach(function(r){if(r.on)chT+=climNeedW(r).ch});
+  var chT=0,frT=0;CLIM.rows.forEach(function(r){if(r.on){chT+=climNeedW(r).ch;frT+=climNeedW(r).fr}});
   $("clim-kpi").innerHTML="<div><div class='lab'>Pièces incluses</div><div class='val'>"+CLIM.rows.filter(function(r){return r.on}).length+"</div></div>"+
-    "<div><div class='lab'>Besoin chaud Σ</div><div class='val'>"+(chT>=1000?fmt(chT/1000,2)+" kW":Math.round(chT)+" W")+"</div></div>"+
+    "<div><div class='lab' style='color:#175f8e;font-weight:700'>Besoin froid Σ</div><div class='val' style='color:#175f8e'>"+(frT>=1000?fmt(frT/1000,2)+" kW":Math.round(frT)+" W")+"</div></div>"+
+    "<div><div class='lab' style='color:#8a5a17'>Besoin chaud Σ</div><div class='val' style='color:#8a5a17'>"+(chT>=1000?fmt(chT/1000,2)+" kW":Math.round(chT)+" W")+"</div></div>"+
     "<div><div class='lab'>Volume total</div><div class='val'>"+fmt(vT,1)+" m³</div></div>"+
     "<div><div class='lab'>Besoin CLIM (max chaud/froid)</div><div class='val'>"+(pwT>=1000?fmt(pwT/1000,2)+" kW":Math.round(pwT)+" W")+"</div></div>"+
     "<div><div class='lab'>Unités intérieures</div><div class='val'>"+fmt(kwT,1)+" kW</div></div>"+
@@ -5423,8 +5424,9 @@ function climSchema(){ /* v159s : petit schéma récap par groupe — UE à gauc
     }else h2+="<text x='64' y='"+(hh/2)+"' text-anchor='middle' font-size='10' fill='#c0392b'>UE non choisie</text>";
     rows.forEach(function(r,i){
       var u=climInBy(r.ui),y=y0+i*66,x1=112,x2=620;
-      h2+="<line x1='"+x1+"' y1='"+(yUE+30)+"' x2='"+x2+"' y2='"+(y+22)+"' stroke='#7aa5b8' stroke-width='2'/>";
-      h2+="<text x='"+((x1+x2)/2)+"' y='"+(((yUE+30)+(y+22))/2-4)+"' text-anchor='middle' font-size='9.5' fill='#5a7a94'>"+fmt(r.len||0,1)+" m · 1/4 + "+u.dg+"</text>";
+      var xm=360;
+      h2+="<polyline points='"+x1+","+(yUE+30)+" "+xm+","+(yUE+30)+" "+xm+","+(y+22)+" "+x2+","+(y+22)+"' fill='none' stroke='#2f7fb8' stroke-width='2'/>";
+      h2+="<text x='"+((xm+x2)/2)+"' y='"+(y+22-5)+"' text-anchor='middle' font-size='9.5' fill='#175f8e'>"+fmt(r.len||0,1)+" m · 1/4 + "+u.dg+"</text>";
       h2+="<rect x='"+x2+"' y='"+y+"' width='264' height='44' rx='7' fill='#f8fbfc' stroke='#5a7a94' stroke-width='1'/>";
       h2+="<text x='"+(x2+8)+"' y='"+(y+16)+"' font-size='10' font-weight='700' fill='#16324f'>"+plEsc(r.name)+" — "+u.ref+" · "+String(u.kw).replace(".",",")+" kW</text>";
       h2+="<text x='"+(x2+8)+"' y='"+(y+31)+"' font-size='8.5' fill='#5a7a94'>"+u.dim+" mm"+((r.pos)?(" · "+plEsc(r.pos)):"")+"</text>";
