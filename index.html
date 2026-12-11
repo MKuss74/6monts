@@ -1481,7 +1481,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v159y · 11/12/2026 (Plans : cases à cocher pour choisir les tableaux d'accompagnement à l'impression du plan)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v159z · 11/12/2026 (Plans : radiateurs importés → puissance du module émetteurs affichée au lieu de l'estimation géométrique)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2658,7 +2658,7 @@ function printFileName(m){ // tâche M : NOM DU PROJET-6Monts-MODULE-AAAA-MM-JJ 
 
 function emToPlan(){ // v155v : envoyer les émetteurs retenus sur le plan (module 📐) — radiateurs/VC dessinés aux bonnes dimensions, au centre de la pièce
   if(!(PL.scale>0)){alert("Définissez d'abord l'échelle du plan (mode 👉 de Plans).");return}
-  var nAdd=0,nUp=0,nNo=0,nSk=0;
+  var nAdd=0,nUp=0,nNo=0,nSk=0,cl=calc(); // v159z : contexte de calcul pour la puissance réelle des radiateurs (module émetteurs)
   function centroid(R){var pts=R.pts,n=pts.length,a=0,cx=0,cy=0,i;for(i=0;i<n;i++){var p1=pts[i],p2=pts[(i+1)%n];var cr=p1.x*p2.y-p2.x*p1.y;a+=cr;cx+=(p1.x+p2.x)*cr;cy+=(p1.y+p2.y)*cr}
     if(Math.abs(a)<1e-9){var sx=0,sy=0;for(i=0;i<n;i++){sx+=pts[i].x;sy+=pts[i].y}return {x:sx/n,y:sy/n}}return {x:cx/(3*a),y:cy/(3*a)}}
   var claimed={}; // ri traités cette fois
@@ -2675,8 +2675,11 @@ function emToPlan(){ // v155v : envoyer les émetteurs retenus sur le plan (modu
     var ctr=centroid(R);
     var ems=[];
     if(r.em==="rad"){var arts=(r.arts&&r.arts.length)?r.arts:((r.rlen>0)?[{len:r.rlen,qty:1}]:[]);
+      var q=null;try{q=ppPi(r,cl)}catch(e){q=null}
+      var tot=0;arts.forEach(function(a){tot+=(a.qty||1)});if(!(tot>0))tot=1;
+      var pw0=((typeof r.rpw==="number"&&r.rpw>0)?r.rpw:((q)?(emPowOf(r,q,cl)||(q.P||0)):0))||0; // v159z : puissance RETENUE (override manuel prioritaire), répartie au prorata des quantités
       arts.forEach(function(a){var cfg=artCfg(r,a);if(!(cfg.len>0))return;
-        ems.push({t:"rad",w:cfg.len/1000,h:(RAD_TYPES[cfg.ty]?RAD_TYPES[cfg.ty].d:0.1),rt:cfg.ty,hh:(cfg.ht>0)?cfg.ht/1000:null,ph:0.15})})} // ht en mm ; posé à 15 cm du sol par défaut
+        ems.push({t:"rad",w:cfg.len/1000,h:(RAD_TYPES[cfg.ty]?RAD_TYPES[cfg.ty].d:0.1),rt:cfg.ty,hh:(cfg.ht>0)?cfg.ht/1000:null,ph:0.15,pwA:(pw0>0)?Math.round(pw0*(a.qty||1)/tot):null,reg:ppEffReg(r)})})} // ht en mm ; posé à 15 cm du sol ; pwA = puissance module émetteurs (v159z)
     else if(r.em==="vc"){var F=VC_DB[r.vcf||"strada"]||VC_DB.strada;
       if(F.lbl==="Hauteur")ems.push({t:"clim",w:0.41,h:(parseInt(r.rty,10)>0)?parseInt(r.rty,10)/100:0.16,rt:r.rty,hh:(r.rht>0)?r.rht/100:null,vcf:r.vcf||"vertilina"}); // Vertilina : vertical, 41 cm de long, largeur = type (16 -> 16 cm), hauteur = taille retenue
       else if(r.rht>0)ems.push({t:"clim",w:r.rht/100,h:(parseInt(r.rty,10)>0)?parseInt(r.rty,10)/100:0.16,rt:r.rty,hh:(r.vcf==="vertiga")?2:((r.vh>0)?r.vh/100:null),vcf:r.vcf||"strada"});} // Strada/Vertiga : longueur retenue x largeur = type ; hauteur = caisson défini à l'étude (vh, 35-95 cm), Vertiga H 200 cm
@@ -2688,10 +2691,10 @@ function emToPlan(){ // v155v : envoyer les émetteurs retenus sur le plan (modu
     var flr=(typeof r.fl==="number")?r.fl:0;
     var ex=(PL.objs||[]).filter(function(o){return o&&o.em===ri});
     for(var k2=0;k2<ems.length;k2++){var o2=ex[k2];
-      if(o2){o2.t=ems[k2].t;o2.w=ems[k2].w;o2.h=ems[k2].h;o2.rt=ems[k2].rt;o2.fl=flr;o2.ph=ems[k2].ph||0;if(ems[k2].hh!=null)o2.hh=ems[k2].hh;if(ems[k2].vcf)o2.vcf=ems[k2].vcf;o2.nw=true;o2.dim=true; // v155w : À installer + dimensions vérifiées cochées ; v155y : hauteur saisie à la main (Strada) NON écrasée si la base n'en fournit pas
+      if(o2){o2.t=ems[k2].t;o2.w=ems[k2].w;o2.h=ems[k2].h;o2.rt=ems[k2].rt;o2.fl=flr;o2.ph=ems[k2].ph||0;if(ems[k2].hh!=null)o2.hh=ems[k2].hh;if(ems[k2].vcf)o2.vcf=ems[k2].vcf;if(ems[k2].pwA)o2.pw=ems[k2].pwA;o2.reg=ems[k2].reg||o2.reg;o2.nw=true;o2.dim=true; // v159z : + puissance émetteurs // v155w : À installer + dimensions vérifiées cochées ; v155y : hauteur saisie à la main (Strada) NON écrasée si la base n'en fournit pas
         if(Math.abs(o2.x-(o2.emx!=null?o2.emx:exp[k2].x))<0.01&&Math.abs(o2.y-(o2.emy!=null?o2.emy:exp[k2].y))<0.01){o2.x=exp[k2].x;o2.y=exp[k2].y} // pas déplacé → recadrer ; déplacé → position conservée
         o2.emx=exp[k2].x;o2.emy=exp[k2].y;nUp++}
-      else{PL.objs.push({t:ems[k2].t,x:exp[k2].x,y:exp[k2].y,w:ems[k2].w,h:ems[k2].h,rot:0,fl:flr,rt:ems[k2].rt,hh:ems[k2].hh,ph:ems[k2].ph||0,vcf:ems[k2].vcf,nw:true,dim:true,em:ri,emx:exp[k2].x,emy:exp[k2].y});nAdd++}}
+      else{PL.objs.push({t:ems[k2].t,x:exp[k2].x,y:exp[k2].y,w:ems[k2].w,h:ems[k2].h,rot:0,fl:flr,rt:ems[k2].rt,hh:ems[k2].hh,ph:ems[k2].ph||0,vcf:ems[k2].vcf,pw:ems[k2].pwA||0,reg:ems[k2].reg,nw:true,dim:true,em:ri,emx:exp[k2].x,emy:exp[k2].y});nAdd++}}
     if(ex.length>ems.length){var rem=ex.slice(ems.length); // moins de radiateurs qu'avant → retirer les surplus non déplacés (déplacés = gardés, détachés)
       rem.forEach(function(o3){if(Math.abs(o3.x-(o3.emx||o3.x))<0.01&&Math.abs(o3.y-(o3.emy||o3.y))<0.01){var ix=PL.objs.indexOf(o3);if(ix>=0)PL.objs.splice(ix,1)}else{o3.em=null}})}
   });
@@ -3845,8 +3848,11 @@ function plObjTableHTML(objs){var r="";
     if(o.t==="ann"&&m.letter)n="Annotation "+m.letter;
     if(o.t==="rad")n="Radiateur T"+(o.rt||"22");
     var pp=plRadPower(o);
+    var pwCell="-"; // v159z : puissance du module émetteurs si importée, sinon estimation géométrique
+    if(o.t==="rad"&&o.pw>0){pwCell=fmt(o.pw,0)+" W"+((o.reg)?(" <span style='opacity:.6;font-size:.75rem'>· régime "+o.reg+" (émetteurs)</span>"):"")}
+    else if(pp){pwCell=fmt(pp.p50,0)+" W · "+fmt(pp.p20,0)+" W"+((o.t==="rad")?" <span style='opacity:.6;font-size:.75rem'>· estimé</span>":"")}
     var dim=(o.t==="rad")?(Math.round(o.w*100)+(o.hh?(" x h"+Math.round(o.hh*100)):"")+" cm"):((o.t==="pv")?(o.nx+"×"+o.ny+" panneaux"+(o.tilt?" · "+o.tilt+"°":"")+" · à plat "+Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm"):((o.t==="velux"||o.t==="chim")?(Math.round(o.w*100)+" × "+Math.round((o.hs||o.h)*100)+" cm"+(o.tilt?" · "+o.tilt+"°":"")):((o.t==="fuel")?(Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm · h 135 cm"+(o.cap?(" · "+o.cap+" L"):"")):(Math.round(o.w*100)+" × "+Math.round(o.h*100)+" cm"))));
-    r+="<tr><td>"+(m.num||"-")+"</td><td>"+plEsc(n)+((o.ph>0.001)?" <span style='opacity:.6;font-size:.75rem'>· sol "+Math.round(o.ph*100)+" cm</span>":"")+"</td><td>"+((o.dim||o.t==="ann"||o.t==="north")?dim:"<i style='opacity:.6'>à vérifier</i>")+"</td><td>"+(pp?fmt(pp.p50,0)+" W · "+fmt(pp.p20,0)+" W":"-")+"</td><td>"+(o.nw?"<span style='color:#1e9e50;font-weight:600'>À installer</span>":"En place")+"</td><td>"+plEsc(o.rem||"")+"</td></tr>"});
+    r+="<tr><td>"+(m.num||"-")+"</td><td>"+plEsc(n)+((o.ph>0.001)?" <span style='opacity:.6;font-size:.75rem'>· sol "+Math.round(o.ph*100)+" cm</span>":"")+"</td><td>"+((o.dim||o.t==="ann"||o.t==="north")?dim:"<i style='opacity:.6'>à vérifier</i>")+"</td><td>"+pwCell+"</td><td>"+(o.nw?"<span style='color:#1e9e50;font-weight:600'>À installer</span>":"En place")+"</td><td>"+plEsc(o.rem||"")+"</td></tr>"});
   var nov=[]; // v75 : récap des objets aux dimensions non vérifiées (rien ne disparaît en silence)
   objs.forEach(function(o){if(!o.dim&&o.t!=="ann"&&o.t!=="north"){var m2=om.get(o)||{};var nm=(o.t==="rad")?("Radiateur T"+(o.rt||"22")):(o.t==="cust"?(plCustSym(o.sid)?plCustSym(o.sid).n:"Symbole supprimé"):(PL_OBJS[o.t]?PL_OBJS[o.t].n:o.t));nov.push(nm+(m2.num?" n°"+m2.num:""))}});
   if(nov.length)r+="<tr><td colspan='6' style='opacity:.65;font-style:italic'>Dimensions non vérifiées : "+plEsc(nov.join(", "))+"</td></tr>";
