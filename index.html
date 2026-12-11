@@ -169,7 +169,7 @@ del{opacity:.55}
 @media print{body.pc-plan section{display:none!important}body.pc-plan header{display:none!important}body.pc-plan #pl-print{display:block!important}}
 @media print{nav,header button,.noprint{display:none}section{display:block!important}header{background:#fff;color:#16324f;box-shadow:none;border-bottom:2px solid #f5b800}header .sub{opacity:.7}body.pc-boiler section:not(#s-boiler){display:none!important}body.pc-bois section:not(#s-bois){display:none!important}body.pc-pel section:not(#s-pel){display:none!important}body.pc-chauf #s-boiler{display:none!important}body.pc-plan section:not(#s-plans){display:none!important}body.pc-chauf section:not(#s-chauf){display:none!important}} /* v116 : le rapport besoin thermique imprime SEUL, pas les fiches/plan/clim */
 @media print{body.pc-pp section{display:none!important}body.pc-pp #subnav{display:none!important}body.pc-pp #s-chauf{display:block!important}body.pc-pp #s-chauf>*:not(#pp-report){display:none!important}body.pc-pp #pp-report{display:block!important}} #em-report{display:none} @media print{body.pc-em section{display:none!important}body.pc-em #subnav{display:none!important}body.pc-em #s-em{display:block!important}body.pc-em #s-em>*:not(#em-report){display:none!important}body.pc-em #em-report{display:block!important}} /* v155p : impression du récap émetteurs seul */ /* v135 : le pièce par pièce imprime seul (ou avec l'étude si confirmé) */
-@media print{body.pc-hyd section{display:none!important}body.pc-hyd #subnav{display:none!important}body.pc-hyd #s-hyd{display:block!important}body.pc-hyd #s-hyd .noprint{display:none!important}body.pc-hyd header button{display:none!important}} @media print{body.pc-clim section{display:none!important}body.pc-clim #subnav{display:none!important}body.pc-clim #s-clim{display:block!important}body.pc-clim #s-clim .noprint{display:none!important}body.pc-clim header button{display:none!importantbody.pc-clim #s-clim .card>*:not(#clim-print){display:none!important}body.pc-clim #s-clim #clim-print{display:block!important}} @media print{#pp-report .rep{font-size:.72rem}#pp-report .rep th{padding:2px 6px;font-size:.72rem}#pp-report .rep td{padding:1px 6px}}
+@media print{body.pc-hyd section{display:none!important}body.pc-hyd #subnav{display:none!important}body.pc-hyd #hyd-print{display:block!important}body.pc-hyd header button{display:none!important}} @media print{body.pc-clim section{display:none!important}body.pc-clim #subnav{display:none!important}body.pc-clim #s-clim{display:block!important}body.pc-clim #s-clim .noprint{display:none!important}body.pc-clim header button{display:none!importantbody.pc-clim #s-clim .card>*:not(#clim-print){display:none!important}body.pc-clim #s-clim #clim-print{display:block!important}} @media print{#pp-report .rep{font-size:.72rem}#pp-report .rep th{padding:2px 6px;font-size:.72rem}#pp-report .rep td{padding:1px 6px}}
 @media print{.rep.psel{border:2.5px solid #f5b800;border-radius:12px;overflow:hidden;box-shadow:0 0 0 4px #fdf3d3;margin:4px 0 8px}} /* v136 : cadre doré du bloc puissance retenue, impression uniquement */
 </style>
 </head>
@@ -1481,7 +1481,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v160 · 11/12/2026 (Plans : correctif puissance radiateurs importés — ppCtx au lieu de calc, pw/régime conservés au rechargement)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v161 · 11/12/2026 (Hydraulique : impression synthétique — tableau des tronçons + schéma + récap, plus jamais les champs de saisie)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -3063,13 +3063,33 @@ function hydDel(id){ // v159 : supprime le tronçon ET ses descendants
   function rm(i){hydKids(i).forEach(function(x){rm(x.id)});HYD.tr=HYD.tr.filter(function(x){return x.id!==i})}
   rm(id);hydRender();
 }
-function hydPrint(){ /* v159o : imprime l'étude hydraulique seule (cartes + schéma + récap) */
+function hydPrintHTML(){ /* v161 : impression SYNTHÉTIQUE de l'étude hydraulique — tableaux propres, jamais les champs de saisie */
+  var ems=hydEms(),emK={};ems.forEach(function(e){emK[e.k]=e});
+  var roots=HYD.tr.filter(function(x){return x.parent==null&&!HYD.hide[x.id]});
+  var h="<div class='pg'><div class='phead'>"+LOGO_INLINE+"<h1>Étude hydraulique · tronçons &amp; diamètres</h1></div>"+
+    "<p class='pinfo'>Client : <b>"+plEsc(PRJ.name||"-")+"</b> · Adresse : <b>"+plEsc((PRJ.adr||"").replace(/\n/g," · ")||"-")+"</b> · Date : <b>"+isoDate("")+"</b> · v max : local technique "+HYD.vmax.tech+" · gaine "+HYD.vmax.gaine+" · pièces de vie "+HYD.vmax.vie+" m/s</p>";
+  h+="<table class='rep'><tr><th>Tronçon</th><th>Zone</th><th>Tuyauterie</th><th>Ø retenu</th><th>P (W)</th><th>Q (L/h)</th><th>v (m/s)</th><th>Long. A/R (m)</th><th>Émetteurs desservis</th></tr>";
+  function row(t,depth){
+    var v=hydVel(t),vmax=hydVmax(t.zone),tb=HYD_TUBES[t.tube]||HYD_TUBES.ez,regs=hydRegs(t);
+    var emL=(t.ems||[]).map(function(k){var e=emK[k];return e?e.lbl:"?"}).join(", ");
+    h+="<tr"+((regs&&regs.length>1)?" style='background:#fdecea'":"")+"><td style='padding-left:"+(6+18*depth)+"px'><b>"+plEsc(hydName(t))+"</b>"+((t.nm)?" · "+plEsc(t.nm):"")+((regs&&regs.length>1)?" ⚠":"")+"</td><td>"+plEsc(HYD_ZONES[t.zone]||"-")+"</td><td>"+plEsc(tb.n)+"</td><td><b>"+hydDiaLbl(t)+"</b></td><td>"+fmt(hydPow(t.id),0)+"</td><td>"+fmt(hydFlow(t.id),0)+"</td><td"+((v>vmax)?" style='color:#c0392b;font-weight:700'":"")+">"+fmt(v,2)+" (max "+vmax+")</td><td>"+((t.len>0)?fmt(t.len,1):"-")+"</td><td>"+plEsc(emL||"-")+"</td></tr>";
+    hydKids(t.id).forEach(function(k2){row(k2,depth+1)});
+  }
+  roots.forEach(function(t){row(t,0)});
+  h+="</table>";
+  h+="<h3 style='margin:14px 0 4px'>Schéma de principe</h3><div style='max-width:100%;overflow-x:auto'>"+$("hyd-svg").innerHTML+"</div>";
+  h+="<h3 style='margin:14px 0 4px'>Récapitulatif tuyauterie (commandes)</h3>"+$("hyd-recap").innerHTML;
+  h+="</div>";
+  return h;
+}
+function hydPrint(){ /* v161 : impression SYNTHÉTIQUE (tableau tronçons + schéma + récap), jamais les champs de saisie */
   if(!HYD.tr.length){alert("Aucun tronçon : commencez l'étude avant d'imprimer.");return}
   hydSVG();hydRecap();
+  var d=document.createElement("div");d.id="hyd-print";d.innerHTML=hydPrintHTML();document.body.appendChild(d);
   document.body.classList.add("pc-hyd");
   var t=document.title;try{document.title=printFileName("hyd")}catch(e){}
   window.print();
-  setTimeout(function(){document.body.classList.remove("pc-hyd");try{document.title=t}catch(e){}},800);
+  setTimeout(function(){document.body.classList.remove("pc-hyd");if(d.parentNode)d.parentNode.removeChild(d);try{document.title=t}catch(e){}},800);
 }
 function hydLenFromPlan(id){ /* v159n : reporte la longueur plan (×2 pour l'A/R) dans le champ, sans re-render */
   var t=hydBy(id);if(!t)return;var L=hydPlanLen(id);if(L<=0)return;
