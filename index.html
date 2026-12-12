@@ -1493,7 +1493,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v173 · 12/12/2026 (Modèles de boiler : liste complète FACQ 147 modèles dédoublonnés, filtrée par type élec/PAC puis volume)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v174 · 12/12/2026 (Prix vivants : les valeurs copiées se rafraîchissent automatiquement dès que les catalogues sont chargés — embarqué = repli offline)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2632,9 +2632,12 @@ function dvNew(){return{n:"Devis "+(DV.list.length+1),tva:6,remCat:DV.cfg.remCat
 function dvCur(){if(!DV.list.length){DV.list=[dvNew()];DV.cur=0}return DV.list[DV.cur]}
 function dvLinePV(l,dv){if(l.t==="mat")return((l.cat?((l.cb||0)*(1-((dv&&dv.remCat!=null?dv.remCat:DV.cfg.remCat)||0)/100)):((l.ca||0)*(DV.cfg.coef||1)))*(l.q||1));if(l.t==="mo")return(l.h||0)*(DV.cfg.mo||75);return(l.pv||0)*(l.q||1)}
 function dvTot(dv){var pv=0,ach=0,h=0;(dv.posts||[]).forEach(function(p){(p.lines||[]).forEach(function(l){pv+=dvLinePV(l,dv);if(l.t==="mat")ach+=(l.ca||0)*(l.q||1);if(l.t==="mo")h+=(l.h||0)})});return{pv:pv,ach:ach,h:h,marge:pv-ach-DV.cfg.cost*h,taux:h>0?(pv-ach)/h:0}}
-function dvFind(k){for(var i=0;i<DV_CAT.length;i++)if(DV_CAT[i][0]+"."+DV_CAT[i][1]===k)return DV_CAT[i];
-  if(typeof DV_BOILERS!=="undefined")for(var j=0;j<DV_BOILERS.length;j++){var b=DV_BOILERS[j];if(b[0]+"."+b[1]===k){var r=dvRemOf(b[3]);return [b[0],b[1],b[2],Math.round(b[4]*(1-r/100)*100)/100,b[4],"pc"]}} /* v173 : modèle de boiler FACQ */
-  return null}
+function dvFind(k){var c=null;for(var i=0;i<DV_CAT.length;i++)if(DV_CAT[i][0]+"."+DV_CAT[i][1]===k){c=DV_CAT[i];break}
+  if(!c&&typeof DV_BOILERS!=="undefined")for(var j=0;j<DV_BOILERS.length;j++){var b=DV_BOILERS[j];if(b[0]+"."+b[1]===k){var r=dvRemOf(b[3]);c=[b[0],b[1],b[2],Math.round(b[4]*(1-r/100)*100)/100,b[4],"pc"];break}}
+  if(!c&&k.indexOf("FACQ.")===0){var f=DV_FMAP[k.slice(5)];if(f){var rf=dvRemOf(f.p);c=["FACQ",f.i,f.d,Math.round(f.b*(1-rf/100)*100)/100,f.b,"pc"]}} /* v174 : produit du catalogue vivant */
+  if(c){var live=DV_IDX[c[0]+"."+c[1]];
+    if(live){c=[c[0],c[1],c[2],live[0],(c[4]>0?live[1]:0),c[5]]}}
+  return c}
 function dvAddCat(pi,k){var c=dvFind(k);if(!c)return;var dv=dvCur();(dv.posts[pi].lines||[]).push({t:"mat",ref:c[1],d:c[2],ca:c[3],cb:c[4],u:c[5],q:1,cat:(c[4]>0)?1:0});dvRender()}
 function dvTplBoiler(){return{n:"Devis boiler "+isoDate(""),tva:6,remCat:DV.cfg.remCat,posts:[
  {nm:"Démontage du boiler existant",lines:[{t:"mo",d:"Démontage du boiler existant, vidange et évacuation",h:1.5}]},
@@ -2762,11 +2765,18 @@ function dvRemOf(p){var best=45;for(var k in DV_REM){if(p&&p.indexOf(k)===0&&k.l
 function dvFetch(f,enc){var url="data/"+f;return fetch(url).then(function(r){if(!r.ok)throw new Error(f);if("caches" in window){caches.open("6monts-cat").then(function(c){c.add(url)}).catch(function(){})}return r.arrayBuffer()}).then(function(b){return new TextDecoder(enc).decode(b)}).catch(function(){if("caches" in window)return caches.match(url).then(function(r){return r?r.arrayBuffer():Promise.reject(new Error(f))}).then(function(b){return new TextDecoder(enc).decode(b)});throw new Error(f)})}
 function dvLoadBig(){ /* v170 : charge les 3 catalogues complets (~117 000 articles) */
  if(DV_BIG.loading)return;DV_BIG.loading=true;var ok=0,ko=0;
- function fin(){if(ok+ko===3){DV_BIG.loading=false;if(typeof dvRender==="function")dvRender();alert("Bibliothèque chargée :\n✔ "+(DV_BIG.facq?DV_BIG.facq.length+" FACQ":"— FACQ KO")+"\n✔ "+(DV_BIG.meu?DV_BIG.meu.length+" Meurer":"— Meurer KO")+"\n✔ "+(DV_BIG.des?DV_BIG.des.length+" Desco":"— Desco KO")+"\n\nLa recherche du devis parcourt maintenant tout le catalogue.")}}
+ function fin(){if(ok+ko===3){DV_BIG.loading=false;dvIdxBuild();if(typeof dvRender==="function")dvRender();alert("Bibliothèque chargée :\n✔ "+(DV_BIG.facq?DV_BIG.facq.length+" FACQ":"— FACQ KO")+"\n✔ "+(DV_BIG.meu?DV_BIG.meu.length+" Meurer":"— Meurer KO")+"\n✔ "+(DV_BIG.des?DV_BIG.des.length+" Desco":"— Desco KO")+"\n\nLa recherche du devis parcourt maintenant tout le catalogue.")}}
  dvFetch("facq-cat.csv","windows-1252").then(function(t){var L=t.split("\n"),o=[];for(var i=1;i<L.length;i++){var c=L[i].split("\t");if(c.length<5)continue;var b=parseFloat(c[4].replace(",","."));if(!(b>0))continue;o.push({i:c[0],d:c[1],p:c[3],b:b})}DV_BIG.facq=o;ok++;fin()}).catch(function(){ko++;fin()});
  dvFetch("meurer.csv","windows-1252").then(function(t){var L=t.split("\n"),o=[];for(var i=1;i<L.length;i++){var c=L[i].split(";");if(c.length<7)continue;var b=parseFloat(String(c[5]).replace(",","."));if(!(b>0))continue;o.push({i:c[0],d:(c[1]||"").trim(),u:(c[4]||"").trim(),b:b,r:parseFloat(String(c[6]).replace(",","."))||0})}DV_BIG.meu=o;ok++;fin()}).catch(function(){ko++;fin()});
  dvFetch("desco-cat.csv","utf-8").then(function(t){var L=t.split("\n"),o=[];for(var i=1;i<L.length;i++){var c=L[i].split("\t");if(c.length<4)continue;var n=parseFloat(c[3].replace(",","."));if(!(n>0))continue;o.push({i:c[0],d:c[1],n:n})}DV_BIG.des=o;ok++;fin()}).catch(function(){ko++;fin()});
 }
+var DV_IDX={}; /* v174 : PRIX VIVANTS — index depuis les catalogues chargés, clé "SUP.ref" → [achat, catalogue] ; embarqué = repli offline */
+var DV_FMAP={}; /* v174 : cartes FACQ id → article, pour retrouver n'importe quel produit du catalogue vivant */
+function dvIdxBuild(){DV_IDX={};DV_FMAP={};
+ if(DV_BIG.facq)DV_BIG.facq.forEach(function(e){var r=dvRemOf(e.p);DV_IDX["FACQ."+e.i]=[Math.round(e.b*(1-r/100)*100)/100,e.b];DV_FMAP[e.i]=e});
+ if(DV_BIG.meu)DV_BIG.meu.forEach(function(e){DV_IDX["MEU."+e.i]=[Math.round(e.b*(1-(e.r||0)/100)*100)/100,0]});
+ if(DV_BIG.des)DV_BIG.des.forEach(function(e){DV_IDX["DES."+e.i]=[e.n,0]})}
+function dvP(sup,ref,fb){var l=DV_IDX[sup+"."+ref];return l?l[0]:fb}
 function dvBigCount(){return(DV_BIG.facq?DV_BIG.facq.length:0)+(DV_BIG.meu?DV_BIG.meu.length:0)+(DV_BIG.des?DV_BIG.des.length:0)}
 function dvAddBig(pi,sup,idx){ /* v170 : insère un article des catalogues complets (règles de prix par fournisseur) */
  var it,e;
@@ -2806,8 +2816,9 @@ function dvFromBoiler(){ /* v167 : génère un devis depuis la Fiche boiler du p
     else if(pmc==="Cuivre"){var big=/^(18|22|28|32)$/.test(pd);tt=TUBES.cu[big?"18":"15"];if(!TUBES.cu[pd]){tc=90;tn="Ø "+(pd||"?")+" → chiffré en cuivre "+(big?"18":"15")+"×1"}}
     else{tt=["","Tuyauterie "+pmc+diaT,3];tc=70;tn=pmc+" : réf fournisseur à confirmer (hors catalogue Meurer) — prix indicatif"}
     pl.lines.push({t:"mo",d:"Tuyauterie ECS/EF ("+fmt(mt,1)+" m"+diaT+" · "+pmc+")",h:(pmc==="Cuivre"?0.4:(pmc==="Multicouche"?0.3:0.25))*mt,c:tc,cn:tn});
-    pl.lines.push({t:"mat",ref:tt[0],d:tt[1]+(tt[0]?" ("+fmt(mt,1)+" m)":""),ca:(pmc==="Multicouche"||pmc==="Cuivre")?tt[2]:tt[2]*mt,cb:0,u:(pmc==="Multicouche"||pmc==="Cuivre")?"m":"forfait",q:(pmc==="Multicouche"||pmc==="Cuivre")?mt:1,cat:0,c:tc,cn:tn});
-    if(pmc==="Cuivre"){pl.lines.push({t:"mat",ref:"766185015",d:"Raccord à sertir droit 25-22 cuivre",ca:9.59,cb:0,u:"pc",q:2,cat:0,c:90,cn:"accessoires cuivre forfaitaires en partie"})}
+    var ttP=(pmc==="Multicouche"||pmc==="Cuivre")?dvP("MEU",tt[0],tt[2]):tt[2];
+    pl.lines.push({t:"mat",ref:tt[0],d:tt[1]+(tt[0]?" ("+fmt(mt,1)+" m)":""),ca:(pmc==="Multicouche"||pmc==="Cuivre")?ttP:ttP*mt,cb:0,u:(pmc==="Multicouche"||pmc==="Cuivre")?"m":"forfait",q:(pmc==="Multicouche"||pmc==="Cuivre")?mt:1,cat:0,c:tc,cn:tn});
+    if(pmc==="Cuivre"){pl.lines.push({t:"mat",ref:"766185015",d:"Raccord à sertir droit 25-22 cuivre",ca:dvP("MEU","766185015",9.59),cb:0,u:"pc",q:2,cat:0,c:90,cn:"accessoires cuivre forfaitaires en partie"})}
     else if(pmc==="Multicouche"){pl.lines.push({t:"mat",ref:"",d:"Accessoires sertissage (coudes, tés, raccords, colliers)",ca:25,cb:0,u:"forfait",q:1,cat:0,c:100,cn:""})}
     else{pl.lines.push({t:"mat",ref:"",d:"Accessoires "+pmc+" (coudes, tés, colliers)",ca:15,cb:0,u:"forfait",q:1,cat:0,c:70,cn:"accessoires indicatifs"})}}
   var ev=n("bo-evac-mt");
@@ -2815,14 +2826,17 @@ function dvFromBoiler(){ /* v167 : génère un devis depuis la Fiche boiler du p
     var emat=v("bo-evac-mat"),ed=v("bo-evac-d");
     var ec=100,en2="",dt=null;
     if(emat==="PVC"){var PV={"32":["88001103","Tube PVC évacuation Ø32",2.32],"40":["88001106","Tube PVC évacuation Ø40",2.96],"50":["88001109","Tube PVC évacuation Ø50",3.31]};
-      dt=PV[ed];if(!dt){ec=85;en2=(ed==="autre"||!ed)?"Ø non précisé → chiffré en PVC Ø32":"Ø "+ed+" → chiffré en PVC Ø32";dt=PV["32"]}}
+      dt=PV[ed];if(!dt){ec=85;en2=(ed==="autre"||!ed)?"Ø non précisé → chiffré en PVC Ø32":"Ø "+ed+" → chiffré en PVC Ø32";dt=PV["32"]}
+      dt=[dt[0],dt[1],dt[2],"MEU"]}
     else if(emat==="PP"){ /* v172 : Geberit Silent-pp dB20 (FACQ, remise 45 %) — vraie réf, Ø de la fiche */
       var SPP={"32":["541623","Tube Geberit Silent-pp dB20 Ø32",3.96],"40":["508025","Tube Geberit Silent-pp dB20 Ø40",3.88],"50":["509157","Tube Geberit Silent-pp dB20 Ø50",4.16]};
-      dt=SPP[ed];if(!dt){ec=85;en2=(ed==="autre"||!ed)?"Ø non précisé → chiffré en Silent-pp Ø32":"Ø "+ed+" → chiffré en Silent-pp Ø32";dt=SPP["32"]}}
+      dt=SPP[ed];if(!dt){ec=85;en2=(ed==="autre"||!ed)?"Ø non précisé → chiffré en Silent-pp Ø32":"Ø "+ed+" → chiffré en Silent-pp Ø32";dt=SPP["32"]}
+      dt=[dt[0],dt[1],dt[2],"FACQ"]}
     else if(emat==="Cuivre"){ec=70;en2="Décharge cuivre : forfait indicatif"}
     else{ec=80;en2=(emat)?"Matériau décharge non standard : forfait indicatif":"Matériau décharge non précisé : forfait indicatif"}
     pl.lines.push({t:"mo",d:"Tuyauterie de décharge jusqu'à l'évacuation ("+fmt(ev,1)+" m"+((ed&&ed!=="autre")?(" · Ø "+ed):"")+((emat)?(" · "+emat):"")+")",h:0.25*ev,c:ec,cn:en2});
-    pl.lines.push({t:"mat",ref:dt?dt[0]:"",d:(dt?dt[1]:"Tuyauterie de décharge "+(emat||"")+((ed&&ed!=="autre")?(" Ø "+ed):""))+" ("+fmt(ev,1)+" m)",ca:dt?dt[2]*ev:2.5*ev,cb:0,u:dt?"m":"forfait",q:dt?ev:1,cat:0,c:ec,cn:en2})}
+    var dtP=dt?dvP(dt[3]||"MEU",dt[0],dt[2]):2.5;
+    pl.lines.push({t:"mat",ref:dt?dt[0]:"",d:(dt?dt[1]:"Tuyauterie de décharge "+(emat||"")+((ed&&ed!=="autre")?(" Ø "+ed):""))+" ("+fmt(ev,1)+" m)",ca:dt?dtP*ev:2.5*ev,cb:0,u:dt?"m":"forfait",q:dt?ev:1,cat:0,c:ec,cn:en2})}
   var cb=n("bo-cable");
   if(cb>0){pl.lines.push({t:"mo",d:"Raccordement électrique ("+fmt(cb,1)+" m)",h:Math.max(0.5,0.2*cb)});
     pl.lines.push({t:"mat",ref:"",d:"Câble et petite fourniture électrique ("+fmt(cb,1)+" m)",ca:1.5*cb,cb:0,u:"forfait",q:1,cat:0})}
@@ -3228,17 +3242,41 @@ function printRap(m){if(m==="boiler")boReport();if(m==="chauf")thReport();if(m==
   var t=document.title;try{document.title=printFileName(m)}catch(e){}
   window.print();
   setTimeout(function(){document.body.classList.remove("pc-boiler","pc-chauf","pc-bois","pc-pel","pc-pp","pc-em");try{document.title=t}catch(e){}},800)}
-function boFillModeles(){ /* v173 : 147 modèles FACQ (Atlantic/ACV/Bosch/Bulex/Stiebel/Vaillant/Nibe/Inventum/Clage) FILTRÉS par type + volume de la fiche */
+function boVolOf(l){ /* v174 : volume parsé du libellé (heuristique, ordre = fiabilité décroissante) */
+  l=(" "+l+" ").toLowerCase();
+  var m=l.match(/(\d{1,4})\s*(l\b|lt\b|litres)/);if(m)return parseInt(m[1],10);
+  if(/dhb|eil |shc|ved e|instan|e-mini|ven /.test(l))return 0;
+  if(l.indexOf("kw")<0){m=l.match(/\b(\d{2,3})\s*\/\s*\d/);if(m)return parseInt(m[1],10)}
+  m=l.match(/\b(?:psh|fe|we|sh|q|hstp|beh)\s*(\d{2,3})\b/);if(m)return parseInt(m[1],10);
+  m=l.match(/comfort\s+(\d{2,3})\b/);if(m)return parseInt(m[1],10);
+  m=l.match(/nibette\s+(\d)\b/);if(m)return parseInt(m[1],10);
+  m=l.match(/vpb\s*s?(\d{3})/);if(m)return parseInt(m[1],10);
+  return 0}
+function boFillModeles(){ /* v174 : modèles PIOCHÉS DANS LE CATALOGUE FACQ CHARGÉ (source vivante) — DV_BOILERS embarqué = repli offline */
   var e=$("bo-newmode");if(!e)return;
   var ty=$("bo-type")?$("bo-type").value:"",vo=$("bo-volume")?$("bo-volume").value:"";
   var cur=e.value;
+  var src=[];
+  if(DV_BIG.facq&&DV_BIG.facq.length){ /* SOURCE VIVANTE : scan du catalogue complet */
+    var seen={};
+    DV_BIG.facq.forEach(function(x){
+      var prov=(x.p||"").toLowerCase(),lbl=(x.d||"").toLowerCase();
+      if(/boiler|chauffe|ballon/.test(prov)&&/boiler|chauffe-eau/.test(lbl)&&(x.b>0)){
+        var key=lbl.replace(/[^a-z0-9]/g,"").slice(0,28);
+        if(seen[key])return;seen[key]=1;
+        var isThd=/thermodyn|magna aqua|boiler pour pac|calypso/.test(lbl);
+        var v=boVolOf(x.d);
+        if(ty==="elec"&&isThd)return;if(ty==="thd"&&!isThd)return;if(vo&&String(v)!==vo)return;
+        src.push([x.i,x.d,x.p,x.b,isThd?"thd":"elec",v])}});
+    src.sort(function(a,b){return (a[5]-b[5])||a[2].localeCompare(b[2])})
+  }else{ /* repli offline */
+    DV_BOILERS.forEach(function(b){if(ty==="elec"&&b[5]!=="elec")return;if(ty==="thd"&&b[5]!=="thd")return;if(vo&&String(b[6])!==vo)return;
+      src.push([b[1],b[2],b[3],b[4],b[5],b[6]])});
+  }
   var h="<option value=''>— choisir un modèle —</option>",n=0;
-  DV_BOILERS.forEach(function(b){ /* [FACQ,id,libellé,fournisseur,brut,type,litres] */
-    if(ty==="elec"&&b[5]!=="elec")return; /* élec → que les élec */
-    if(ty==="thd"&&b[5]!=="thd")return; /* thermodyn → que les thd */
-    if(vo&&String(b[6])!==vo)return; /* volume choisi → que ce volume */
+  src.forEach(function(b){
     n++;
-    h+="<option value='"+b[0]+"."+b[1]+"'>"+plEsc(b[2])+" — "+fmt(b[4],0)+" €</option>"});
+    h+="<option value='FACQ."+b[0]+"'>"+plEsc(b[1])+" — "+fmt(b[3],0)+" €</option>"});
   if(!n)h+="<option value='' disabled>— aucun modèle ne correspond (change type/volume) —</option>";
   e.innerHTML=h;
   var ops=e.options||[];for(var i=0;i<ops.length;i++){if(ops[i].value===cur){e.value=cur;break}}
