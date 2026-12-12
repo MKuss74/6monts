@@ -1493,7 +1493,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v168 · 12/12/2026 (Devis depuis fiche : le matériau de la tuyauterie (cuivre/multicouche) pilote prix et temps de pose)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v169 · 12/12/2026 (Devis : vraies références Meurer/Desco — groupe de sécurité, vase Pneumatex SD18, régulateur de pression, tube cuivre au Ø)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2460,7 +2460,15 @@ var DV_CAT=[ // v162 : 1re tranche de la bibliothèque (extractions 12-2026 ; ac
 ["FACQ","268900","Chauffe-eau Atlantic sv 300 L 3300W tri résist. blindée",625,1250,"pc"],
 ["FACQ","403330","Chauffe-eau Atlantic mh 100 L 1200W résist. blindée",425,850,"pc"],
 ["FACQ","719584","Chauffe-eau thermodyn. Atlantic Calypso 100 L vm",1079.1,1962,"pc"],
-["FACQ","270040","Trépied chauffe-eau mural 50-200 L H518",28,56,"pc"]
+["FACQ","270040","Trépied chauffe-eau mural 50-200 L H518",28,56,"pc"],
+// v169 : vraies références pour les postes du devis boiler (Meurer/Desco, prix d'achat nets réels 12-2026)
+["MEU","78000907","Groupe de sécurité sanitaire 3/4\" 7 bar",17.38,0,"pc"],
+["MEU","735001018","Vase d'expansion sanitaire Pneumatex SD18.3 (18 L)",85.55,0,"pc"],
+["MEU","85201120","Tube cuivre Sanco recuit 15×1 (m)",6.42,0,"m"],
+["MEU","85201122","Tube cuivre Sanco recuit 18×1 (m)",8.29,0,"m"],
+["MEU","766185015","Raccord à sertir droit 25-22 cuivre",9.59,0,"pc"],
+["DES","124426","Régulateur de pression d'eau 3/4\" chrome 1-6 bar",32.59,0,"pc"],
+["DES","12102","Régulateur de pression d'eau 1/2\" chrome + racc. manomètre",29.83,0,"pc"]
 ];
 var DV={cfg:{mo:75,cost:50,target:110,alert:95,remCat:10,coef:1.35},cur:0,list:[]};
 function dvData(){return{cfg:JSON.parse(JSON.stringify(DV.cfg)),cur:DV.cur,list:JSON.parse(JSON.stringify(DV.list))}}
@@ -2478,7 +2486,8 @@ function dvTplBoiler(){return{n:"Devis boiler "+isoDate(""),tva:6,remCat:DV.cfg.
    {t:"mo",d:"Placement, raccordement sanitaire, remplissage et mise en service",h:3},
    {t:"mat",ref:"766010202",d:"Tube Unipipe 20×2,25 s.gaine",ca:2.40,cb:0,u:"m",q:4,cat:0},
    {t:"mat",ref:"",d:"Accessoires sertissage sanitaire (coudes, tés, raccords, colliers)",ca:25,cb:0,u:"forfait",q:1,cat:0},
-   {t:"mat",ref:"",d:"Groupe de sécurité, siphon et robinetterie d'arrêt",ca:30,cb:0,u:"forfait",q:1,cat:0}]},
+   {t:"mat",ref:"78000907",d:"Groupe de sécurité sanitaire 3/4\" 7 bar",ca:17.38,cb:0,u:"pc",q:1,cat:0},
+   {t:"mat",ref:"",d:"Siphon et robinetterie d'arrêt",ca:15,cb:0,u:"forfait",q:1,cat:0}]} /* v169 */,
  {nm:"Gainage prise/rejet d'air (si boiler PAC)",lines:[
    {t:"mo",d:"Pose gainage ISDF prise et rejet d'air",h:2.5},
    {t:"mat",ref:"712700160",d:"Tuyau Aerfoam Ø160 (2 m)",ca:39.06,cb:0,u:"pc",q:2,cat:0},
@@ -2597,8 +2606,10 @@ function dvFromBoiler(){ /* v167 : génère un devis depuis la Fiche boiler du p
     var pm=v("bo-pipe-mat").toLowerCase(),dia=v("bo-pipe-d")?" · Ø "+v("bo-pipe-d"):"";
     var isCu=/cuivre/.test(pm),isMc=/multi|unipipe|per /.test(pm)||(!pm);
     pl.lines.push({t:"mo",d:"Tuyauterie ECS/EF ("+fmt(mt,1)+" m"+dia+((v("bo-pipe-mat"))?(" · "+v("bo-pipe-mat")):"")+")",h:(isCu?0.4:0.3)*mt});
-    if(isCu){pl.lines.push({t:"mat",ref:"",d:"Tube cuivre"+dia+" ("+fmt(mt,1)+" m)",ca:6*mt,cb:0,u:"forfait",q:1,cat:0});
-      pl.lines.push({t:"mat",ref:"",d:"Accessoires sertissage cuivre (coudes, tés, raccords)",ca:35,cb:0,u:"forfait",q:1,cat:0})}
+    if(isCu){var big=/2[28]/.test(v("bo-pipe-d")); /* v169 : vraie réf Meurer — 15×1 (6,42 €/m) ou 18×1 (8,29 €/m) selon Ø */
+      pl.lines.push({t:"mat",ref:big?"85201122":"85201120",d:"Tube cuivre Sanco recuit "+(big?"18":"15")+"×1"+dia+" ("+fmt(mt,1)+" m)",ca:(big?8.29:6.42),cb:0,u:"m",q:mt,cat:0});
+      pl.lines.push({t:"mat",ref:"766185015",d:"Raccord à sertir droit 25-22 cuivre",ca:9.59,cb:0,u:"pc",q:2,cat:0});
+      pl.lines.push({t:"mat",ref:"",d:"Autres accessoires cuivre (coudes, tés, colliers)",ca:20,cb:0,u:"forfait",q:1,cat:0})}
     else{pl.lines.push({t:"mat",ref:"766010202",d:"Tube multicouche Unipipe 20×2,25 ("+fmt(mt,1)+" m)",ca:2.40,cb:0,u:"m",q:mt,cat:0});
       pl.lines.push({t:"mat",ref:"",d:"Accessoires sertissage (coudes, tés, raccords, colliers)",ca:25,cb:0,u:"forfait",q:1,cat:0})}}
   var ev=n("bo-evac-mt");
@@ -2607,9 +2618,9 @@ function dvFromBoiler(){ /* v167 : génère un devis depuis la Fiche boiler du p
   var cb=n("bo-cable");
   if(cb>0){pl.lines.push({t:"mo",d:"Raccordement électrique ("+fmt(cb,1)+" m)",h:Math.max(0.5,0.2*cb)});
     pl.lines.push({t:"mat",ref:"",d:"Câble et petite fourniture électrique ("+fmt(cb,1)+" m)",ca:1.5*cb,cb:0,u:"forfait",q:1,cat:0})}
-  if(v("bo-gsec")==="remplacer")pl.lines.push({t:"mat",ref:"",d:"Groupe de sécurité neuf",ca:30,cb:0,u:"forfait",q:1,cat:0});
-  if(v("bo-vase")==="prevoir")pl.lines.push({t:"mat",ref:"",d:"Vase d'expansion sanitaire",ca:45,cb:0,u:"forfait",q:1,cat:0});
-  if(v("bo-reduc")==="prevoir")pl.lines.push({t:"mat",ref:"",d:"Réducteur de pression",ca:35,cb:0,u:"forfait",q:1,cat:0});
+  if(v("bo-gsec")==="remplacer")pl.lines.push({t:"mat",ref:"78000907",d:"Groupe de sécurité sanitaire 3/4\" 7 bar",ca:17.38,cb:0,u:"pc",q:1,cat:0}); /* v169 : vraie réf Meurer */
+  if(v("bo-vase")==="prevoir")pl.lines.push({t:"mat",ref:"735001018",d:"Vase d'expansion sanitaire Pneumatex SD18.3 (18 L)",ca:85.55,cb:0,u:"pc",q:1,cat:0}); /* v169 : vraie réf Meurer */
+  if(v("bo-reduc")==="prevoir")pl.lines.push({t:"mat",ref:"124426",d:"Régulateur de pression d'eau 3/4\" chrome 1-6 bar",ca:32.59,cb:0,u:"pc",q:1,cat:0}); /* v169 : vraie réf Desco */
   if(v("bo-coffret")==="remplacer")pl.lines.push({t:"mat",ref:"",d:"Coffret fusible neuf",ca:40,cb:0,u:"forfait",q:1,cat:0});
   if(v("bo-arma")==="prevoir")pl.lines.push({t:"mat",ref:"",d:"Isolation armaflex",ca:10,cb:0,u:"forfait",q:1,cat:0});
   posts.push(pl);
