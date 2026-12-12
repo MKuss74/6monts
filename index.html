@@ -1486,7 +1486,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v163 · 12/12/2026 (Devis impression client : remise gros matériel en ligne explicite, descriptions sans quantités ni heures)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v164 · 12/12/2026 (Devis : remise visible écran ET impression, prix du poste dans son en-tête à la manière BDH, plus de sous-totaux intermédiaires)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2507,7 +2507,8 @@ function dvRender(){
    DV.list.map(function(d,i){return "<option value='"+i+"'"+(i===DV.cur?" selected":"")+">"+plEsc(d.n)+"</option>"}).join("")+
    "</select></div><div><label>Nom</label><input value='"+plEsc(dv.n)+"' oninput=\"dvSet('n',this.value)\"></div></div></div>";
  dv.posts.forEach(function(p,pi){
-   h+="<div class='card'><input value='"+plEsc(p.n)+"' style='font-weight:700;font-size:1rem;border:none;background:transparent;padding:2px 0' oninput=\"dvSetPost("+pi+",'nm',this.value)\">";
+   var spP=0;p.lines.forEach(function(l){spP+=dvLinePV(l,dv)});
+   h+="<div class='card'><div style='display:flex;align-items:center;gap:8px'><input value='"+plEsc(p.n)+"' style='flex:1;font-weight:700;font-size:1rem;border:none;background:transparent;padding:2px 0' oninput=\"dvSetPost("+pi+",'nm',this.value)\"><b style='white-space:nowrap'>"+fmt(spP,2)+" €</b></div>";
    h+="<div style='display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px'><button class='minor' onclick='dvPick("+pi+")'>🔍 Catalogue</button><button class='minor' onclick='dvAddLine("+pi+",&quot;mo&quot;)'>⏱ MO</button><button class='minor' onclick='dvAddLine("+pi+",&quot;lib&quot;)'>✏️ Libre</button><button class='minor' onclick='dvDelPost("+pi+")' style='color:#c0392b'>🗑️ Poste</button></div>";
    h+="<div id='dv-pick-"+pi+"' style='display:none;margin-bottom:8px'><input placeholder='Rechercher réf / description...' oninput='dvSearch("+pi+",this.value)' style='width:100%'><div id='dv-res-"+pi+"'></div></div>";
    h+="<div style='overflow-x:auto'><table class='rep'><tr><th style='width:34%'>Désignation</th><th>Q</th><th>Unité</th><th>Achat</th><th>PV</th><th style='width:110px'>Prix</th><th></th></tr>";
@@ -2523,6 +2524,8 @@ function dvRender(){
          "<td style='font-size:.8rem'>"+fmt(pv1,2)+" €</td>"+
          "<td style='font-size:.75rem'><label style='display:flex;align-items:center;gap:4px'><input type='checkbox' "+(l.cat?"checked":"")+" onchange=\"dvSetLine("+pi+","+li+",'cat',this.checked?1:0)\""+((l.cb>0)?"":" disabled title='Pas de prix catalogue'")+"> catalogue</label></td>"+
          "<td><button class='minor' onclick='dvDelLine("+pi+","+li+")'>✕</button></td></tr>";
+       if(l.t==="mat"&&l.cat){var remP=(dv.remCat!=null?dv.remCat:DV.cfg.remCat)||0; /* v164 : remise TOUJOURS visible, écran comme à l'impression */
+         h+="<tr><td colspan='7' style='padding:2px 8px 6px 18px;font-size:.78rem;opacity:.75'>↳ prix catalogue "+fmt((l.cb||0)*(l.q||1),2)+" € · remise "+remP+" % accordée : <b>−"+fmt((l.cb||0)*(l.q||1)*remP/100,2)+" €</b></td></tr>"}
      }else if(l.t==="mo"){
        h+="<tr><td><input style='width:100%' value='"+plEsc(l.d)+"' oninput=\"dvSetLine("+pi+","+li+",'d',this.value)\"></td>"+
          "<td><input type='number' step='0.5' min='0' style='width:52px' value='"+(l.h||0)+"' onchange=\"dvSetLine("+pi+","+li+",'h',this.value)\"></td>"+
@@ -2536,7 +2539,7 @@ function dvRender(){
          "<td><button class='minor' onclick='dvDelLine("+pi+","+li+")'>✕</button></td></tr>";
      }});
    if(!p.lines.length)h+="<tr><td colspan='7' style='opacity:.5;font-style:italic'>Poste vide — ajouter depuis le catalogue, de la MO ou une ligne libre</td></tr>";
-   h+="<tr class='hl'><td colspan='4'><b>Sous-total "+plEsc(p.n)+"</b></td><td><b>"+fmt(sp,2)+" €</b></td><td></td><td></td></tr></table></div></div>";
+   h+="</table></div></div>"; /* v164 : plus de sous-total par poste — le total est dans le titre */
  });
  h+="<div class='card'><b>Totaux</b><div style='margin-top:6px'>HTVA : <b>"+fmt(T.pv,2)+" €</b> · TVA "+dv.tva+" % : <b>"+fmt(T.pv*dv.tva/100,2)+" €</b> · TTC : <b>"+fmt(T.pv*(1+dv.tva/100),2)+" €</b>"+
    "<span style='float:right;opacity:.75'>Interne — achat matériel : "+fmt(T.ach,0)+" € · marge : "+fmt(T.marge,0)+" €</span></div></div>";
@@ -2566,8 +2569,8 @@ function dvPrint(){ /* v162 : impression SYNTHÉTIQUE (jamais les champs de sais
  var h="<div class='pg'><div class='phead'>"+LOGO_INLINE+"<h1>Devis — "+plEsc(PRJ.name||"-")+"</h1></div>"+
    "<p class='pinfo'><b>Entreprise Demoité</b> · Client : <b>"+plEsc(PRJ.name||"-")+"</b> · Date : <b>"+isoDate("")+"</b></p>";
  dv.posts.forEach(function(p){
-   h+="<table class='rep'><tr><th colspan='3' style='font-size:.9rem'>"+plEsc(p.n)+"</th></tr>";
-   var sp=0;
+   var sp=0;p.lines.forEach(function(l){sp+=dvLinePV(l,dv)});
+   h+="<table class='rep'><tr><th colspan='2' style='font-size:.9rem'>"+plEsc(p.n)+"</th><th style='text-align:right;font-size:.9rem'>"+fmt(sp,2)+" €</th></tr>"; /* v164 : prix du poste dans l'en-tête, comme le modèle BDH */
    var remPct=(dv.remCat!=null?dv.remCat:DV.cfg.remCat)||0;
    p.lines.forEach(function(l){var pv1=dvLinePV(l,dv);sp+=pv1;
      if(l.t==="mat"&&l.cat){ /* v163 : prix CATALOGUE affiché + ligne de remise explicite, jamais la remise silencieuse */
@@ -2575,7 +2578,7 @@ function dvPrint(){ /* v162 : impression SYNTHÉTIQUE (jamais les champs de sais
        h+="<tr style='opacity:.85'><td style='padding-left:18px'>Remise "+remPct+" % sur "+plEsc(l.d)+"</td><td></td><td style='text-align:right'>−"+fmt((l.cb||0)*(l.q||1)*remPct/100,2)+" €</td></tr>"}
      else{h+="<tr><td>"+plEsc(l.d)+"</td><td></td><td></td></tr>"}});
    if(!p.lines.length)h+="<tr><td colspan='3' style='opacity:.5'>—</td></tr>";
-   h+="<tr class='hl'><td colspan='2'><b>Sous-total "+plEsc(p.n)+"</b></td><td style='text-align:right'><b>"+fmt(sp,2)+" €</b></td></tr></table>"});
+   h+="</table>"});
  var tvaPct=dv.tva||6;
  h+="<table class='rep' style='margin-top:8px'><tr><td>Total HTVA</td><td style='text-align:right'><b>"+fmt(T.pv,2)+" €</b></td></tr>"+
    "<tr><td>TVA "+tvaPct+" %</td><td style='text-align:right'>"+fmt(T.pv*tvaPct/100,2)+" €</td></tr>"+
