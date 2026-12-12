@@ -734,14 +734,14 @@ del{opacity:.55}
       <div><label>Tuyauterie ECS/EF : mètres</label><input type="number" id="bo-pipe-mt" min="0" step="0.5"></div>
     </div>
     <div class="row">
-      <div><label>Diamètre</label><select id="bo-pipe-d"><option value=""></option><option>16</option><option>20</option><option>22</option><option>25</option><option>28</option><option>32</option><option value="autre">Autre</option></select></div>
-      <div><label>Matériau</label><select id="bo-pipe-mat"><option value=""></option><option>Multicouche</option><option>Cuivre</option><option>PP</option><option>PVC</option><option>PER</option><option value="autre">Autre</option></select></div>
+      <div><label>Diamètre</label><select id="bo-pipe-d"></select></div>
+      <div><label>Matériau</label><select id="bo-pipe-mat" onchange="boFillDia()"><option value=""></option><option>Multicouche</option><option>Cuivre</option><option>PP</option><option>PVC</option><option>PER</option><option value="autre">Autre</option></select></div>
     </div>
     <div class="row">
       <div><label>Évacuation : mètres</label><input type="number" id="bo-evac-mt" min="0" step="0.5"></div>
     </div>
     <div class="row">
-      <div><label>Diamètre</label><select id="bo-evac-d"><option value=""></option><option>32</option><option>40</option><option>50</option><option value="autre">Autre</option></select></div>
+      <div><label>Diamètre</label><select id="bo-evac-d"><option value=""></option><option>40</option><option>50</option><option value="autre">Autre</option></select></div>
       <div><label>Matériau</label><select id="bo-evac-mat"><option value=""></option><option>PP</option><option>PVC</option><option>Cuivre</option><option>Multicouche</option><option value="autre">Autre</option></select></div>
     </div>
     <div class="row">
@@ -1494,7 +1494,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v176 · 12/12/2026 (Fiche boiler : recherche bibliothèque + scan élargi — Explorer v5 visible)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v177 · 12/12/2026 (Ø tuyauterie par matériau : multicouche 16-32, cuivre 15-28, décharge dès Ø40)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2827,11 +2827,11 @@ function dvFromBoiler(){ /* v167 : génère un devis depuis la Fiche boiler du p
     var emat=v("bo-evac-mat"),ed=v("bo-evac-d");
     var ec=100,en2="",dt=null;
     if(emat==="PVC"){var PV={"32":["88001103","Tube PVC évacuation Ø32",2.32],"40":["88001106","Tube PVC évacuation Ø40",2.96],"50":["88001109","Tube PVC évacuation Ø50",3.31]};
-      dt=PV[ed];if(!dt){ec=85;en2=(ed==="autre"||!ed)?"Ø non précisé → chiffré en PVC Ø32":"Ø "+ed+" → chiffré en PVC Ø32";dt=PV["32"]}
+      dt=PV[ed];if(!dt){ec=85;en2=(ed==="autre"||!ed)?"Ø non précisé → chiffré en PVC Ø40 (décharge : on commence au 40)":"Ø "+ed+" → chiffré en PVC Ø40 (décharge : on commence au 40)";dt=PV["40"]}
       dt=[dt[0],dt[1],dt[2],"MEU"]}
     else if(emat==="PP"){ /* v172 : Geberit Silent-pp dB20 (FACQ, remise 45 %) — vraie réf, Ø de la fiche */
       var SPP={"32":["541623","Tube Geberit Silent-pp dB20 Ø32",3.96],"40":["508025","Tube Geberit Silent-pp dB20 Ø40",3.88],"50":["509157","Tube Geberit Silent-pp dB20 Ø50",4.16]};
-      dt=SPP[ed];if(!dt){ec=85;en2=(ed==="autre"||!ed)?"Ø non précisé → chiffré en Silent-pp Ø32":"Ø "+ed+" → chiffré en Silent-pp Ø32";dt=SPP["32"]}
+      dt=SPP[ed];if(!dt){ec=85;en2=(ed==="autre"||!ed)?"Ø non précisé → chiffré en Silent-pp Ø40 (décharge : jamais de Ø32, on commence au 40)":"Ø "+ed+" → chiffré en Silent-pp Ø40 (décharge : jamais de Ø32)";dt=SPP["40"]}
       dt=[dt[0],dt[1],dt[2],"FACQ"]}
     else if(emat==="Cuivre"){ec=70;en2="Décharge cuivre : forfait indicatif"}
     else{ec=80;en2=(emat)?"Matériau décharge non standard : forfait indicatif":"Matériau décharge non précisé : forfait indicatif"}
@@ -3253,6 +3253,13 @@ function boVolOf(l){ /* v174 : volume parsé du libellé (heuristique, ordre = f
   m=l.match(/nibette\s+(\d)\b/);if(m)return parseInt(m[1],10);
   m=l.match(/vpb\s*s?(\d{3})/);if(m)return parseInt(m[1],10);
   return 0}
+var BO_DIAS={Multicouche:["16","20","25","32"],Cuivre:["15","18","22","28"],PP:["20","25","32","40"],PVC:["32","40","50"],PER:["16","20","25"]}; /* v177 : Ø standard PAR MATÉRIAU (les 16/20/22/25/28/32 étaient des Ø multicouche, pas cuivre) */
+function boFillDia(){ /* v177 : la liste des Ø tuyauterie suit le matériau choisi */
+  var d=$("bo-pipe-d");if(!d)return;var m=($("bo-pipe-mat")||{}).value||"";
+  var cur=d.value;
+  var l=BO_DIAS[m]||["16","20","22","25","28","32"];
+  var h="<option value=''>— Ø —</option>";l.forEach(function(x){h+="<option>"+x+"</option>"});h+="<option value='autre'>Autre</option>";
+  d.innerHTML=h;var ops=d.options||[];for(var i=0;i<ops.length;i++){if(ops[i].value===cur){d.value=cur;break}}}
 function boFillModeles(){ /* v174 : modèles PIOCHÉS DANS LE CATALOGUE FACQ CHARGÉ (source vivante) — DV_BOILERS embarqué = repli offline */
   var e=$("bo-newmode");if(!e)return;
   var ty=$("bo-type")?$("bo-type").value:"",vo=$("bo-volume")?$("bo-volume").value:"";
@@ -7808,7 +7815,7 @@ function importData(key,inp,after){
   r.readAsText(f);
 }
 
-$("b-table").querySelector("tbody").innerHTML="";calc();boCalc();loadBoList();
+$("b-table").querySelector("tbody").innerHTML="";calc();boCalc();loadBoList();boFillDia();
 var DEFV={};document.querySelectorAll("input,select,textarea").forEach(function(el){if(el.id)DEFV[el.id]=(el.type==="checkbox")?el.checked:el.value}); // valeurs par défaut pour prjReset (tâche I)
 if(PRJ.name&&$("prj-name"))$("prj-name").value=PRJ.name;prjBanner();prjListRefresh();
 </script>
