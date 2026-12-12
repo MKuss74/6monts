@@ -1486,7 +1486,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v164 · 12/12/2026 (Devis : remise visible écran ET impression, prix du poste dans son en-tête à la manière BDH, plus de sous-totaux intermédiaires)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v165 · 12/12/2026 (Devis impression : table unique façon BDH — colonnes Un./Qté/Prix/Somme, titre et prix sur la même ligne, détails en dessous, écran en-têtes de postes distincts)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2508,7 +2508,7 @@ function dvRender(){
    "</select></div><div><label>Nom</label><input value='"+plEsc(dv.n)+"' oninput=\"dvSet('n',this.value)\"></div></div></div>";
  dv.posts.forEach(function(p,pi){
    var spP=0;p.lines.forEach(function(l){spP+=dvLinePV(l,dv)});
-   h+="<div class='card'><div style='display:flex;align-items:center;gap:8px'><input value='"+plEsc(p.n)+"' style='flex:1;font-weight:700;font-size:1rem;border:none;background:transparent;padding:2px 0' oninput=\"dvSetPost("+pi+",'nm',this.value)\"><b style='white-space:nowrap'>"+fmt(spP,2)+" €</b></div>";
+   h+="<div class='card'><div style='display:flex;align-items:center;gap:8px;background:#eaf1f5;border-left:4px solid #16324f;border-radius:6px;padding:6px 10px;margin-bottom:8px'><input value='"+plEsc(p.nm)+"' style='flex:1;font-weight:700;font-size:.95rem;border:none;background:transparent' oninput=\"dvSetPost("+pi+",'nm',this.value)\"><b style='white-space:nowrap'>"+fmt(spP,2)+" €</b></div>";
    h+="<div style='display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px'><button class='minor' onclick='dvPick("+pi+")'>🔍 Catalogue</button><button class='minor' onclick='dvAddLine("+pi+",&quot;mo&quot;)'>⏱ MO</button><button class='minor' onclick='dvAddLine("+pi+",&quot;lib&quot;)'>✏️ Libre</button><button class='minor' onclick='dvDelPost("+pi+")' style='color:#c0392b'>🗑️ Poste</button></div>";
    h+="<div id='dv-pick-"+pi+"' style='display:none;margin-bottom:8px'><input placeholder='Rechercher réf / description...' oninput='dvSearch("+pi+",this.value)' style='width:100%'><div id='dv-res-"+pi+"'></div></div>";
    h+="<div style='overflow-x:auto'><table class='rep'><tr><th style='width:34%'>Désignation</th><th>Q</th><th>Unité</th><th>Achat</th><th>PV</th><th style='width:110px'>Prix</th><th></th></tr>";
@@ -2568,17 +2568,20 @@ function dvPrint(){ /* v162 : impression SYNTHÉTIQUE (jamais les champs de sais
  var dv=dvCur(),T=dvTot(dv);
  var h="<div class='pg'><div class='phead'>"+LOGO_INLINE+"<h1>Devis — "+plEsc(PRJ.name||"-")+"</h1></div>"+
    "<p class='pinfo'><b>Entreprise Demoité</b> · Client : <b>"+plEsc(PRJ.name||"-")+"</b> · Date : <b>"+isoDate("")+"</b></p>";
- dv.posts.forEach(function(p){
-   var sp=0;p.lines.forEach(function(l){sp+=dvLinePV(l,dv)});
-   h+="<table class='rep'><tr><th colspan='2' style='font-size:.9rem'>"+plEsc(p.n)+"</th><th style='text-align:right;font-size:.9rem'>"+fmt(sp,2)+" €</th></tr>"; /* v164 : prix du poste dans l'en-tête, comme le modèle BDH */
-   var remPct=(dv.remCat!=null?dv.remCat:DV.cfg.remCat)||0;
-   p.lines.forEach(function(l){var pv1=dvLinePV(l,dv);sp+=pv1;
-     if(l.t==="mat"&&l.cat){ /* v163 : prix CATALOGUE affiché + ligne de remise explicite, jamais la remise silencieuse */
-       h+="<tr><td>"+plEsc(l.d)+"</td><td></td><td style='text-align:right'>"+fmt((l.cb||0)*(l.q||1),2)+" €</td></tr>";
-       h+="<tr style='opacity:.85'><td style='padding-left:18px'>Remise "+remPct+" % sur "+plEsc(l.d)+"</td><td></td><td style='text-align:right'>−"+fmt((l.cb||0)*(l.q||1)*remPct/100,2)+" €</td></tr>"}
-     else{h+="<tr><td>"+plEsc(l.d)+"</td><td></td><td></td></tr>"}});
-   if(!p.lines.length)h+="<tr><td colspan='3' style='opacity:.5'>—</td></tr>";
-   h+="</table>"});
+ var remPct=(dv.remCat!=null?dv.remCat:DV.cfg.remCat)||0;
+ h+="<table class='rep'><tr><th>Dénomination</th><th style='width:36px'>Un.</th><th style='width:46px'>Qté</th><th style='width:70px;text-align:right'>Prix</th><th style='width:78px;text-align:right'>Somme</th></tr>";
+ dv.posts.forEach(function(p){ /* v165 : table unique façon BDH — titre du poste et son prix sur la MÊME ligne, détails en dessous, remise ligne à part */
+   var other=0,details="",catRows="",hasCat=false,hasOther=false;
+   p.lines.forEach(function(l){
+     if(l.t==="mat"&&l.cat){hasCat=true;var q=(l.q||1),cbq=(l.cb||0)*q;
+       catRows+="<tr><td style='font-weight:700'>"+plEsc(l.d)+"</td><td>FF</td><td>"+fmt(q,2)+"</td><td style='text-align:right'>"+fmt(l.cb||0,2)+"</td><td style='text-align:right'><b>"+fmt(cbq,2)+" €</b></td></tr>";
+       catRows+="<tr style='opacity:.8'><td style='padding-left:14px'>Remise "+remPct+" % sur "+plEsc(l.d)+"</td><td>FF</td><td>−"+fmt(remPct/100,2)+"</td><td style='text-align:right'>"+fmt(l.cb||0,2)+"</td><td style='text-align:right'>−"+fmt(cbq*remPct/100,2)+" €</td></tr>"}
+     else{hasOther=true;other+=dvLinePV(l,dv);
+       details+="<tr><td colspan='5' style='padding:1px 8px 1px 16px;font-size:.85rem;opacity:.85'>* "+plEsc(l.d)+"</td></tr>"}});
+   if(hasOther)h+="<tr><td style='font-weight:700;border-bottom:1px solid #16324f'>"+plEsc(p.nm)+"</td><td>FF</td><td>1,00</td><td style='text-align:right'>"+fmt(other,2)+"</td><td style='text-align:right'><b>"+fmt(other,2)+" €</b></td></tr>"+details;
+   else if(!hasCat)h+="<tr><td style='font-weight:700'>"+plEsc(p.nm)+"</td><td></td><td></td><td></td><td></td></tr>";
+   h+=catRows;});
+ h+="</table>";
  var tvaPct=dv.tva||6;
  h+="<table class='rep' style='margin-top:8px'><tr><td>Total HTVA</td><td style='text-align:right'><b>"+fmt(T.pv,2)+" €</b></td></tr>"+
    "<tr><td>TVA "+tvaPct+" %</td><td style='text-align:right'>"+fmt(T.pv*tvaPct/100,2)+" €</td></tr>"+
