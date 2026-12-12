@@ -733,15 +733,15 @@ del{opacity:.55}
       <div><label>Tuyauterie ECS/EF : mètres</label><input type="number" id="bo-pipe-mt" min="0" step="0.5"></div>
     </div>
     <div class="row">
-      <div><label>Diamètre</label><input type="text" id="bo-pipe-d" inputmode="text"></div>
-      <div><label>Matériau</label><input type="text" id="bo-pipe-mat"></div>
+      <div><label>Diamètre</label><select id="bo-pipe-d"><option value=""></option><option>16</option><option>20</option><option>22</option><option>25</option><option>28</option><option>32</option><option value="autre">Autre</option></select></div>
+      <div><label>Matériau</label><select id="bo-pipe-mat"><option value=""></option><option>Multicouche</option><option>Cuivre</option><option>PP</option><option>PVC</option><option>PER</option><option value="autre">Autre</option></select></div>
     </div>
     <div class="row">
       <div><label>Évacuation : mètres</label><input type="number" id="bo-evac-mt" min="0" step="0.5"></div>
     </div>
     <div class="row">
-      <div><label>Diamètre</label><input type="text" id="bo-evac-d" inputmode="text"></div>
-      <div><label>Matériau</label><input type="text" id="bo-evac-mat"></div>
+      <div><label>Diamètre</label><select id="bo-evac-d"><option value=""></option><option>32</option><option>40</option><option>50</option><option value="autre">Autre</option></select></div>
+      <div><label>Matériau</label><select id="bo-evac-mat"><option value=""></option><option>PP</option><option>PVC</option><option>Cuivre</option><option>Multicouche</option><option value="autre">Autre</option></select></div>
     </div>
     <div class="row">
       <div><label>Réducteur de pression</label><select id="bo-reduc"><option value=""></option><option value="so">Sans objet</option><option value="conserver">À conserver</option><option value="prevoir">À prévoir</option><option value="option">Option</option></select></div>
@@ -1493,7 +1493,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v170 · 12/12/2026 (Bibliothèque complète : catalogues FACQ/Meurer/Desco chargés à la demande, ~117 000 articles dans la recherche du devis)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v171 · 12/12/2026 (Fiche boiler : tuyauterie/décharge en listes déroulantes → vraies refs au Ø ; devis : indicateur de fiabilité, import JSON, bibliothèque de postes, devis types)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2468,7 +2468,10 @@ var DV_CAT=[ // v162 : 1re tranche de la bibliothèque (extractions 12-2026 ; ac
 ["MEU","85201122","Tube cuivre Sanco recuit 18×1 (m)",8.29,0,"m"],
 ["MEU","766185015","Raccord à sertir droit 25-22 cuivre",9.59,0,"pc"],
 ["DES","124426","Régulateur de pression d'eau 3/4\" chrome 1-6 bar",32.59,0,"pc"],
-["DES","12102","Régulateur de pression d'eau 1/2\" chrome + racc. manomètre",29.83,0,"pc"]
+["DES","12102","Régulateur de pression d'eau 1/2\" chrome + racc. manomètre",29.83,0,"pc"],
+["MEU","88001103","Tube PVC évacuation Ø32 (m)",2.32,0,"m"],
+["MEU","88001106","Tube PVC évacuation Ø40 (m)",2.96,0,"m"],
+["MEU","88001109","Tube PVC évacuation Ø50 (m)",3.31,0,"m"]
 ];
 var DV={cfg:{mo:75,cost:50,target:110,alert:95,remCat:10,coef:1.35},cur:0,list:[]};
 function dvData(){return{cfg:JSON.parse(JSON.stringify(DV.cfg)),cur:DV.cur,list:JSON.parse(JSON.stringify(DV.list))}}
@@ -2515,27 +2518,36 @@ function dvRender(){
    "<b style='color:"+col+";font-size:1.15rem'>Taux horaire réel : "+(T.h>0?fmt(T.taux,0):"-")+" €/h</b>"+
    " <span style='opacity:.7'>· cible "+c.target+" €/h · alerte &lt; "+c.alert+" €/h</span>"+
    " <span style='float:right'><b>Marge :</b> "+fmt(T.marge,0)+" € · <b>Heures :</b> "+fmt(T.h,1)+" h · <b>PV total :</b> "+fmt(T.pv,0)+" €</span></div>";
+ var tplOpts=dvTpls().map(function(t,i){return "<option value='"+i+"'>"+plEsc(t.n)+"</option>"}).join("");
  h+="<div style='display:flex;flex-wrap:wrap;gap:6px;margin-top:10px'>"+
    "<button class='primary' onclick='dvAddTpl()'>➕ Devis boiler (modèle)</button>"+
    "<button class='minor' onclick='dvAddBlank()'>➕ Devis vierge</button>"+
    "<button class='minor' onclick='dvFromBoiler()'>🔄 Depuis la fiche boiler</button>"+
    "<button class='minor' onclick='dvLoadBig()'>"+((dvBigCount()>0)?("📚 "+dvBigCount()+" articles"):(DV_BIG.loading?"⏳ Chargement…":"📥 Charger les catalogues"))+"</button>"+
+   ((tplOpts)?"<select onchange=\"if(this.value!==''){dvTplIns(this.value)}this.selectedIndex=0\" style='font-size:.8rem'><option value=''>📂 Devis type…</option>"+tplOpts+"</select>":"")+
+   "<button class='minor' onclick='dvTplSave()' title='Enregistrer ce devis comme modèle réutilisable'>💾 Comme type</button>"+
+   "<button class='minor' onclick='dvImport()' title='Importer un devis JSON (généré par Vibe ou reçu)'>📥 Importer devis</button>"+
+   "<button class='minor' onclick='dvLibDel()' title='Gérer la bibliothèque de postes'>🗄️ Bibliothèque</button>"+
    "<button class='minor' onclick='dvPrint()'>🖨️ Imprimer</button></div>";
  h+="<div class='row' style='margin-top:10px'><div><label>Devis</label><select onchange='dvSel(this.value)'>"+
    DV.list.map(function(d,i){return "<option value='"+i+"'"+(i===DV.cur?" selected":"")+">"+plEsc(d.n)+"</option>"}).join("")+
    "</select></div><div><label>Nom</label><input value='"+plEsc(dv.n)+"' oninput=\"dvSet('n',this.value)\"></div></div></div>";
  dv.posts.forEach(function(p,pi){
    var spP=0;p.lines.forEach(function(l){spP+=dvLinePV(l,dv)});
-   h+="<div class='card'><div style='display:flex;align-items:center;gap:8px;background:#eaf1f5;border-left:4px solid #16324f;border-radius:6px;padding:6px 10px;margin-bottom:8px'><input value='"+plEsc(p.nm)+"' style='flex:1;font-weight:700;font-size:.95rem;border:none;background:transparent' oninput=\"dvSetPost("+pi+",'nm',this.value)\"><b style='white-space:nowrap'>"+fmt(spP,2)+" €</b></div>";
-   h+="<div style='display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px'><button class='minor' onclick='dvPick("+pi+")'>🔍 Catalogue</button><button class='minor' onclick='dvAddLine("+pi+",&quot;mo&quot;)'>⏱ MO</button><button class='minor' onclick='dvAddLine("+pi+",&quot;lib&quot;)'>✏️ Libre</button><button class='minor' onclick='dvDelPost("+pi+")' style='color:#c0392b'>🗑️ Poste</button></div>";
+   var pc=100,pn=[];p.lines.forEach(function(l){if(typeof l.c==="number"&&l.c<pc)pc=l.c;if(l.cn)pn.push(l.cn)});
+   var pB=(pc>=100)?"<span style='color:#1e9e50;font-size:.8rem;white-space:nowrap' title='Fiabilité 100 % — fiche complète, tout standard'>✔ 100 %</span>":
+     "<span style='color:"+(pc>=80?"#b8860b":"#c0392b")+";font-size:.8rem;white-space:nowrap' title='"+plEsc(pn.join(" · "))+"'>◐ "+pc+" %</span>"; /* v171 : fiabilité écran seulement */
+   h+="<div class='card'><div style='display:flex;align-items:center;gap:8px;background:#eaf1f5;border-left:4px solid #16324f;border-radius:6px;padding:6px 10px;margin-bottom:8px'><input value='"+plEsc(p.nm)+"' style='flex:1;font-weight:700;font-size:.95rem;border:none;background:transparent' oninput=\"dvSetPost("+pi+",'nm',this.value)\">"+pB+"<b style='white-space:nowrap'>"+fmt(spP,2)+" €</b></div>";
+   h+="<div style='display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px'><button class='minor' onclick='dvPick("+pi+")'>🔍 Catalogue</button><button class='minor' onclick='dvLibIns("+pi+")' title='Insérer un poste de la bibliothèque'>📚 Poste type</button><button class='minor' onclick='dvAddLine("+pi+",&quot;mo&quot;)'>⏱ MO</button><button class='minor' onclick='dvAddLine("+pi+",&quot;lib&quot;)'>✏️ Libre</button><button class='minor' onclick='dvLibAdd("+pi+")' title='Enregistrer ce poste dans la bibliothèque'>💾</button><button class='minor' onclick='dvDelPost("+pi+")' style='color:#c0392b'>🗑️</button></div>";
    h+="<div id='dv-pick-"+pi+"' style='display:none;margin-bottom:8px'><input placeholder='Rechercher réf / description...' oninput='dvSearch("+pi+",this.value)' style='width:100%'><div id='dv-res-"+pi+"'></div></div>";
    h+="<div style='overflow-x:auto'><table class='rep'><tr><th style='width:34%'>Désignation</th><th>Q</th><th>Unité</th><th>Achat</th><th>PV</th><th style='width:110px'>Prix</th><th></th></tr>";
    var sp=0;
    p.lines.forEach(function(l,li){
      var pv1=dvLinePV(l,dv);sp+=pv1;
+     var dot=((typeof l.c==="number"&&l.c<100)?" <span title='"+plEsc(l.cn||"fiabilité "+l.c+" %")+"' style='cursor:help;font-size:.7rem;color:"+(l.c>=80?"#b8860b":"#c0392b")+"'>◐ "+l.c+" %</span>":"");
      if(l.t==="mat"){
-       h+="<tr><td><input style='width:100%' value='"+plEsc(l.d)+"' oninput=\"dvSetLine("+pi+","+li+",'d',this.value)\">"+
-         ((l.ref)?"<div style='font-size:.72rem;opacity:.6'>"+plEsc((l.t==="mat"?"":""))+l.ref+"</div>":"")+"</td>"+
+       h+="<tr><td><input style='width:100%' value='"+plEsc(l.d)+"' oninput=\"dvSetLine("+pi+","+li+",'d',this.value)\">"+dot+
+         ((l.ref)?"<div style='font-size:.72rem;opacity:.6'>"+l.ref+"</div>":"")+dot+"</td>"+
          "<td><input type='number' step='0.5' min='0' style='width:52px' value='"+(l.q||1)+"' onchange=\"dvSetLine("+pi+","+li+",'q',this.value)\"></td>"+
          "<td style='font-size:.8rem'>"+plEsc(l.u||"pc")+"</td>"+
          "<td style='font-size:.8rem'>"+fmt((l.ca||0)*(l.q||1),2)+" €</td>"+
@@ -2628,20 +2640,33 @@ function dvFromBoiler(){ /* v167 : génère un devis depuis la Fiche boiler du p
   var pl={nm:"Placement et raccordement du boiler",lines:[]};
   var hm=3+(v("bo-forme")==="stable"?0.5:0)+(v("bo-acces")==="2"?0.5:(v("bo-acces")==="3"?1:0));
   pl.lines.push({t:"mo",d:"Placement, raccordement sanitaire, remplissage et mise en service",h:hm});
+  /* v171 : matériau + Ø de la fiche (listes déroulantes) mappés sur de VRAIES réf, avec indice de fiabilité l.c/l.cn (écran seulement) */
   var mt=n("bo-pipe-mt");
-  if(mt>0){ /* v168 : le MATÉRIAU de la fiche (bo-pipe-mat) pilide la ligne tuyauterie — cuivre, multicouche, ou autre */
-    var pm=v("bo-pipe-mat").toLowerCase(),dia=v("bo-pipe-d")?" · Ø "+v("bo-pipe-d"):"";
-    var isCu=/cuivre/.test(pm),isMc=/multi|unipipe|per /.test(pm)||(!pm);
-    pl.lines.push({t:"mo",d:"Tuyauterie ECS/EF ("+fmt(mt,1)+" m"+dia+((v("bo-pipe-mat"))?(" · "+v("bo-pipe-mat")):"")+")",h:(isCu?0.4:0.3)*mt});
-    if(isCu){var big=/2[28]/.test(v("bo-pipe-d")); /* v169 : vraie réf Meurer — 15×1 (6,42 €/m) ou 18×1 (8,29 €/m) selon Ø */
-      pl.lines.push({t:"mat",ref:big?"85201122":"85201120",d:"Tube cuivre Sanco recuit "+(big?"18":"15")+"×1"+dia+" ("+fmt(mt,1)+" m)",ca:(big?8.29:6.42),cb:0,u:"m",q:mt,cat:0});
-      pl.lines.push({t:"mat",ref:"766185015",d:"Raccord à sertir droit 25-22 cuivre",ca:9.59,cb:0,u:"pc",q:2,cat:0});
-      pl.lines.push({t:"mat",ref:"",d:"Autres accessoires cuivre (coudes, tés, colliers)",ca:20,cb:0,u:"forfait",q:1,cat:0})}
-    else{pl.lines.push({t:"mat",ref:"766010202",d:"Tube multicouche Unipipe 20×2,25 ("+fmt(mt,1)+" m)",ca:2.40,cb:0,u:"m",q:mt,cat:0});
-      pl.lines.push({t:"mat",ref:"",d:"Accessoires sertissage (coudes, tés, raccords, colliers)",ca:25,cb:0,u:"forfait",q:1,cat:0})}}
+  if(mt>0){
+    var pmat=v("bo-pipe-mat"),pd=v("bo-pipe-d"),pmc=(pmat==="Multicouche"||pmat==="Cuivre"||pmat==="PP"||pmat==="PVC"||pmat==="PER")?pmat:(pmat?"autre":"Multicouche");
+    var diaT=(pd&&pd!=="autre")?(" · Ø "+pd):"";
+    var TUBES={mc:{"16":["766010162","Tube multicouche Unipipe 16×2 s.gaine",1.52],"20":["766010202","Tube multicouche Unipipe 20×2,25",2.40],"25":["766010252","Tube multicouche Unipipe 25×2,5",4.00],"32":["766010323","Tube multicouche Unipipe 32×3",8.40]},
+               cu:{"15":["85201120","Tube cuivre Sanco recuit 15×1",6.42],"18":["85201122","Tube cuivre Sanco recuit 18×1",8.29]}};
+    var tt,tc=100,tn="";
+    if(pmc==="Multicouche"){tt=TUBES.mc[pd]||TUBES.mc["20"];if(!TUBES.mc[pd]){tc=85;tn=(pd==="autre"||!pd)?"Ø non précisé → chiffré en Unipipe 20×2,25":"Ø "+pd+" → chiffré en Unipipe 20×2,25"}}
+    else if(pmc==="Cuivre"){var big=/^(18|22|28|32)$/.test(pd);tt=TUBES.cu[big?"18":"15"];if(!TUBES.cu[pd]){tc=90;tn="Ø "+(pd||"?")+" → chiffré en cuivre "+(big?"18":"15")+"×1"}}
+    else{tt=["","Tuyauterie "+pmc+diaT,3];tc=70;tn=pmc+" : réf fournisseur à confirmer (hors catalogue Meurer) — prix indicatif"}
+    pl.lines.push({t:"mo",d:"Tuyauterie ECS/EF ("+fmt(mt,1)+" m"+diaT+" · "+pmc+")",h:(pmc==="Cuivre"?0.4:(pmc==="Multicouche"?0.3:0.25))*mt,c:tc,cn:tn});
+    pl.lines.push({t:"mat",ref:tt[0],d:tt[1]+(tt[0]?" ("+fmt(mt,1)+" m)":""),ca:(pmc==="Multicouche"||pmc==="Cuivre")?tt[2]:tt[2]*mt,cb:0,u:(pmc==="Multicouche"||pmc==="Cuivre")?"m":"forfait",q:(pmc==="Multicouche"||pmc==="Cuivre")?mt:1,cat:0,c:tc,cn:tn});
+    if(pmc==="Cuivre"){pl.lines.push({t:"mat",ref:"766185015",d:"Raccord à sertir droit 25-22 cuivre",ca:9.59,cb:0,u:"pc",q:2,cat:0,c:90,cn:"accessoires cuivre forfaitaires en partie"})}
+    else if(pmc==="Multicouche"){pl.lines.push({t:"mat",ref:"",d:"Accessoires sertissage (coudes, tés, raccords, colliers)",ca:25,cb:0,u:"forfait",q:1,cat:0,c:100,cn:""})}
+    else{pl.lines.push({t:"mat",ref:"",d:"Accessoires "+pmc+" (coudes, tés, colliers)",ca:15,cb:0,u:"forfait",q:1,cat:0,c:70,cn:"accessoires indicatifs"})}}
   var ev=n("bo-evac-mt");
-  if(ev>0){pl.lines.push({t:"mo",d:"Tuyauterie de décharge jusqu'à l'évacuation ("+fmt(ev,1)+" m)",h:0.25*ev});
-    pl.lines.push({t:"mat",ref:"",d:"Tuyauterie de décharge"+((v("bo-evac-d"))?(" Ø "+v("bo-evac-d")):"")+" ("+fmt(ev,1)+" m)",ca:2*ev,cb:0,u:"forfait",q:1,cat:0})}
+  if(ev>0){
+    var emat=v("bo-evac-mat"),ed=v("bo-evac-d");
+    var ec=100,en2="",dt=null;
+    if(emat==="PVC"){var PV={"32":["88001103","Tube PVC évacuation Ø32",2.32],"40":["88001106","Tube PVC évacuation Ø40",2.96],"50":["88001109","Tube PVC évacuation Ø50",3.31]};
+      dt=PV[ed];if(!dt){ec=85;en2=(ed==="autre"||!ed)?"Ø non précisé → chiffré en PVC Ø32":"Ø "+ed+" → chiffré en PVC Ø32";dt=PV["32"]}}
+    else if(emat==="PP"){ec=70;en2="PP : réf fournisseur à confirmer (hors catalogue Meurer) — prix indicatif"}
+    else if(emat==="Cuivre"){ec=70;en2="Décharge cuivre : forfait indicatif"}
+    else{ec=80;en2=(emat)?"Matériau décharge non standard : forfait indicatif":"Matériau décharge non précisé : forfait indicatif"}
+    pl.lines.push({t:"mo",d:"Tuyauterie de décharge jusqu'à l'évacuation ("+fmt(ev,1)+" m"+((ed&&ed!=="autre")?(" · Ø "+ed):"")+((emat)?(" · "+emat):"")+")",h:0.25*ev,c:ec,cn:en2});
+    pl.lines.push({t:"mat",ref:dt?dt[0]:"",d:(dt?dt[1]:"Tuyauterie de décharge "+(emat||"")+((ed&&ed!=="autre")?(" Ø "+ed):""))+" ("+fmt(ev,1)+" m)",ca:dt?dt[2]*ev:2.5*ev,cb:0,u:dt?"m":"forfait",q:dt?ev:1,cat:0,c:ec,cn:en2})}
   var cb=n("bo-cable");
   if(cb>0){pl.lines.push({t:"mo",d:"Raccordement électrique ("+fmt(cb,1)+" m)",h:Math.max(0.5,0.2*cb)});
     pl.lines.push({t:"mat",ref:"",d:"Câble et petite fourniture électrique ("+fmt(cb,1)+" m)",ca:1.5*cb,cb:0,u:"forfait",q:1,cat:0})}
@@ -2662,6 +2687,32 @@ function dvFromBoiler(){ /* v167 : génère un devis depuis la Fiche boiler du p
   var dv=dvNew();dv.n="Devis boiler — "+(PRJ.name||"");dv.posts=posts;
   DV.list.push(dv);DV.cur=DV.list.length-1;dvRender();
 }
+/* v171 : IMPORT devis JSON (flot IA : je génère le devis, Marc l'importe) */
+function dvImport(){var i=document.createElement("input");i.type="file";i.accept=".json,application/json";i.onchange=function(){dvImportFile(i)};i.click()}
+function dvImportFile(el){var f=el.files&&el.files[0];if(!f)return;var rd=new FileReader();
+ rd.onload=function(){try{var d=JSON.parse(rd.result);var arr=(d&&d.list)?d.list:(Array.isArray(d)?d:[d]);var k=0;
+   arr.forEach(function(x){if(x&&Array.isArray(x.posts)&&x.posts.length){DV.list.push(x);k++}});
+   if(k){DV.cur=DV.list.length-k;dvRender();alert("Devis importé ✓ ("+k+")\nVérifie les pastilles de fiabilité avant impression.")}else alert("Format non reconnu : il faut un devis (postes) ou {list:[...]}")}
+  catch(e){alert("Lecture impossible : "+e.message)}};
+ rd.readAsText(f);el.value=""}
+/* v171 : BIBLIOTHÈQUE DE POSTES (localStorage dv-lib) — réutilisable d'un devis/devis type à l'autre */
+function dvLib(){try{return JSON.parse(localStorage.getItem("dv-lib")||"[]")}catch(e){return[]}}
+function dvLibSave(l){try{localStorage.setItem("dv-lib",JSON.stringify(l))}catch(e){}}
+function dvLibAdd(pi){var p=dvCur().posts[pi];var l=dvLib();l.push({nm:p.nm||"Poste",lines:JSON.parse(JSON.stringify(p.lines))});dvLibSave(l);alert("Poste « "+(p.nm||"Poste")+" » enregistré dans la bibliothèque ("+l.length+" postes types).\nRéutilisable dans n'importe quel devis via 📚.")}
+function dvLibIns(pi){var l=dvLib();if(!l.length){alert("Bibliothèque vide : utilisez 💾 sur un poste pour l'enregistrer.");return}
+ var e=$("dv-pick-"+pi),h="<div style='padding:5px 8px;background:#eaf1f5;font-weight:700'>📚 Bibliothèque de postes — cliquer pour insérer ici</div>";
+ l.forEach(function(p,i){h+="<div style='padding:4px 8px;border-bottom:1px solid #eee;cursor:pointer' onclick='dvLibPick("+pi+","+i+")'><b>"+plEsc(p.nm)+"</b> <span style='opacity:.6'>· "+p.lines.length+" lignes · "+fmt(p.lines.reduce(function(a,x){return a+((x.t==="mo")?(x.h||0)*(DV.cfg.mo||75):((x.ca||0)*(DV.cfg.coef||1)*(x.q||1)))},0),0)+" € env.</span></div>"});
+ e.innerHTML=h;e.style.display="block"}
+function dvLibPick(pi,i){var l=dvLib();if(!l[i])return;dvCur().posts.push({nm:l[i].nm,lines:JSON.parse(JSON.stringify(l[i].lines))});dvRender()}
+function dvLibDel(){var l=dvLib();if(!l.length){alert("Bibliothèque vide.");return}
+ var h=l.map(function(p,i){return (i+1)+". "+p.nm+" ("+p.lines.length+" lignes)"}).join("\n");
+ var k=prompt("Bibliothèque de postes :\n"+h+"\n\nNuméro à supprimer (vide = annuler) :","");
+ if(k){var i=parseInt(k)-1;if(l[i]){l.splice(i,1);dvLibSave(l);alert("Supprimé.")}}}
+/* v171 : DEVIS TYPES (localStorage dv-tpl) — « ce qu'on met d'habitude » par type de chantier */
+function dvTpls(){try{return JSON.parse(localStorage.getItem("dv-tpl")||"[]")}catch(e){return[]}}
+function dvTplSave(){var d=dvCur();var t=dvTpls();t.push({n:d.n||"Devis type",d:{posts:JSON.parse(JSON.stringify(d.posts)),tva:d.tva,remCat:d.remCat}});try{localStorage.setItem("dv-tpl",JSON.stringify(t))}catch(e){}
+ alert("Devis type « "+(d.n||"")+" » enregistré ("+t.length+" types).\nLes prochains devis partiront de là : bouton « Type ».")}
+function dvTplIns(i){var t=dvTpls();if(!t[i])return;var x=t[i].d;var d=dvNew();d.n=(t[i].n||"Devis type")+" — "+(PRJ.name||"");d.posts=JSON.parse(JSON.stringify(x.posts));d.tva=x.tva||6;d.remCat=x.remCat;DV.list.push(d);DV.cur=DV.list.length-1;dvRender()}
 function dvPrint(){ /* v162 : impression SYNTHÉTIQUE (jamais les champs de saisie) */
  var dv=dvCur(),T=dvTot(dv);
  var h="<div class='pg'><div class='phead'>"+LOGO_INLINE+"<h1>Devis — "+plEsc(PRJ.name||"-")+"</h1></div>"+
