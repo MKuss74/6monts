@@ -692,6 +692,7 @@ del{opacity:.55}
     <div class="row">
       <div style="grid-column:1/-1">
 <label>Modèle retenu (bibliothèque)</label>
+<input id="bo-newsearch" placeholder="🔍 Pas dans la liste ? Chercher dans la bibliothèque…" oninput="boSearchModeles()" style="width:100%;margin-bottom:3px">
 <select id="bo-newmode" onchange="boModeInfo()"></select>
 <div id="bo-newmode-info" style="font-size:.8rem;opacity:.75;margin-top:3px"></div>
 </div>
@@ -1493,7 +1494,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v175 · 12/12/2026 (Correctif encodage : CSV FACQ/Meurer décodés en UTF-8 — fin du mojibake)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v176 · 12/12/2026 (Fiche boiler : recherche bibliothèque + scan élargi — Explorer v5 visible)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -3261,10 +3262,10 @@ function boFillModeles(){ /* v174 : modèles PIOCHÉS DANS LE CATALOGUE FACQ CHA
     var seen={};
     DV_BIG.facq.forEach(function(x){
       var prov=(x.p||"").toLowerCase(),lbl=(x.d||"").toLowerCase();
-      if(/boiler|chauffe|ballon/.test(prov)&&/boiler|chauffe-eau/.test(lbl)&&(x.b>0)){
+      if(/boiler|chauffe|ballon/.test(prov)&&/boiler|chauffe-?eau|thermodyn|explorer|calypso|magna|veq|rbk|rbe|stora|lineo|zeneo|nanto|actostor|vpa|vpb|psh/.test(lbl)&&(x.b>0)){
         var key=lbl.replace(/[^a-z0-9]/g,"").slice(0,28);
         if(seen[key])return;seen[key]=1;
-        var isThd=/thermodyn|magna aqua|boiler pour pac|calypso/.test(lbl);
+        var isThd=/thermodyn|magna aqua|boiler pour pac|calypso|explorer/.test(lbl);
         var v=boVolOf(x.d);
         if(ty==="elec"&&isThd)return;if(ty==="thd"&&!isThd)return;if(vo&&String(v)!==vo)return;
         src.push([x.i,x.d,x.p,x.b,isThd?"thd":"elec",v])}});
@@ -3282,6 +3283,20 @@ function boFillModeles(){ /* v174 : modèles PIOCHÉS DANS LE CATALOGUE FACQ CHA
   var ops=e.options||[];for(var i=0;i<ops.length;i++){if(ops[i].value===cur){e.value=cur;break}}
   boModeInfo()}
 function boModeInfo(){var e=$("bo-newmode"),i=$("bo-newmode-info");if(!e||!i)return;var c=dvFind(e.value);i.textContent=c?("Réf FACQ "+c[1]+" · catalogue "+fmt(c[4],2)+" € · prix d'achat "+fmt(c[3],2)+" €"):""}
+function boSearchModeles(){ /* v176 : recherche dans la bibliothèque FACQ chargée si le modèle n'est pas dans la liste déroulante (retour Marc : Explorer v5 absent du scan) */
+  var q=(($("bo-newsearch")||{}).value||"").trim().toLowerCase();
+  if(q.length<2){boFillModeles();return}
+  var e=$("bo-newmode");if(!e)return;var cur=e.value;
+  var h="<option value=''>— résultats de recherche —</option>",n=0,seen={};
+  var pool=(DV_BIG.facq&&DV_BIG.facq.length)?DV_BIG.facq.map(function(x){return[x.i,x.d,x.p,x.b]}):DV_BOILERS.map(function(b){return[b[1],b[2],b[3],b[4]]});
+  pool.forEach(function(x){if(n>=30)return;if(!(x[3]>0))return;
+    var lbl=(x[1]||"").toLowerCase(),prov=(x[2]||"").toLowerCase();
+    if(lbl.indexOf(q)<0&&prov.indexOf(q)<0)return;
+    var key=lbl.replace(/[^a-z0-9]/g,"").slice(0,28);if(seen[key])return;seen[key]=1;n++;
+    h+="<option value='FACQ."+x[0]+"'>"+plEsc(x[1])+" — "+fmt(x[3],0)+" €</option>"});
+  if(!n)h+="<option value='' disabled>— rien trouvé pour « "+plEsc(q)+" » (catalogues chargés ? bouton 📥 du module Devis) —</option>";
+  e.innerHTML=h;var ops=e.options||[];for(var i=0;i<ops.length;i++){if(ops[i].value===cur){e.value=cur;break}}
+  boModeInfo()}
 function boModeLbl(){var e=$("bo-newmode");if(!e||!e.value)return"";var c=dvFind(e.value);return c?c[2]:""}
 function boCalc(){
   var n=parseInt($("bo-users").value)||0;
