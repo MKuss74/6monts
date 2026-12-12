@@ -690,6 +690,13 @@ del{opacity:.55}
       </select></div>
     </div>
     <div class="row">
+      <div style="grid-column:1/-1">
+<label>Modèle retenu (bibliothèque)</label>
+<select id="bo-newmode" onchange="boModeInfo()"></select>
+<div id="bo-newmode-info" style="font-size:.8rem;opacity:.75;margin-top:3px"></div>
+</div>
+    </div>
+    <div class="row">
       <div><label>Format</label><select id="bo-forme"><option value=""></option><option value="stable">Stable vertical</option><option value="mural_v">Mural vertical</option><option value="mural_h">Mural horizontal</option></select></div>
       <div><label>Emplacement</label><select id="bo-empl"><option value=""></option><option value="idem">Idem ancien</option><option value="cave">Cave</option><option value="rez">Rez</option><option value="etage">Étage</option><option value="autre">Autre (préciser)</option></select><input type="text" id="bo-empl-a" style="display:none;margin-top:6px;width:100%"></div>
     </div>
@@ -1486,7 +1493,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v165 · 12/12/2026 (Devis impression : table unique façon BDH — colonnes Un./Qté/Prix/Somme, titre et prix sur la même ligne, détails en dessous, écran en-têtes de postes distincts)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v166 · 12/12/2026 (Devis : ligne vide entre rubriques à l'impression ; Fiche boiler : sélection du modèle depuis la bibliothèque)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2564,13 +2571,15 @@ function dvDelPost(pi){if(confirm("Supprimer ce poste ?")){dvCur().posts.splice(
 function dvAddPost(){dvCur().posts.push({nm:"Nouveau poste",lines:[]});dvRender()}
 function dvAddTpl(){DV.list.push(dvTplBoiler());DV.cur=DV.list.length-1;dvRender()}
 function dvAddBlank(){DV.list.push(dvNew());DV.cur=DV.list.length-1;dvRender()}
+boFillModeles&&setTimeout(boFillModeles,0);
 function dvPrint(){ /* v162 : impression SYNTHÉTIQUE (jamais les champs de saisie) */
  var dv=dvCur(),T=dvTot(dv);
  var h="<div class='pg'><div class='phead'>"+LOGO_INLINE+"<h1>Devis — "+plEsc(PRJ.name||"-")+"</h1></div>"+
    "<p class='pinfo'><b>Entreprise Demoité</b> · Client : <b>"+plEsc(PRJ.name||"-")+"</b> · Date : <b>"+isoDate("")+"</b></p>";
  var remPct=(dv.remCat!=null?dv.remCat:DV.cfg.remCat)||0;
  h+="<table class='rep'><tr><th>Dénomination</th><th style='width:36px'>Un.</th><th style='width:46px'>Qté</th><th style='width:70px;text-align:right'>Prix</th><th style='width:78px;text-align:right'>Somme</th></tr>";
- dv.posts.forEach(function(p){ /* v165 : table unique façon BDH — titre du poste et son prix sur la MÊME ligne, détails en dessous, remise ligne à part */
+ dv.posts.forEach(function(p,poIdx){ /* v165 : table unique façon BDH — titre du poste et son prix sur la MÊME ligne, détails en dessous, remise ligne à part */
+   if(poIdx>0)h+="<tr><td colspan='5' style='border:none;padding:0;height:16px'></td></tr>"; /* v166 : ligne vide entre les rubriques pour aérer */
    var other=0,details="",catRows="",hasCat=false,hasOther=false;
    p.lines.forEach(function(l){
      if(l.t==="mat"&&l.cat){hasCat=true;var q=(l.q||1),cbq=(l.cb||0)*q;
@@ -2922,6 +2931,13 @@ function printRap(m){if(m==="boiler")boReport();if(m==="chauf")thReport();if(m==
   var t=document.title;try{document.title=printFileName(m)}catch(e){}
   window.print();
   setTimeout(function(){document.body.classList.remove("pc-boiler","pc-chauf","pc-bois","pc-pel","pc-pp","pc-em");try{document.title=t}catch(e){}},800)}
+function boFillModeles(){ /* v166 : modèles de boiler depuis la bibliothèque Devis (FACQ/Atlantic) */
+  var e=$("bo-newmode");if(!e)return;
+  var h="<option value=''>— choisir un modèle —</option>";
+  DV_CAT.forEach(function(c){if(c[0]==="FACQ"&&/^Chauffe-eau/i.test(c[2]))h+="<option value='"+c[0]+"."+c[1]+"'>"+plEsc(c[2])+"</option>"});
+  e.innerHTML=h}
+function boModeInfo(){var e=$("bo-newmode"),i=$("bo-newmode-info");if(!e||!i)return;var c=dvFind(e.value);i.textContent=c?("Réf FACQ "+c[1]+" · catalogue "+fmt(c[4],2)+" € · prix d'achat "+fmt(c[3],2)+" €"):""}
+function boModeLbl(){var e=$("bo-newmode");if(!e||!e.value)return"";var c=dvFind(e.value);return c?c[2]:""}
 function boCalc(){
   var n=parseInt($("bo-users").value)||0;
   $("bo-volhint").textContent=n?("élec ≈ "+Math.min(300,Math.max(100,Math.ceil(n/2)*100))+" L · thermodyn. ≈ "+(n<=3?150:(n<=5?200:250))+" L"):"-";
@@ -7120,7 +7136,7 @@ function boGroups(){
   }
   sec("1 · Contexte",[["Motif remplacement / contexte",val("bo-motif"),1],["Projet",PRJ.name||""],["Adresse",(PRJ.adr||"").replace(/\n/g," · ")],["Date",val("bo-date")],["Objet",val("bo-concerne")],["Nb utilisateurs",val("bo-users")],["Volume indicatif",($("bo-volhint")||{}).textContent||""],["Capacité existante (L)",val("bo-capexist")],["Modèle existant",val("bo-modele")],["Situation",val("bo-situation")],["Accès / escalier",val("bo-acces")],["Hauteur sous plafond",val("bo-hsp")+(val("bo-hsp-cm")?" ("+val("bo-hsp-cm")+" cm)":"")]]);
   sec("2 · Démontage & manutention",[["Vidange par",val("bo-vidange")],["Risque surpoids (calcaire)",val("bo-calcaire")],["Situation",val("bo-situation")],["Accès",val("bo-acces")],["Matériel",val("bo-mattos")],["Temps estimé",val("bo-tps")],["Sols / protection",val("bo-sols")]]);
-  var sec3=[["Type",val("bo-type")],["Volume (L)",val("bo-volume")],["Format",val("bo-forme")],["Emplacement",val("bo-empl")+(val("bo-empl")==="Autre (préciser)"?" : "+val("bo-empl-a"):"")],["Alimentation",val("bo-alim")],["Application",val("bo-applic")],["Socle / trépied",val("bo-socle")]];
+  var sec3=[["Modèle retenu",boModeLbl()||"-"],["Type",val("bo-type")],["Volume (L)",val("bo-volume")],["Format",val("bo-forme")],["Emplacement",val("bo-empl")+(val("bo-empl")==="Autre (préciser)"?" : "+val("bo-empl-a"):"")],["Alimentation",val("bo-alim")],["Application",val("bo-applic")],["Socle / trépied",val("bo-socle")]];
   sec("2 · Nouveau boiler",sec3);
   if(val("bo-type")==="Thermodynamique")sec("3b · Spécifique thermodynamique",[["Volume pièce (m³)",val("bo-piece")],["T° ambiante hiver",val("bo-tamb")],["Évacuation condensats",val("bo-cond")],["Nuisance sonore",val("bo-bruit")],["Prise d'air / rejet",val("bo-air")],["Remarques",val("bo-rem-thd"),1]]);
   sec("3 · Plomberie & électricité",[["Tuyauterie ECS/EF (m)",val("bo-pipe-mt")],["Diamètre",val("bo-pipe-d")],["Matériau",val("bo-pipe-mat")],["Évacuation (m)",val("bo-evac-mt")],["Diamètre évacuation",val("bo-evac-d")],["Matériau évac.",val("bo-evac-mat")],["Réducteur de pression",val("bo-reduc")],["Vase d'expansion",val("bo-vase")],["Isolation armaflex",val("bo-arma")],["Groupe de sécurité",val("bo-gsec")],["Coffret fusible",val("bo-coffret")],["Distance raccordement électrique (m)",val("bo-cable")],["Remarques",val("bo-rem-pl"),1]]);
