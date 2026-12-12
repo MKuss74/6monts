@@ -169,7 +169,8 @@ del{opacity:.55}
 @media print{body.pc-plan section{display:none!important}body.pc-plan header{display:none!important}body.pc-plan #pl-print{display:block!important}}
 @media print{nav,header button,.noprint{display:none}section{display:block!important}header{background:#fff;color:#16324f;box-shadow:none;border-bottom:2px solid #f5b800}header .sub{opacity:.7}body.pc-boiler section:not(#s-boiler){display:none!important}body.pc-bois section:not(#s-bois){display:none!important}body.pc-pel section:not(#s-pel){display:none!important}body.pc-chauf #s-boiler{display:none!important}body.pc-plan section:not(#s-plans){display:none!important}body.pc-chauf section:not(#s-chauf){display:none!important}} /* v116 : le rapport besoin thermique imprime SEUL, pas les fiches/plan/clim */
 @media print{body.pc-pp section{display:none!important}body.pc-pp #subnav{display:none!important}body.pc-pp #s-chauf{display:block!important}body.pc-pp #s-chauf>*:not(#pp-report){display:none!important}body.pc-pp #pp-report{display:block!important}} #em-report{display:none} @media print{body.pc-em section{display:none!important}body.pc-em #subnav{display:none!important}body.pc-em #s-em{display:block!important}body.pc-em #s-em>*:not(#em-report){display:none!important}body.pc-em #em-report{display:block!important}} /* v155p : impression du récap émetteurs seul */ /* v135 : le pièce par pièce imprime seul (ou avec l'étude si confirmé) */
-@media print{body.pc-hyd section{display:none!important}body.pc-hyd #subnav{display:none!important}body.pc-hyd #hyd-print{display:block!important}body.pc-hyd header button{display:none!important}} @media print{body.pc-clim section{display:none!important}body.pc-clim #subnav{display:none!important}body.pc-clim #s-clim{display:block!important}body.pc-clim #s-clim .noprint{display:none!important}body.pc-clim header button{display:none!importantbody.pc-clim #s-clim .card>*:not(#clim-print){display:none!important}body.pc-clim #s-clim #clim-print{display:block!important}} @media print{#pp-report .rep{font-size:.72rem}#pp-report .rep th{padding:2px 6px;font-size:.72rem}#pp-report .rep td{padding:1px 6px}}
+@media print{body.pc-hyd section{display:none!important}body.pc-hyd #subnav{display:none!important}body.pc-hyd #hyd-print{display:block!important}body.pc-hyd header button{display:none!important}}
+@media print{body.pc-dev section{display:none!important}body.pc-dev #subnav{display:none!important}body.pc-dev #dv-report{display:block!important}body.pc-dev header button{display:none!important}} @media print{body.pc-clim section{display:none!important}body.pc-clim #subnav{display:none!important}body.pc-clim #s-clim{display:block!important}body.pc-clim #s-clim .noprint{display:none!important}body.pc-clim header button{display:none!importantbody.pc-clim #s-clim .card>*:not(#clim-print){display:none!important}body.pc-clim #s-clim #clim-print{display:block!important}} @media print{#pp-report .rep{font-size:.72rem}#pp-report .rep th{padding:2px 6px;font-size:.72rem}#pp-report .rep td{padding:1px 6px}}
 @media print{.rep.psel{border:2.5px solid #f5b800;border-radius:12px;overflow:hidden;box-shadow:0 0 0 4px #fdf3d3;margin:4px 0 8px}} /* v136 : cadre doré du bloc puissance retenue, impression uniquement */
 </style>
 </head>
@@ -1463,6 +1464,10 @@ del{opacity:.55}
   </div>
 </section>
 
+<section id="s-dev">
+  <div id="dv-body"><div class="card"><h2>🧾 Devis</h2><p class="hint">Chargement…</p></div></div>
+</section>
+
 <script>
 "use strict";
 var $=function(id){return document.getElementById(id)};
@@ -1481,8 +1486,8 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v161 · 11/12/2026 (Hydraulique : impression synthétique — tableau des tronçons + schéma + récap, plus jamais les champs de saisie)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
-var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
+var APP_VER="v162 · 12/12/2026 (Module Devis : catalogue fournisseurs, modèle boiler, taux horaire réel + alerte, impression synthétique)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
 
@@ -2400,6 +2405,186 @@ function ppReport(inc){
   $("pp-report").innerHTML=h+"</div>";
 }
 
+
+// ===================== 🧾 DEVIS (v162) =====================
+var DV_CAT=[ // v162 : 1re tranche de la bibliothèque (extractions 12-2026 ; achat = prix net réel ; cb = prix catalogue public, 0 = non vérifiable → vendu au coefficient)
+// Unipipe (Meurer, remise article déjà déduite)
+["MEU","766010162","Tube Unipipe 16×2 s.gaine (m)",1.52,0,"m"],
+["MEU","766010202","Tube Unipipe 20×2,25 s.gaine (m)",2.40,0,"m"],
+["MEU","766010252","Tube Unipipe 25×2,5 s.gaine (m)",4.00,0,"m"],
+["MEU","766010323","Tube Unipipe 32×3 s.gaine (m)",8.40,0,"m"],
+["MEU","766020162B","Tube Unipipe 16×2 a.gaine (m)",1.12,0,"m"],
+["MEU","766020202B","Tube Unipipe 20×2,25 a.gaine (m)",2.22,0,"m"],
+["MEU","756003150","Profil-fixation Unipipe 16-20 (m)",3.25,0,"m"],
+["MEU","766200070","Raccord Unipipe-cuivre U16×CU15",6.60,0,"pc"],
+["MEU","766250420","Location mâchoire sertissage Unipipe 20",1.80,0,"pc"],
+// Ubbink gainage ISDF + grilles (Meurer, net après remise article)
+["MEU","712700125","Tuyau Aerfoam Ø125 (2 m)",31.00,0,"pc"],
+["MEU","712700160","Tuyau Aerfoam Ø160 (2 m)",39.06,0,"pc"],
+["MEU","712700180","Tuyau Aerfoam Ø180 (2 m)",52.70,0,"pc"],
+["MEU","712700200","Tuyau Aerfoam Ø200 (2 m)",64.48,0,"pc"],
+["MEU","712705160","Coude Aerfoam 90° Ø160",9.92,0,"pc"],
+["MEU","712705180","Coude Aerfoam 90° Ø180",13.02,0,"pc"],
+["MEU","712705200","Coude Aerfoam 90° Ø200",14.88,0,"pc"],
+["MEU","712710160","Coude Aerfoam 45° Ø160",7.44,0,"pc"],
+["MEU","712725160","Manchon de raccord Aerfoam PVC Ø160",3.72,0,"pc"],
+["MEU","712745130","Collier mural Aerfoam Ø160-180-200",3.72,0,"pc"],
+["MEU","712133125","Sortie murale Ubbink Contego Ø125",52.00,0,"pc"],
+["MEU","712133160","Sortie murale Ubbink Contego Ø160",57.20,0,"pc"],
+["MEU","712133180","Sortie murale Ubbink Contego Ø180",60.45,0,"pc"],
+["MEU","712133200","Sortie murale Ubbink Contego Ø200",65.65,0,"pc"],
+["MEU","712131001","Passage toit plat Ubbink Ventus Ø200",172.25,0,"pc"],
+["MEU","712131005","Passage toit plat Ubbink Ventus Ø160",136.50,0,"pc"],
+["MEU","712131010","Passage toit en pente Ubbink Ventus Ø200",194.35,0,"pc"],
+["MEU","712131015","Passage toit en pente Ubbink Ventus Ø160",158.60,0,"pc"],
+// Atlantic chauffe-eau (FACQ, remise BOILERS 50 % / RÉCHAUFFEURS 45 % : achat = catalogue − remise)
+["FACQ","435506","Chauffe-eau Atlantic Zeneo vm 200 L ACI 2200W",500,1000,"pc"],
+["FACQ","435501","Chauffe-eau Atlantic Zeneo vm 100 L ACI 1200W",387.5,775,"pc"],
+["FACQ","435500","Chauffe-eau Atlantic Zeneo vm 75 L ACI 1200W",362.5,725,"pc"],
+["FACQ","427360","Chauffe-eau Atlantic Zeneo vm 50 L ACI 1200W",350,700,"pc"],
+["FACQ","435518","Chauffe-eau Atlantic Zeneo vm 200 L ACI acc. 3000W",450,900,"pc"],
+["FACQ","435508","Chauffe-eau Atlantic Zeneo vm 100 L ACI acc. 3000W",395,790,"pc"],
+["FACQ","435553","Chauffe-eau Atlantic Zeneo vs 200 L ACI 2200W",705,1410,"pc"],
+["FACQ","435562","Chauffe-eau Atlantic Zeneo vs 300 L ACI 3000W",840,1680,"pc"],
+["FACQ","435548","Chauffe-eau Atlantic Zeneo hm 150 L ACI 1800W",600,1200,"pc"],
+["FACQ","357200","Chauffe-eau Atlantic mv 200 L 2200W résist. blindée",355,710,"pc"],
+["FACQ","357190","Chauffe-eau Atlantic mv 150 L 1650W résist. blindée",295,590,"pc"],
+["FACQ","268220","Chauffe-eau Atlantic mv 100 L 1200W résist. blindée",267.5,535,"pc"],
+["FACQ","268900","Chauffe-eau Atlantic sv 300 L 3300W tri résist. blindée",625,1250,"pc"],
+["FACQ","403330","Chauffe-eau Atlantic mh 100 L 1200W résist. blindée",425,850,"pc"],
+["FACQ","719584","Chauffe-eau thermodyn. Atlantic Calypso 100 L vm",1079.1,1962,"pc"],
+["FACQ","270040","Trépied chauffe-eau mural 50-200 L H518",28,56,"pc"]
+];
+var DV={cfg:{mo:75,cost:50,target:110,alert:95,remCat:10,coef:1.35},cur:0,list:[]};
+function dvData(){return{cfg:JSON.parse(JSON.stringify(DV.cfg)),cur:DV.cur,list:JSON.parse(JSON.stringify(DV.list))}}
+function dvApply(d){if(!d)return;DV.cfg=Object.assign({},DV.cfg,d.cfg||{});DV.list=Array.isArray(d.list)?d.list:[];DV.cur=(typeof d.cur==="number")?Math.min(d.cur,DV.list.length-1):0;if(DV.list.length<1){DV.list=[dvNew()];DV.cur=0}}
+function dvNew(){return{n:"Devis "+(DV.list.length+1),tva:6,remCat:DV.cfg.remCat,posts:[{nm:"Nouveau poste",lines:[]}]}}
+function dvCur(){if(!DV.list.length){DV.list=[dvNew()];DV.cur=0}return DV.list[DV.cur]}
+function dvLinePV(l,dv){if(l.t==="mat")return((l.cat?((l.cb||0)*(1-((dv&&dv.remCat!=null?dv.remCat:DV.cfg.remCat)||0)/100)):((l.ca||0)*(DV.cfg.coef||1)))*(l.q||1));if(l.t==="mo")return(l.h||0)*(DV.cfg.mo||75);return(l.pv||0)*(l.q||1)}
+function dvTot(dv){var pv=0,ach=0,h=0;(dv.posts||[]).forEach(function(p){(p.lines||[]).forEach(function(l){pv+=dvLinePV(l,dv);if(l.t==="mat")ach+=(l.ca||0)*(l.q||1);if(l.t==="mo")h+=(l.h||0)})});return{pv:pv,ach:ach,h:h,marge:pv-ach-DV.cfg.cost*h,taux:h>0?(pv-ach)/h:0}}
+function dvFind(k){for(var i=0;i<DV_CAT.length;i++)if(DV_CAT[i][0]+"."+DV_CAT[i][1]===k)return DV_CAT[i];return null}
+function dvAddCat(pi,k){var c=dvFind(k);if(!c)return;var dv=dvCur();(dv.posts[pi].lines||[]).push({t:"mat",ref:c[1],d:c[2],ca:c[3],cb:c[4],u:c[5],q:1,cat:(c[4]>0)?1:0});dvRender()}
+function dvTplBoiler(){return{n:"Devis boiler "+isoDate(""),tva:6,remCat:DV.cfg.remCat,posts:[
+ {nm:"Démontage du boiler existant",lines:[{t:"mo",d:"Démontage du boiler existant, vidange et évacuation",h:1.5}]},
+ {nm:"Fourniture du nouveau boiler",lines:[{t:"mat",ref:"435506",d:"Chauffe-eau Atlantic Zeneo vm 200 L ACI 2200W",ca:500,cb:1000,u:"pc",q:1,cat:1}]},
+ {nm:"Placement et raccordement du boiler",lines:[
+   {t:"mo",d:"Placement, raccordement sanitaire, remplissage et mise en service",h:3},
+   {t:"mat",ref:"766010202",d:"Tube Unipipe 20×2,25 s.gaine",ca:2.40,cb:0,u:"m",q:4,cat:0},
+   {t:"mat",ref:"",d:"Accessoires sertissage sanitaire (coudes, tés, raccords, colliers)",ca:25,cb:0,u:"forfait",q:1,cat:0},
+   {t:"mat",ref:"",d:"Groupe de sécurité, siphon et robinetterie d'arrêt",ca:30,cb:0,u:"forfait",q:1,cat:0}]},
+ {nm:"Gainage prise/rejet d'air (si boiler PAC)",lines:[
+   {t:"mo",d:"Pose gainage ISDF prise et rejet d'air",h:2.5},
+   {t:"mat",ref:"712700160",d:"Tuyau Aerfoam Ø160 (2 m)",ca:39.06,cb:0,u:"pc",q:2,cat:0},
+   {t:"mat",ref:"712705160",d:"Coude Aerfoam 90° Ø160",ca:9.92,cb:0,u:"pc",q:2,cat:0},
+   {t:"mat",ref:"712745130",d:"Collier mural Aerfoam Ø160-180-200",ca:3.72,cb:0,u:"pc",q:4,cat:0}]},
+ {nm:"Grille extérieure murale (si boiler PAC)",lines:[
+   {t:"mo",d:"Perçage et pose sortie murale",h:1},
+   {t:"mat",ref:"712133160",d:"Sortie murale Ubbink Contego Ø160",ca:57.20,cb:0,u:"pc",q:1,cat:0}]},
+ {nm:"Passage de toiture (si boiler PAC)",lines:[
+   {t:"mo",d:"Perçage toiture et pose passage étanche",h:1.5},
+   {t:"mat",ref:"712131001",d:"Passage toit plat Ubbink Ventus Ø200",ca:172.25,cb:0,u:"pc",q:1,cat:0}]}
+]}}
+function dvRender(){
+ var dv=dvCur(),T=dvTot(dv),c=DV.cfg;
+ var h="<div class='card'><h2>🧾 Devis</h2>";
+ h+="<div class='row'><div><label>Taux MO affiché (€/h)</label><input type='number' id='dv-mo' step='1' value='"+c.mo+"' onchange=\"dvSetCfg('mo',this.value)\"></div>"+
+   "<div><label>Prix de revient MO (€/h)</label><input type='number' id='dv-cost' step='1' value='"+c.cost+"' onchange=\"dvSetCfg('cost',this.value)\"></div>"+
+   "<div><label>Taux cible (€/h)</label><input type='number' id='dv-target' step='1' value='"+c.target+"' onchange=\"dvSetCfg('target',this.value)\"></div>"+
+   "<div><label>Seuil d'alerte (€/h)</label><input type='number' id='dv-alert' step='1' value='"+c.alert+"' onchange=\"dvSetCfg('alert',this.value)\"></div>"+
+   "<div><label>Remise gros matériel (%)</label><input type='number' id='dv-rem' step='1' value='"+(dv.remCat!=null?dv.remCat:c.remCat)+"' onchange=\"dvSetRem(this.value)\"></div>"+
+   "<div><label>Coef. petit matériel</label><input type='number' id='dv-coef' step='0.05' value='"+c.coef+"' onchange=\"dvSetCfg('coef',this.value)\"></div>"+
+   "<div><label>TVA</label><select onchange=\"dvSetTva(this.value)\">"+["6","21"].map(function(t){return "<option value='"+t+"'"+((dv.tva+"")===t?" selected":"")+">"+t+" %</option>"}).join("")+"</select></div></div>";
+ var tauxOk=(T.h>0&&T.taux>=c.alert),col=(T.h<=0)?"#16324f":(tauxOk?(T.taux>=c.target?"#1e9e50":"#b8860b"):"#c0392b");
+ h+="<div id='dv-kpi' style='margin-top:10px;padding:10px 14px;border-radius:10px;background:#f2f6f9;border:1px solid #d7dee3'>"+
+   "<b style='color:"+col+";font-size:1.15rem'>Taux horaire réel : "+(T.h>0?fmt(T.taux,0):"-")+" €/h</b>"+
+   " <span style='opacity:.7'>· cible "+c.target+" €/h · alerte &lt; "+c.alert+" €/h</span>"+
+   " <span style='float:right'><b>Marge :</b> "+fmt(T.marge,0)+" € · <b>Heures :</b> "+fmt(T.h,1)+" h · <b>PV total :</b> "+fmt(T.pv,0)+" €</span></div>";
+ h+="<div style='display:flex;flex-wrap:wrap;gap:6px;margin-top:10px'>"+
+   "<button class='primary' onclick='dvAddTpl()'>➕ Devis boiler (modèle)</button>"+
+   "<button class='minor' onclick='dvAddBlank()'>➕ Devis vierge</button>"+
+   "<button class='minor' onclick='dvPrint()'>🖨️ Imprimer</button></div>";
+ h+="<div class='row' style='margin-top:10px'><div><label>Devis</label><select onchange='dvSel(this.value)'>"+
+   DV.list.map(function(d,i){return "<option value='"+i+"'"+(i===DV.cur?" selected":"")+">"+plEsc(d.n)+"</option>"}).join("")+
+   "</select></div><div><label>Nom</label><input value='"+plEsc(dv.n)+"' oninput=\"dvSet('n',this.value)\"></div></div></div>";
+ dv.posts.forEach(function(p,pi){
+   h+="<div class='card'><input value='"+plEsc(p.n)+"' style='font-weight:700;font-size:1rem;border:none;background:transparent;padding:2px 0' oninput=\"dvSetPost("+pi+",'nm',this.value)\">";
+   h+="<div style='display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px'><button class='minor' onclick='dvPick("+pi+")'>🔍 Catalogue</button><button class='minor' onclick='dvAddLine("+pi+",&quot;mo&quot;)'>⏱ MO</button><button class='minor' onclick='dvAddLine("+pi+",&quot;lib&quot;)'>✏️ Libre</button><button class='minor' onclick='dvDelPost("+pi+")' style='color:#c0392b'>🗑️ Poste</button></div>";
+   h+="<div id='dv-pick-"+pi+"' style='display:none;margin-bottom:8px'><input placeholder='Rechercher réf / description...' oninput='dvSearch("+pi+",this.value)' style='width:100%'><div id='dv-res-"+pi+"'></div></div>";
+   h+="<div style='overflow-x:auto'><table class='rep'><tr><th style='width:34%'>Désignation</th><th>Q</th><th>Unité</th><th>Achat</th><th>PV</th><th style='width:110px'>Prix</th><th></th></tr>";
+   var sp=0;
+   p.lines.forEach(function(l,li){
+     var pv1=dvLinePV(l,dv);sp+=pv1;
+     if(l.t==="mat"){
+       h+="<tr><td><input style='width:100%' value='"+plEsc(l.d)+"' oninput=\"dvSetLine("+pi+","+li+",'d',this.value)\">"+
+         ((l.ref)?"<div style='font-size:.72rem;opacity:.6'>"+plEsc((l.t==="mat"?"":""))+l.ref+"</div>":"")+"</td>"+
+         "<td><input type='number' step='0.5' min='0' style='width:52px' value='"+(l.q||1)+"' onchange=\"dvSetLine("+pi+","+li+",'q',this.value)\"></td>"+
+         "<td style='font-size:.8rem'>"+plEsc(l.u||"pc")+"</td>"+
+         "<td style='font-size:.8rem'>"+fmt((l.ca||0)*(l.q||1),2)+" €</td>"+
+         "<td style='font-size:.8rem'>"+fmt(pv1,2)+" €</td>"+
+         "<td style='font-size:.75rem'><label style='display:flex;align-items:center;gap:4px'><input type='checkbox' "+(l.cat?"checked":"")+" onchange=\"dvSetLine("+pi+","+li+",'cat',this.checked?1:0)\""+((l.cb>0)?"":" disabled title='Pas de prix catalogue'")+"> catalogue</label></td>"+
+         "<td><button class='minor' onclick='dvDelLine("+pi+","+li+")'>✕</button></td></tr>";
+     }else if(l.t==="mo"){
+       h+="<tr><td><input style='width:100%' value='"+plEsc(l.d)+"' oninput=\"dvSetLine("+pi+","+li+",'d',this.value)\"></td>"+
+         "<td><input type='number' step='0.5' min='0' style='width:52px' value='"+(l.h||0)+"' onchange=\"dvSetLine("+pi+","+li+",'h',this.value)\"></td>"+
+         "<td style='font-size:.8rem'>h</td><td style='font-size:.8rem'>"+fmt(DV.cfg.cost*(l.h||0),2)+" €</td>"+
+         "<td style='font-size:.8rem'>"+fmt(pv1,2)+" €</td><td style='font-size:.72rem;opacity:.6'>MO</td>"+
+         "<td><button class='minor' onclick='dvDelLine("+pi+","+li+")'>✕</button></td></tr>";
+     }else{
+       h+="<tr><td><input style='width:100%' value='"+plEsc(l.d)+"' oninput=\"dvSetLine("+pi+","+li+",'d',this.value)\"></td>"+
+         "<td><input type='number' step='0.5' min='0' style='width:52px' value='"+(l.q||1)+"' onchange=\"dvSetLine("+pi+","+li+",'q',this.value)\"></td><td></td><td></td>"+
+         "<td><input type='number' step='0.5' style='width:70px' value='"+(l.pv||0)+"' onchange=\"dvSetLine("+pi+","+li+",'pv',this.value)\"></td><td style='font-size:.72rem;opacity:.6'>libre</td>"+
+         "<td><button class='minor' onclick='dvDelLine("+pi+","+li+")'>✕</button></td></tr>";
+     }});
+   if(!p.lines.length)h+="<tr><td colspan='7' style='opacity:.5;font-style:italic'>Poste vide — ajouter depuis le catalogue, de la MO ou une ligne libre</td></tr>";
+   h+="<tr class='hl'><td colspan='4'><b>Sous-total "+plEsc(p.n)+"</b></td><td><b>"+fmt(sp,2)+" €</b></td><td></td><td></td></tr></table></div></div>";
+ });
+ h+="<div class='card'><b>Totaux</b><div style='margin-top:6px'>HTVA : <b>"+fmt(T.pv,2)+" €</b> · TVA "+dv.tva+" % : <b>"+fmt(T.pv*dv.tva/100,2)+" €</b> · TTC : <b>"+fmt(T.pv*(1+dv.tva/100),2)+" €</b>"+
+   "<span style='float:right;opacity:.75'>Interne — achat matériel : "+fmt(T.ach,0)+" € · marge : "+fmt(T.marge,0)+" €</span></div></div>";
+ $("dv-body").innerHTML=h;
+}
+function dvSearch(pi,q){q=(q||"").trim().toLowerCase();var host=$("dv-res-"+pi),h="";
+ if(q.length<2){host.innerHTML="";return}
+ var n=0;DV_CAT.forEach(function(c){if(n>=15)return;if((c[1]+" "+c[2]).toLowerCase().indexOf(q)<0)return;n++;
+   h+="<div style='padding:4px 8px;border-bottom:1px solid #eee;cursor:pointer' onclick=\"dvAddCat("+pi+",'"+c[0]+"."+c[1]+"')\"><b>"+plEsc(c[2])+"</b> <span style='opacity:.65'>· "+c[0]+" "+c[1]+" · achat "+fmt(c[3],2)+" €"+((c[4]>0)?(" · catalogue "+fmt(c[4],2)+" €"):"")+"</span></div>"});
+ host.innerHTML=h||"<div style='opacity:.5;padding:4px 8px'>Aucun résultat</div>"}
+function dvPick(pi){var e=$("dv-pick-"+pi);e.style.display=(e.style.display==="none")?"block":"none"}
+function dvSetCfg(k,v){var n=parseFloat(v);if(!isNaN(n))DV.cfg[k]=n;dvRender()}
+function dvSetRem(v){var n=parseFloat(v);if(!isNaN(n))dvCur().remCat=n;dvRender()}
+function dvSetTva(v){dvCur().tva=parseInt(v)||6;dvRender()}
+function dvSet(k,v){dvCur()[k]=v;dvRender()}
+function dvSel(i){DV.cur=parseInt(i)||0;dvRender()}
+function dvSetPost(pi,k,v){dvCur().posts[pi][k]=v;dvRender()}
+function dvSetLine(pi,li,k,v){var l=dvCur().posts[pi].lines[li];if(k==="q"||k==="h"||k==="pv"||k==="ca"){var n=parseFloat(String(v).replace(",","."));if(!isNaN(n))l[k]=n}else l[k]=v;dvRender()}
+function dvAddLine(pi,t){var dv=dvCur();dv.posts[pi].lines.push((t==="mo")?{t:"mo",d:"Main-d'œuvre",h:1}:{t:"lib",d:"Ligne libre",pv:0,q:1});dvRender()}
+function dvDelLine(pi,li){dvCur().posts[pi].lines.splice(li,1);dvRender()}
+function dvDelPost(pi){if(confirm("Supprimer ce poste ?")){dvCur().posts.splice(pi,1);dvRender()}}
+function dvAddPost(){dvCur().posts.push({nm:"Nouveau poste",lines:[]});dvRender()}
+function dvAddTpl(){DV.list.push(dvTplBoiler());DV.cur=DV.list.length-1;dvRender()}
+function dvAddBlank(){DV.list.push(dvNew());DV.cur=DV.list.length-1;dvRender()}
+function dvPrint(){ /* v162 : impression SYNTHÉTIQUE (jamais les champs de saisie) */
+ var dv=dvCur(),T=dvTot(dv);
+ var h="<div class='pg'><div class='phead'>"+LOGO_INLINE+"<h1>Devis — "+plEsc(PRJ.name||"-")+"</h1></div>"+
+   "<p class='pinfo'><b>Entreprise Demoité</b> · Client : <b>"+plEsc(PRJ.name||"-")+"</b> · Date : <b>"+isoDate("")+"</b></p>";
+ dv.posts.forEach(function(p){
+   h+="<table class='rep'><tr><th colspan='3' style='font-size:.9rem'>"+plEsc(p.n)+"</th></tr>";
+   var sp=0;
+   p.lines.forEach(function(l){var pv1=dvLinePV(l,dv);sp+=pv1;
+     if(l.t==="mat"){h+="<tr><td>"+plEsc(l.d)+((l.cat)?" <span style='opacity:.6;font-size:.75rem'>(prix catalogue, remise "+(dv.remCat!=null?dv.remCat:DV.cfg.remCat)+" % accordée)</span>":"")+"</td><td>"+fmt(l.q||1,0)+" "+plEsc(l.u||"")+"</td><td style='text-align:right'>"+fmt(pv1,2)+" €</td></tr>"}
+     else if(l.t==="mo"){h+="<tr><td>"+plEsc(l.d)+" ("+fmt(l.h||0,1)+" h)</td><td>"+fmt(l.h||0,1)+" h</td><td style='text-align:right'>"+fmt(pv1,2)+" €</td></tr>"}
+     else{h+="<tr><td>"+plEsc(l.d)+"</td><td></td><td style='text-align:right'>"+fmt(pv1,2)+" €</td></tr>"}});
+   if(!p.lines.length)h+="<tr><td colspan='3' style='opacity:.5'>—</td></tr>";
+   h+="<tr class='hl'><td colspan='2'><b>Sous-total "+plEsc(p.n)+"</b></td><td style='text-align:right'><b>"+fmt(sp,2)+" €</b></td></tr></table>"});
+ var tvaPct=dv.tva||6;
+ h+="<table class='rep' style='margin-top:8px'><tr><td>Total HTVA</td><td style='text-align:right'><b>"+fmt(T.pv,2)+" €</b></td></tr>"+
+   "<tr><td>TVA "+tvaPct+" %</td><td style='text-align:right'>"+fmt(T.pv*tvaPct/100,2)+" €</td></tr>"+
+   "<tr class='hl'><td><b>Total TTC</b></td><td style='text-align:right'><b>"+fmt(T.pv*(1+tvaPct/100),2)+" €</b></td></tr></table>";
+ h+="<p class='hint' style='margin-top:8px'>Devis gratuit, valable 30 jours. Entreprise Demoité.</p></div>";
+ var d=document.createElement("div");d.id="dv-report";d.innerHTML=h;document.body.appendChild(d);
+ var t=document.title;try{document.title=(PRJ.name||"Devis")+"-6Monts-Devis-"+isoDate("")}catch(e){}
+ document.body.classList.add("pc-dev");window.print();
+ setTimeout(function(){document.body.classList.remove("pc-dev");if(d.parentNode)d.parentNode.removeChild(d);try{document.title=t}catch(e){}},800);
+}
+
 // --- UI wiring
 TABS.forEach(function(t,i){
   var b=document.createElement("button");b.textContent=t[1];
@@ -2407,7 +2592,7 @@ TABS.forEach(function(t,i){
     document.querySelectorAll("nav button").forEach(function(x){x.classList.remove("active")});
     b.classList.add("active");document.querySelectorAll("section").forEach(function(s){s.classList.remove("active")});
     $(t[0]).classList.add("active");
-    if(t[0]==="s-chauf")showSub(curSub);
+    if(t[0]==="s-chauf")showSub(curSub);if(t[0]==="s-dev"&&typeof dvRender==="function")dvRender();
     window.scrollTo(0,0);
   });
   $("nav").appendChild(b);if(i===0){b.classList.add("active");$(t[0]).classList.add("active")}
@@ -2501,9 +2686,9 @@ if($("prj-adr"))$("prj-adr").value=PRJ.adr;
 function prjAll(){try{return JSON.parse(localStorage.getItem("prj-list")||"{}")}catch(e){return{}}}
 function prjSet(){localStorage.setItem("prj-list",JSON.stringify(prjAll()))}
 function prjBanner(){var el=$("prj-banner");if(!el)return;el.style.display=PRJ.name?"inline-block":"none";el.textContent="📁 "+PRJ.name;el.title=PRJ.name||""}
-function prjDataCollect(){return{chauf:currentProjData(),boiler:boData(),bois:wbData(),plan:plData(),clim:climData(),adr:PRJ.adr,_app:APP_VER}}
+function prjDataCollect(){return{chauf:currentProjData(),boiler:boData(),bois:wbData(),plan:plData(),clim:climData(),devis:dvData(),adr:PRJ.adr,_app:APP_VER}}
 function prjMods(d){ // détection automatique des modules utilisés
-  var m={chauf:false,boiler:false,bois:false,plan:false,clim:false};if(!d)return m;
+  var m={chauf:false,boiler:false,bois:false,plan:false,clim:false,devis:false};if(!d)return m;m.devis=!!(d.devis&&d.devis.list&&d.devis.list.length);
   var c=d.chauf||{};
   m.chauf=!!((c._rows&&c._rows.length)||(c._pp&&c._pp.rows&&c._pp.rows.length)||["g-L","g-W","g-h","g-n","c-dj","f-qte"].some(function(k){var v=String(c[k]==null?"":c[k]).trim();if(!v)return false;var d=String((typeof DEFV!=="undefined"&&DEFV[k])||"").trim();return !d||v!==d})); // pas de faux positif : les champs g-*/f-qte ont des valeurs par défaut
   var b=d.boiler||{};
@@ -2548,6 +2733,7 @@ function prjLoad(name){
   if(dt.bois)applyBoisData(dt.bois);
   if(dt.plan)applyPlanData(dt.plan);
   if(dt.clim)climApplyData(dt.clim);
+  if(dt.devis)dvApply(dt.devis);
   d.updated=Date.now();all[name]=d;localStorage.setItem("prj-list",JSON.stringify(all)); // dernier utilisé en premier
   prjBanner();prjHiTiles(m);prjListRefresh();
 }
