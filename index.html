@@ -1493,7 +1493,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v171 · 12/12/2026 (Fiche boiler : tuyauterie/décharge en listes déroulantes → vraies refs au Ø ; devis : indicateur de fiabilité, import JSON, bibliothèque de postes, devis types)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v172 · 12/12/2026 (Décharge PP : vraie gamme Geberit Silent-pp dB20 chez FACQ — remise 45 %, réf au Ø de la fiche)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2471,7 +2471,10 @@ var DV_CAT=[ // v162 : 1re tranche de la bibliothèque (extractions 12-2026 ; ac
 ["DES","12102","Régulateur de pression d'eau 1/2\" chrome + racc. manomètre",29.83,0,"pc"],
 ["MEU","88001103","Tube PVC évacuation Ø32 (m)",2.32,0,"m"],
 ["MEU","88001106","Tube PVC évacuation Ø40 (m)",2.96,0,"m"],
-["MEU","88001109","Tube PVC évacuation Ø50 (m)",3.31,0,"m"]
+["MEU","88001109","Tube PVC évacuation Ø50 (m)",3.31,0,"m"],
+["FACQ","541623","Tube Geberit Silent-pp dB20 Ø32 (m)",3.96,7.2,"m"],
+["FACQ","508025","Tube Geberit Silent-pp dB20 Ø40 (m)",3.88,7.05,"m"],
+["FACQ","509157","Tube Geberit Silent-pp dB20 Ø50 (m)",4.16,7.56,"m"]
 ];
 var DV={cfg:{mo:75,cost:50,target:110,alert:95,remCat:10,coef:1.35},cur:0,list:[]};
 function dvData(){return{cfg:JSON.parse(JSON.stringify(DV.cfg)),cur:DV.cur,list:JSON.parse(JSON.stringify(DV.list))}}
@@ -2662,7 +2665,9 @@ function dvFromBoiler(){ /* v167 : génère un devis depuis la Fiche boiler du p
     var ec=100,en2="",dt=null;
     if(emat==="PVC"){var PV={"32":["88001103","Tube PVC évacuation Ø32",2.32],"40":["88001106","Tube PVC évacuation Ø40",2.96],"50":["88001109","Tube PVC évacuation Ø50",3.31]};
       dt=PV[ed];if(!dt){ec=85;en2=(ed==="autre"||!ed)?"Ø non précisé → chiffré en PVC Ø32":"Ø "+ed+" → chiffré en PVC Ø32";dt=PV["32"]}}
-    else if(emat==="PP"){ec=70;en2="PP : réf fournisseur à confirmer (hors catalogue Meurer) — prix indicatif"}
+    else if(emat==="PP"){ /* v172 : Geberit Silent-pp dB20 (FACQ, remise 45 %) — vraie réf, Ø de la fiche */
+      var SPP={"32":["541623","Tube Geberit Silent-pp dB20 Ø32",3.96],"40":["508025","Tube Geberit Silent-pp dB20 Ø40",3.88],"50":["509157","Tube Geberit Silent-pp dB20 Ø50",4.16]};
+      dt=SPP[ed];if(!dt){ec=85;en2=(ed==="autre"||!ed)?"Ø non précisé → chiffré en Silent-pp Ø32":"Ø "+ed+" → chiffré en Silent-pp Ø32";dt=SPP["32"]}}
     else if(emat==="Cuivre"){ec=70;en2="Décharge cuivre : forfait indicatif"}
     else{ec=80;en2=(emat)?"Matériau décharge non standard : forfait indicatif":"Matériau décharge non précisé : forfait indicatif"}
     pl.lines.push({t:"mo",d:"Tuyauterie de décharge jusqu'à l'évacuation ("+fmt(ev,1)+" m"+((ed&&ed!=="autre")?(" · Ø "+ed):"")+((emat)?(" · "+emat):"")+")",h:0.25*ev,c:ec,cn:en2});
