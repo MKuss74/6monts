@@ -684,8 +684,8 @@ del{opacity:.55}
   <div class="card">
     <h2>2 · Nouveau boiler</h2>
     <div class="row">
-      <div><label>Type</label><select id="bo-type"><option value=""></option><option value="elec">Électrique</option><option value="thd">Thermodynamique</option></select></div>
-      <div><label>Volume (L)</label><select id="bo-volume"><option value=""></option>
+      <div><label>Type</label><select id="bo-type" onchange="boFillModeles()"><option value=""></option><option value="elec">Électrique</option><option value="thd">Thermodynamique</option></select></div>
+      <div><label>Volume (L)</label><select id="bo-volume" onchange="boFillModeles()"><option value=""></option>
         <option>100</option><option>150</option><option>200</option><option>250</option><option>300</option>
       </select></div>
     </div>
@@ -1493,7 +1493,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v172 · 12/12/2026 (Décharge PP : vraie gamme Geberit Silent-pp dB20 chez FACQ — remise 45 %, réf au Ø de la fiche)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v173 · 12/12/2026 (Modèles de boiler : liste complète FACQ 147 modèles dédoublonnés, filtrée par type élec/PAC puis volume)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2476,6 +2476,155 @@ var DV_CAT=[ // v162 : 1re tranche de la bibliothèque (extractions 12-2026 ; ac
 ["FACQ","508025","Tube Geberit Silent-pp dB20 Ø40 (m)",3.88,7.05,"m"],
 ["FACQ","509157","Tube Geberit Silent-pp dB20 Ø50 (m)",4.16,7.56,"m"]
 ];
+var DV_BOILERS=[ /* v173 : modèles de boiler du catalogue FACQ (brut, remise via DV_REM/défaut 45 %) — [id, libellé, fournisseur, brut, type, litres] */
+["FACQ","304113","Smart boiler SL 100l avec groupe de sécurité 3/4\"","ACV - BOILERS ET CHAUDIÈRES",1185,"elec",100],
+["FACQ","218388","Smart boiler SL 130l avec groupe de sécurité 3/4\"","ACV - BOILERS ET CHAUDIÈRES",1303,"elec",130],
+["FACQ","218389","Smart boiler SL 160l avec groupe de sécurité 3/4\"","ACV - BOILERS ET CHAUDIÈRES",1434,"elec",160],
+["FACQ","304120","Smart boiler SL 210l avec groupe de sécurité 3/4\"","ACV - BOILERS ET CHAUDIÈRES",1649,"elec",210],
+["FACQ","218411","Smart boiler SL 240l avec groupe de sécurité 3/4\"","ACV - BOILERS ET CHAUDIÈRES",1896,"elec",240],
+["FACQ","331038","Smart boiler SL me 300l","ACV - BOILERS ET CHAUDIÈRES",3088,"elec",300],
+["FACQ","323183","Smart boiler SL me 400l","ACV - BOILERS ET CHAUDIÈRES",3337,"elec",400],
+["FACQ","322233","Smart boiler SL me 600l","ACV - BOILERS ET CHAUDIÈRES",3871,"elec",600],
+["FACQ","434707","Boiler Comfort 100 23Kw avec groupe de sécurité","ACV - BOILERS ET CHAUDIÈRES",796,"elec",100],
+["FACQ","434708","Boiler Comfort 130 23Kw avec groupe de sécurité","ACV - BOILERS ET CHAUDIÈRES",875,"elec",130],
+["FACQ","434709","Boiler Comfort 160 31Kw avec groupe de sécurité","ACV - BOILERS ET CHAUDIÈRES",963,"elec",160],
+["FACQ","434710","Boiler Comfort 210 39Kw avec groupe de sécurité","ACV - BOILERS ET CHAUDIÈRES",1107,"elec",210],
+["FACQ","434711","Boiler Comfort 240 53Kw avec groupe de sécurité","ACV - BOILERS ET CHAUDIÈRES",1273,"elec",240],
+["FACQ","304072","Comfort E 160 boiler bi-énergie","ACV - BOILERS ET CHAUDIÈRES",1233,"elec",0],
+["FACQ","626581","Confort E 130 boiler bi-énergie","ACV - BOILERS ET CHAUDIÈRES",1121,"elec",0],
+["FACQ","193405","Smart boiler SL 420 s/groupe de sec. - gris foncé","ACV - BOILERS",3199,"elec",0],
+["FACQ","218412","Smart boiler SL 320 s/gr.de sécurité - gris foncé","ACV - BOILERS",2370,"elec",0],
+["FACQ","719857","Boiler éco stéatite 100l vm","ATLANTIC - BOILERS",372.5,"elec",100],
+["FACQ","719858","Boiler éco stéatite 150l vm","ATLANTIC - BOILERS",447.5,"elec",150],
+["FACQ","719859","Boiler éco stéatite 200l vm","ATLANTIC - BOILERS",525,"elec",200],
+["FACQ","427360","Chauffe-eau Zeneo vm 50 L ACI 1200W","ATLANTIC - BOILERS",700,"elec",50],
+["FACQ","283640","Chauffe-eau mv 50l 1200W mono résist. blindée","ATLANTIC - BOILERS",515,"elec",50],
+["FACQ","403330","Chauffe-eau mh 100l 1200W mono résist. blindée","ATLANTIC - BOILERS",850,"elec",100],
+["FACQ","268900","Chauffe-eau sv 300l 3300W tri résist. blindée","ATLANTIC - BOILERS",1250,"elec",300],
+["FACQ","435500","Chauffe-eau Zeneo vm 75 L ACI 1200W","ATLANTIC - BOILERS",725,"elec",75],
+["FACQ","266940","Chauffe-eau mv 75l 1200W mono résist. blindée","ATLANTIC - BOILERS",520,"elec",75],
+["FACQ","268220","Chauffe-eau mv 100l 1200W mono résist. blindée","ATLANTIC - BOILERS",535,"elec",100],
+["FACQ","435501","Chauffe-eau Zeneo vm 100 L ACI 1200W","ATLANTIC - BOILERS",775,"elec",100],
+["FACQ","357190","Chauffe-eau mv 150l 1650W mono résist. blindée","ATLANTIC - BOILERS",590,"elec",150],
+["FACQ","435504","Chauffe-eau Zeneo vm 150 L ACI 1800W","ATLANTIC - BOILERS",880,"elec",150],
+["FACQ","357200","Chauffe-eau mv 200l 2200W mono résist. blindée","ATLANTIC - BOILERS",710,"elec",200],
+["FACQ","435506","Chauffe-eau Zeneo vm 200 L ACI 2200W","ATLANTIC - BOILERS",1000,"elec",200],
+["FACQ","427361","Chauffe-eau Zeneo vm 50 L ACI acc. 1800W","ATLANTIC - BOILERS",740,"elec",50],
+["FACQ","435507","Chauffe-eau Zeneo vm 75 L ACI acc. 3000W","ATLANTIC - BOILERS",765,"elec",75],
+["FACQ","435508","Chauffe-eau Zeneo vm 100 L ACI acc. 3000W","ATLANTIC - BOILERS",790,"elec",100],
+["FACQ","435513","Chauffe-eau Zeneo vm 150 L ACI acc. 3000W","ATLANTIC - BOILERS",850,"elec",150],
+["FACQ","435518","Chauffe-eau Zeneo vm 200 L ACI acc. 3000W","ATLANTIC - BOILERS",900,"elec",200],
+["FACQ","435552","Chauffe-eau Zeneo vs 150 L ACI 1800W","ATLANTIC - BOILERS",1260,"elec",150],
+["FACQ","435553","Chauffe-eau Zeneo vs 200 L ACI 2200W","ATLANTIC - BOILERS",1410,"elec",200],
+["FACQ","435561","Chauffe-eau Zeneo vs 250 L ACI 3000W","ATLANTIC - BOILERS",1550,"elec",250],
+["FACQ","435562","Chauffe-eau Zeneo vs 300 L ACI 3000W","ATLANTIC - BOILERS",1680,"elec",300],
+["FACQ","435524","Chauffe-eau Zeneo hm 100 L ACI 1200W","ATLANTIC - BOILERS",975,"elec",100],
+["FACQ","435548","Chauffe-eau Zeneo hm 150 L ACI 1800W","ATLANTIC - BOILERS",1200,"elec",150],
+["FACQ","435551","Chauffe-eau Zeneo hm 200 L ACI 2200W","ATLANTIC - BOILERS",1400,"elec",200],
+["FACQ","719649","Lineo connecté chauffe-eau 40l multi-pos.","ATLANTIC - BOILERS",669,"elec",40],
+["FACQ","719645","Lineo connecté chauffe-eau 65l multi-pos.","ATLANTIC - BOILERS",715,"elec",65],
+["FACQ","719647","Lineo connecté chauffe-eau 80l multi-pos.","ATLANTIC - BOILERS",780,"elec",80],
+["FACQ","299092","Lineo connecté chauffe-eau multiposition 100l","ATLANTIC - BOILERS",830,"elec",100],
+["FACQ","719897","Lineo connecté chauffe-eau vm 100l","ATLANTIC - BOILERS",800,"elec",100],
+["FACQ","664365","Lineo connecté chauffe-eau vm 120l","ATLANTIC - BOILERS",895,"elec",120],
+["FACQ","425835","Lineo connecté chauffe-eau vm 150l","ATLANTIC - BOILERS",950,"elec",150],
+["FACQ","148177","Nanto chauffe-eau sous évier 10 L","ATLANTIC - BOILERS",200,"elec",10],
+["FACQ","148178","Nanto chauffe-eau sous évier 15 L","ATLANTIC - BOILERS",230,"elec",15],
+["FACQ","148179","Nanto chauffe-eau sur évier 10 L","ATLANTIC - BOILERS",200,"elec",10],
+["FACQ","719584","Chauffe-eau thermodyn. Calypso 100l vm","ATLANTIC - RÉCHAUFFEURS",1962,"thd",100],
+["FACQ","238011","Chauf.eau cuisine Q20 20l 2000W","INVENTUM - CHAUFFE-EAUX POUR CUISINE",645.05,"elec",20],
+["FACQ","238010","Chauffe eau cuisine EDR10 10l 2000W","INVENTUM - CHAUFFE-EAUX POUR CUISINE",449.25,"elec",10],
+["FACQ","551008","Chauf.eau cuisine Q15 15l 2000W","INVENTUM - CHAUFFE-EAUX POUR CUISINE",430.05,"elec",15],
+["FACQ","551009","Chauf.eau cuisine Q5 5l 2200W","INVENTUM - CHAUFFE-EAUX POUR CUISINE",518.89,"elec",5],
+["FACQ","491392","Chauffe eau cuisine Modesto Q10 2000W","INVENTUM - CHAUFFE-EAUX POUR CUISINE",667.95,"elec",10],
+["FACQ","230322","Boiler pour PAC double échangeur 200l","INVENTUM - CHAUFFE-EAUX POUR CUISINE",2180.89,"thd",200],
+["FACQ","230323","Boiler pour PAC double échangeur 300l","INVENTUM - CHAUFFE-EAUX POUR CUISINE",2814.06,"thd",300],
+["FACQ","232872","Boiler thermodynamique 160l inox","INVENTUM - CHAUFFE-EAUX POUR CUISINE",2931.2,"thd",160],
+["FACQ","232873","Boiler thermodynamique 200l inox","INVENTUM - CHAUFFE-EAUX POUR CUISINE",3228.41,"thd",200],
+["FACQ","232874","Boiler thermodynamique 260l inox","INVENTUM - CHAUFFE-EAUX POUR CUISINE",3503.5,"thd",260],
+["FACQ","537502","Ben boiler 190 litres avec unité hydraulique","INVENTUM - CHAUFFE-EAUX POUR CUISINE",3665.45,"elec",190],
+["FACQ","495104","Storacell boiler STB120-5Z 120l","BOSCH - BOILERS ET BALLON TAMPON",948.62,"elec",120],
+["FACQ","773620","Boiler chauffe indirect W120-5 P1 A","BOSCH - BOILERS ET BALLON TAMPON",1346.61,"elec",0],
+["FACQ","299354","Boiler Stora WD 120B-2E à poser Storacell 117l","BOSCH - BOILERS ET BALLON TAMPON",1437.78,"elec",117],
+["FACQ","689059","Boiler chauffe indirect W200-5 P1 A","BOSCH - BOILERS ET BALLON TAMPON",1708.97,"elec",0],
+["FACQ","707454","Stora W120-5 01A boiler 120 label A","BOSCH - BOILERS ET BALLON TAMPON",1466.39,"elec",0],
+["FACQ","299356","Boiler Stora WD160B","BOSCH - BOILERS ET BALLON TAMPON",1633.11,"elec",0],
+["FACQ","461678","Boiler Stora ST 120-5 O1C","BOSCH - BOILERS ET BALLON TAMPON",1195.58,"elec",0],
+["FACQ","464051","Boiler Stora W 300-5 P1B","BOSCH - BOILERS ET BALLON TAMPON",2117.58,"elec",0],
+["FACQ","299355","Boiler Stora WD120PB avec regard d'entretien","BOSCH - BOILERS ET BALLON TAMPON",1576.85,"elec",0],
+["FACQ","299357","Stora boiler WD 160PB 152l à regard d'entretien","BOSCH - BOILERS ET BALLON TAMPON",1744.08,"elec",152],
+["FACQ","304077","Boiler Stora W 200-5EP1 B 193l","BOSCH - BOILERS ET BALLON TAMPON",1484.49,"elec",193],
+["FACQ","469792","Boiler Stora W 200-5EP1 B 200l","BOSCH - BOILERS ET BALLON TAMPON",1412.59,"elec",200],
+["FACQ","618282","Boiler Stora 200l W200-5P1B","BOSCH - BOILERS ET BALLON TAMPON",1340.9,"elec",200],
+["FACQ","683259","Boiler Stora W65 OB C","BOSCH - BOILERS ET BALLON TAMPON",1353.51,"elec",0],
+["FACQ","735255","Stora W160-5P1A boiler 160l","BOSCH - BOILERS ET BALLON TAMPON",1388.75,"elec",160],
+["FACQ","432215","E-mini chauffe-eau électrique 3,5kW 230V","CLAGE - CHAUFFE-EAUX",376.6,"elec",0],
+["FACQ","432216","E-mini chauffe-eau électrique 4,4kW 230V","CLAGE - CHAUFFE-EAUX",383.51,"elec",0],
+["FACQ","432217","Compact chauffe-eau instantané s/plan 11-13,5W","CLAGE - CHAUFFE-EAUX",492.19,"elec",0],
+["FACQ","442964","Comfort chauffe-eau instantané elec 24kW 400V","CLAGE - CHAUFFE-EAUX",457.02,"elec",0],
+["FACQ","445385","Dex next chauffe-eau elec conf 18-27kW 400V","CLAGE - CHAUFFE-EAUX",891.53,"elec",0],
+["FACQ","402910","RBE 10S accumulateur 10 L 1200W sous évier","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",473,"elec",10],
+["FACQ","114690","Bulex 4512-8 boiler el.mv 75l/2 tri stéatite 2200W","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",1256,"elec",75],
+["FACQ","114694","Bulex 4714-8 boiler el.sv 150l/2 tri stéatite 2200W","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",1709,"elec",150],
+["FACQ","192350","RBK 10 accumulateur 10 L 1600W sur évier","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",474,"elec",10],
+["FACQ","205590","RBK 10S accumulateur 10 L 2000W sous évier","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",474,"elec",10],
+["FACQ","100060","RBK 15 accumulateur 15 L 2000W sur évier","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",494,"elec",15],
+["FACQ","114691","Bulex 4618-8 boiler el.mv 100l/2 tri stéatite 2200W","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",1302,"elec",100],
+["FACQ","114695","Bulex 4814-7 boiler el.sv 200l/2 tri stéatite 2200W","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",1825,"elec",200],
+["FACQ","311290","RBK 15S accumulateur 15 L 2000W sous évier","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",494,"elec",15],
+["FACQ","114692","Bulex 4723-8 boiler el.mv 150l/2 tri stéatite 2200W","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",1479,"elec",150],
+["FACQ","114696","Bulex 4913-4 boiler el.sv 300l/2 tri stéatite 3000W","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",2658,"elec",300],
+["FACQ","192410","RBK 30 accumulateur 30 L 2000W sur évier","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",610,"elec",30],
+["FACQ","920023","Linea AQUA beh U 10/1P","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",275,"elec",10],
+["FACQ","114693","Bulex 4818-8 boiler el.mv 200l/2 tri stéatite 2200W","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",1650,"elec",200],
+["FACQ","908815","Avantia AQUA beh 100/1 Slim+","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",806,"elec",100],
+["FACQ","100181","Bulex 4411-8 mv 50l boiler el. tri 1800W","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",1172,"elec",50],
+["FACQ","720647","Magna AQUA 150/3 chauffe-eau thermodynamique 150l","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",3003,"thd",150],
+["FACQ","412851","Magna AQUA 270/3C chauffe-eau thermodynamique 270l","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",3512,"thd",270],
+["FACQ","757945","Magna AQUA 200/3 chauffe-eau thermodynamique 200l","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",3109,"thd",200],
+["FACQ","208538","Veq 75/2 B boiler mural s/groupe sécurité","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",1025,"elec",75],
+["FACQ","509435","FE 120 BM boiler au sol s/groupe sécurité","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",831,"elec",120],
+["FACQ","190074","FE 150 BM boiler au sol s/groupe sécurité","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",933,"elec",150],
+["FACQ","626019","FEW 200ME échangeur stable vertical 200l","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",2278,"elec",200],
+["FACQ","190075","FE 200 BM boiler au sol s/groupe sécurité","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",1023,"elec",200],
+["FACQ","509433","WE 100 ME boiler mural s/groupe sécurité","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",985,"elec",100],
+["FACQ","509434","WE 150 ME boiler mural s/groupe sécurité","BULEX - CHAUFFE-EAUX ÉLECTRIQUES",1122,"elec",150],
+["FACQ","148584","PSH 80 Universal el chauffe-eau mural","STIEBEL ELTRON - CHAUFFE-EAUX",649,"elec",80],
+["FACQ","148585","PSH 150 Universal el chauffe-eau mural","STIEBEL ELTRON - CHAUFFE-EAUX",736,"elec",150],
+["FACQ","148586","PSH 30 Universal el chauffe-eau mural","STIEBEL ELTRON - CHAUFFE-EAUX",580,"elec",30],
+["FACQ","148587","PSH 50 Universal el chauffe-eau mural","STIEBEL ELTRON - CHAUFFE-EAUX",613,"elec",50],
+["FACQ","148588","PSH 120 Universal el chauffe-eau mural","STIEBEL ELTRON - CHAUFFE-EAUX",691.85,"elec",120],
+["FACQ","879847","PSH 100 Universal el chauffe-eau mural","STIEBEL ELTRON - CHAUFFE-EAUX",676,"elec",100],
+["FACQ","148589","SH 50 S chauffe-eau mural 50 litres","STIEBEL ELTRON - CHAUFFE-EAUX",1101.78,"elec",50],
+["FACQ","866325","SH 30 S chauffe-eau mural 30 litres","STIEBEL ELTRON - CHAUFFE-EAUX",1036.24,"elec",30],
+["FACQ","148591","SH 100 S chauffe-eau mural 100 litres","STIEBEL ELTRON - CHAUFFE-EAUX",1063.29,"elec",100],
+["FACQ","148592","SH 120 S chauffe-eau mural 120 litres","STIEBEL ELTRON - CHAUFFE-EAUX",1479.45,"elec",120],
+["FACQ","148593","SH 150 S chauffe-eau mural 150 litres","STIEBEL ELTRON - CHAUFFE-EAUX",1559.56,"elec",150],
+["FACQ","883939","SH 80 S chauffe-eau mural 80 litres","STIEBEL ELTRON - CHAUFFE-EAUX",1036.24,"elec",80],
+["FACQ","148595","HSTP 400 chauffe-eau sur socle 400 litres","STIEBEL ELTRON - CHAUFFE-EAUX",2412.39,"elec",400],
+["FACQ","890664","HSTP 200 chauffe-eau sur socle 200 litres","STIEBEL ELTRON - CHAUFFE-EAUX",1781.89,"elec",200],
+["FACQ","150704","SHP-I 220 Plus chauffe-eau thermodynamique","STIEBEL ELTRON - CHAUFFE-EAUX THERMODYNAMIQUES",2876.54,"thd",0],
+["FACQ","872587","SHP-A 220 Plus chauffe-eau thermodynamique","STIEBEL ELTRON - CHAUFFE-EAUX THERMODYNAMIQUES",2685.66,"thd",0],
+["FACQ","150706","SHP-I 300 H Plus chauffe-eau thermodynamique","STIEBEL ELTRON - CHAUFFE-EAUX THERMODYNAMIQUES",3258.96,"thd",0],
+["FACQ","870217","SHP-A 300 X Plus chauffe-eau thermodynamique","STIEBEL ELTRON - CHAUFFE-EAUX THERMODYNAMIQUES",3042.66,"thd",0],
+["FACQ","477020","Accumulateur VEN 5-O 5 L 2000W sur évier","VAILLANT - CHAUFFE-EAUX ÉLECTRIQUES",250,"elec",5],
+["FACQ","477030","Accumulateur VEN 5-U 5 L 2000W sous évier","VAILLANT - CHAUFFE-EAUX ÉLECTRIQUES",250,"elec",5],
+["FACQ","477040","Accumulateur VEN 10-O 10 L 2000W sur évier","VAILLANT - CHAUFFE-EAUX ÉLECTRIQUES",347,"elec",10],
+["FACQ","477050","Accumulateur VEN 10-U 10 L 2000W sous évier","VAILLANT - CHAUFFE-EAUX ÉLECTRIQUES",347,"elec",10],
+["FACQ","901508","Boiler électrique ELOSTOR PRO VEH 10/2-3 U","VAILLANT - CHAUFFE-EAUX ÉLECTRIQUES",340,"elec",10],
+["FACQ","509137","Unistor VIH Q 75/2 B boiler 75 litres","VAILLANT - BOILERS",918,"elec",75],
+["FACQ","513024","Boiler VIH R 120 type 6B anode magnésium 120l","VAILLANT - BOILERS",831,"elec",120],
+["FACQ","513025","Boiler VIH R 150 type 6B anode magnésium 150l","VAILLANT - BOILERS",927,"elec",150],
+["FACQ","513020","Boiler VIH R 200 type 6B anode magnésium 200l","VAILLANT - BOILERS",1022,"elec",200],
+["FACQ","297758","Unistor VIH R 300/3 boiler 300l","VAILLANT - BOILERS",2092,"elec",300],
+["FACQ","304956","Boiler indirect Actostor VIH K 300","VAILLANT - BOILERS",2310,"elec",0],
+["FACQ","442654","VPB 500 boiler à spirale cuivre 496l","NIBE - BOILERS ET ÉCHANGEURS",4356,"elec",496],
+["FACQ","442657","VPB S300 boiler inox à spirale 282l","NIBE - BOILERS ET ÉCHANGEURS",3576,"elec",282],
+["FACQ","442659","VPA 300/200 boiler tank-in-tank 300l","NIBE - BOILERS ET ÉCHANGEURS",3496,"elec",300],
+["FACQ","442660","VPA 450/300 boiler tank-in-tank 450l","NIBE - BOILERS ET ÉCHANGEURS",4535,"elec",450],
+["FACQ","442664","Nibette 5 boiler cuisine électrique 5,5l","NIBE - BOILERS ET ÉCHANGEURS",441,"elec",5],
+["FACQ","442665","Eminent boiler cuisine électrique inox 120l","NIBE - BOILERS ET ÉCHANGEURS",1238,"elec",120]
+];
 var DV={cfg:{mo:75,cost:50,target:110,alert:95,remCat:10,coef:1.35},cur:0,list:[]};
 function dvData(){return{cfg:JSON.parse(JSON.stringify(DV.cfg)),cur:DV.cur,list:JSON.parse(JSON.stringify(DV.list))}}
 function dvApply(d){if(!d)return;DV.cfg=Object.assign({},DV.cfg,d.cfg||{});DV.list=Array.isArray(d.list)?d.list:[];DV.cur=(typeof d.cur==="number")?Math.min(d.cur,DV.list.length-1):0;if(DV.list.length<1){DV.list=[dvNew()];DV.cur=0}}
@@ -2483,7 +2632,9 @@ function dvNew(){return{n:"Devis "+(DV.list.length+1),tva:6,remCat:DV.cfg.remCat
 function dvCur(){if(!DV.list.length){DV.list=[dvNew()];DV.cur=0}return DV.list[DV.cur]}
 function dvLinePV(l,dv){if(l.t==="mat")return((l.cat?((l.cb||0)*(1-((dv&&dv.remCat!=null?dv.remCat:DV.cfg.remCat)||0)/100)):((l.ca||0)*(DV.cfg.coef||1)))*(l.q||1));if(l.t==="mo")return(l.h||0)*(DV.cfg.mo||75);return(l.pv||0)*(l.q||1)}
 function dvTot(dv){var pv=0,ach=0,h=0;(dv.posts||[]).forEach(function(p){(p.lines||[]).forEach(function(l){pv+=dvLinePV(l,dv);if(l.t==="mat")ach+=(l.ca||0)*(l.q||1);if(l.t==="mo")h+=(l.h||0)})});return{pv:pv,ach:ach,h:h,marge:pv-ach-DV.cfg.cost*h,taux:h>0?(pv-ach)/h:0}}
-function dvFind(k){for(var i=0;i<DV_CAT.length;i++)if(DV_CAT[i][0]+"."+DV_CAT[i][1]===k)return DV_CAT[i];return null}
+function dvFind(k){for(var i=0;i<DV_CAT.length;i++)if(DV_CAT[i][0]+"."+DV_CAT[i][1]===k)return DV_CAT[i];
+  if(typeof DV_BOILERS!=="undefined")for(var j=0;j<DV_BOILERS.length;j++){var b=DV_BOILERS[j];if(b[0]+"."+b[1]===k){var r=dvRemOf(b[3]);return [b[0],b[1],b[2],Math.round(b[4]*(1-r/100)*100)/100,b[4],"pc"]}} /* v173 : modèle de boiler FACQ */
+  return null}
 function dvAddCat(pi,k){var c=dvFind(k);if(!c)return;var dv=dvCur();(dv.posts[pi].lines||[]).push({t:"mat",ref:c[1],d:c[2],ca:c[3],cb:c[4],u:c[5],q:1,cat:(c[4]>0)?1:0});dvRender()}
 function dvTplBoiler(){return{n:"Devis boiler "+isoDate(""),tva:6,remCat:DV.cfg.remCat,posts:[
  {nm:"Démontage du boiler existant",lines:[{t:"mo",d:"Démontage du boiler existant, vidange et évacuation",h:1.5}]},
@@ -3077,11 +3228,21 @@ function printRap(m){if(m==="boiler")boReport();if(m==="chauf")thReport();if(m==
   var t=document.title;try{document.title=printFileName(m)}catch(e){}
   window.print();
   setTimeout(function(){document.body.classList.remove("pc-boiler","pc-chauf","pc-bois","pc-pel","pc-pp","pc-em");try{document.title=t}catch(e){}},800)}
-function boFillModeles(){ /* v166 : modèles de boiler depuis la bibliothèque Devis (FACQ/Atlantic) */
+function boFillModeles(){ /* v173 : 147 modèles FACQ (Atlantic/ACV/Bosch/Bulex/Stiebel/Vaillant/Nibe/Inventum/Clage) FILTRÉS par type + volume de la fiche */
   var e=$("bo-newmode");if(!e)return;
-  var h="<option value=''>— choisir un modèle —</option>";
-  DV_CAT.forEach(function(c){if(c[0]==="FACQ"&&/^Chauffe-eau/i.test(c[2]))h+="<option value='"+c[0]+"."+c[1]+"'>"+plEsc(c[2])+"</option>"});
-  e.innerHTML=h}
+  var ty=$("bo-type")?$("bo-type").value:"",vo=$("bo-volume")?$("bo-volume").value:"";
+  var cur=e.value;
+  var h="<option value=''>— choisir un modèle —</option>",n=0;
+  DV_BOILERS.forEach(function(b){ /* [FACQ,id,libellé,fournisseur,brut,type,litres] */
+    if(ty==="elec"&&b[5]!=="elec")return; /* élec → que les élec */
+    if(ty==="thd"&&b[5]!=="thd")return; /* thermodyn → que les thd */
+    if(vo&&String(b[6])!==vo)return; /* volume choisi → que ce volume */
+    n++;
+    h+="<option value='"+b[0]+"."+b[1]+"'>"+plEsc(b[2])+" — "+fmt(b[4],0)+" €</option>"});
+  if(!n)h+="<option value='' disabled>— aucun modèle ne correspond (change type/volume) —</option>";
+  e.innerHTML=h;
+  var ops=e.options||[];for(var i=0;i<ops.length;i++){if(ops[i].value===cur){e.value=cur;break}}
+  boModeInfo()}
 function boModeInfo(){var e=$("bo-newmode"),i=$("bo-newmode-info");if(!e||!i)return;var c=dvFind(e.value);i.textContent=c?("Réf FACQ "+c[1]+" · catalogue "+fmt(c[4],2)+" € · prix d'achat "+fmt(c[3],2)+" €"):""}
 function boModeLbl(){var e=$("bo-newmode");if(!e||!e.value)return"";var c=dvFind(e.value);return c?c[2]:""}
 function boCalc(){
