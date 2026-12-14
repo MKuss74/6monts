@@ -692,7 +692,6 @@ del{opacity:.55}
     <div class="row">
       <div style="grid-column:1/-1">
 <label>Modèle retenu (bibliothèque)</label>
-<input id="bo-newsearch" placeholder="🔍 Pas dans la liste ? Chercher dans la bibliothèque…" oninput="boSearchModeles()" style="width:100%;margin-bottom:3px">
 <select id="bo-newmode" onchange="boModeInfo()"></select>
 <div id="bo-newmode-info" style="font-size:.8rem;opacity:.75;margin-top:3px"></div>
 </div>
@@ -734,14 +733,14 @@ del{opacity:.55}
       <div><label>Tuyauterie ECS/EF : mètres</label><input type="number" id="bo-pipe-mt" min="0" step="0.5"></div>
     </div>
     <div class="row">
-      <div><label>Diamètre</label><select id="bo-pipe-d"></select></div>
-      <div><label>Matériau</label><select id="bo-pipe-mat" onchange="boFillDia()"><option value=""></option><option>Multicouche</option><option>Cuivre</option><option>PP</option><option>PVC</option><option>PER</option><option value="autre">Autre</option></select></div>
+      <div><label>Diamètre</label><select id="bo-pipe-d"><option value=""></option><option>16</option><option>20</option><option>22</option><option>25</option><option>28</option><option>32</option><option value="autre">Autre</option></select></div>
+      <div><label>Matériau</label><select id="bo-pipe-mat"><option value=""></option><option>Multicouche</option><option>Cuivre</option><option>PP</option><option>PVC</option><option>PER</option><option value="autre">Autre</option></select></div>
     </div>
     <div class="row">
       <div><label>Évacuation : mètres</label><input type="number" id="bo-evac-mt" min="0" step="0.5"></div>
     </div>
     <div class="row">
-      <div><label>Diamètre</label><select id="bo-evac-d"><option value=""></option><option>40</option><option>50</option><option value="autre">Autre</option></select></div>
+      <div><label>Diamètre</label><select id="bo-evac-d"><option value=""></option><option>32</option><option>40</option><option>50</option><option value="autre">Autre</option></select></div>
       <div><label>Matériau</label><select id="bo-evac-mat"><option value=""></option><option>PP</option><option>PVC</option><option>Cuivre</option><option>Multicouche</option><option value="autre">Autre</option></select></div>
     </div>
     <div class="row">
@@ -1494,7 +1493,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v178 · 14/12/2026 (Bibliothèque de postes & devis types inclus dans export/import TOUT et synchro Drive)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v176 · 14/12/2026 (Impression devis mise en page GEBAT : en-tête entreprise, N° offre/client/lieu, table MM/Un./Qté/Prix/Somme, montant en toutes lettres, CGV intégrées)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2689,7 +2688,8 @@ function dvRender(){
    "<button class='minor' onclick='dvPrint()'>🖨️ Imprimer</button></div>";
  h+="<div class='row' style='margin-top:10px'><div><label>Devis</label><select onchange='dvSel(this.value)'>"+
    DV.list.map(function(d,i){return "<option value='"+i+"'"+(i===DV.cur?" selected":"")+">"+plEsc(d.n)+"</option>"}).join("")+
-   "</select></div><div><label>Nom</label><input value='"+plEsc(dv.n)+"' oninput=\"dvSet('n',this.value)\"></div></div></div>";
+   "</select></div><div><label>Nom</label><input value='"+plEsc(dv.n)+"' oninput=\"dvSet('n',this.value)\"></div></div>"+
+ "<div class='row' style='margin-top:6px'><div><label>N° de l'offre</label><input value='"+plEsc(dv.ref||"")+"' oninput=\"dvSet('ref',this.value)\" placeholder='ex. DRM1152'></div><div><label>Pour le compte de</label><input value='"+plEsc(dv.client||"")+"' oninput=\"dvSet('client',this.value)\"></div><div style='grid-column:1/-1'><label>Lieu des travaux</label><input value='"+plEsc(dv.lieu||"")+"' oninput=\"dvSet('lieu',this.value)\"></div></div></div>";
  dv.posts.forEach(function(p,pi){
    var spP=0;p.lines.forEach(function(l){spP+=dvLinePV(l,dv)});
    var pc=100,pn=[];p.lines.forEach(function(l){if(typeof l.c==="number"&&l.c<pc)pc=l.c;if(l.cn)pn.push(l.cn)});
@@ -2827,11 +2827,11 @@ function dvFromBoiler(){ /* v167 : génère un devis depuis la Fiche boiler du p
     var emat=v("bo-evac-mat"),ed=v("bo-evac-d");
     var ec=100,en2="",dt=null;
     if(emat==="PVC"){var PV={"32":["88001103","Tube PVC évacuation Ø32",2.32],"40":["88001106","Tube PVC évacuation Ø40",2.96],"50":["88001109","Tube PVC évacuation Ø50",3.31]};
-      dt=PV[ed];if(!dt){ec=85;en2=(ed==="autre"||!ed)?"Ø non précisé → chiffré en PVC Ø40 (décharge : on commence au 40)":"Ø "+ed+" → chiffré en PVC Ø40 (décharge : on commence au 40)";dt=PV["40"]}
+      dt=PV[ed];if(!dt){ec=85;en2=(ed==="autre"||!ed)?"Ø non précisé → chiffré en PVC Ø32":"Ø "+ed+" → chiffré en PVC Ø32";dt=PV["32"]}
       dt=[dt[0],dt[1],dt[2],"MEU"]}
     else if(emat==="PP"){ /* v172 : Geberit Silent-pp dB20 (FACQ, remise 45 %) — vraie réf, Ø de la fiche */
       var SPP={"32":["541623","Tube Geberit Silent-pp dB20 Ø32",3.96],"40":["508025","Tube Geberit Silent-pp dB20 Ø40",3.88],"50":["509157","Tube Geberit Silent-pp dB20 Ø50",4.16]};
-      dt=SPP[ed];if(!dt){ec=85;en2=(ed==="autre"||!ed)?"Ø non précisé → chiffré en Silent-pp Ø40 (décharge : jamais de Ø32, on commence au 40)":"Ø "+ed+" → chiffré en Silent-pp Ø40 (décharge : jamais de Ø32)";dt=SPP["40"]}
+      dt=SPP[ed];if(!dt){ec=85;en2=(ed==="autre"||!ed)?"Ø non précisé → chiffré en Silent-pp Ø32":"Ø "+ed+" → chiffré en Silent-pp Ø32";dt=SPP["32"]}
       dt=[dt[0],dt[1],dt[2],"FACQ"]}
     else if(emat==="Cuivre"){ec=70;en2="Décharge cuivre : forfait indicatif"}
     else{ec=80;en2=(emat)?"Matériau décharge non standard : forfait indicatif":"Matériau décharge non précisé : forfait indicatif"}
@@ -2884,34 +2884,72 @@ function dvTpls(){try{return JSON.parse(localStorage.getItem("dv-tpl")||"[]")}ca
 function dvTplSave(){var d=dvCur();var t=dvTpls();t.push({n:d.n||"Devis type",d:{posts:JSON.parse(JSON.stringify(d.posts)),tva:d.tva,remCat:d.remCat}});try{localStorage.setItem("dv-tpl",JSON.stringify(t))}catch(e){}
  alert("Devis type « "+(d.n||"")+" » enregistré ("+t.length+" types).\nLes prochains devis partiront de là : bouton « Type ».")}
 function dvTplIns(i){var t=dvTpls();if(!t[i])return;var x=t[i].d;var d=dvNew();d.n=(t[i].n||"Devis type")+" — "+(PRJ.name||"");d.posts=JSON.parse(JSON.stringify(x.posts));d.tva=x.tva||6;d.remCat=x.remCat;DV.list.push(d);DV.cur=DV.list.length-1;dvRender()}
-function dvPrint(){ /* v162 : impression SYNTHÉTIQUE (jamais les champs de saisie) */
- var dv=dvCur(),T=dvTot(dv);
- var h="<div class='pg'><div class='phead'>"+LOGO_INLINE+"<h1>Devis — "+plEsc(PRJ.name||"-")+"</h1></div>"+
-   "<p class='pinfo'><b>Entreprise Demoité</b> · Client : <b>"+plEsc(PRJ.name||"-")+"</b> · Date : <b>"+isoDate("")+"</b></p>";
- var remPct=(dv.remCat!=null?dv.remCat:DV.cfg.remCat)||0;
- h+="<table class='rep'><tr><th>Dénomination</th><th style='width:36px'>Un.</th><th style='width:46px'>Qté</th><th style='width:70px;text-align:right'>Prix</th><th style='width:78px;text-align:right'>Somme</th></tr>";
- dv.posts.forEach(function(p,poIdx){ /* v165 : table unique façon BDH — titre du poste et son prix sur la MÊME ligne, détails en dessous, remise ligne à part */
-   if(poIdx>0)h+="<tr><td colspan='5' style='border:none;padding:0;height:16px'></td></tr>"; /* v166 : ligne vide entre les rubriques pour aérer */
+var DV_CGV="<p>Article 1 - Durée de validité des offres Sauf spécification autre, nos offres ne sont valables que durant une période de 30 jours calendrier. Nous ne sommes tenus par nos offres que si l'acceptation du client nous parvient dans ce délai. Les modifications apportées à nos offres ne sont valables que si elles sont acceptées par nous par écrit. Les photos / documentations accompagnant ou faisant partie de l'offre sont là pour illustrer le propos, mais n'ont pas de valeur contractuelle.</p><p>Article 2 - Paiement Sauf convention contraire, le prix de l'entreprise est facturé par tranches mensuelles, proportionnellement à son avancement. La TVA, autres taxes et charges, et leurs modifications, sont toujours à charge du cocontractant.</p><p>Les factures sont payables dans les 15 jours de leur envoi, à défaut de quoi les montants dus porteront, de plein droit et sans mise en demeure, intérêt au taux fixé par la loi du 2 août 2002 concernant la lutte contre le retard de paiement dans les transactions commerciales, calculé au prorata du nombre de jours de retard de paiement. De même, les montants dus et non payés par le cocontractant à l'échéance sont majorés de plein droit et sans mise en demeure d'une indemnité forfaitaire de 10 % du montant restant dû avec un minimum de 125 €. Si le donneur d'ordre est un « consommateur » au sens de l'article I 1, 2° du Code de Droit économique, les factures sont payables dans les 10 jours de leur envoi. À défaut de paiement un premier rappel gratuit sera envoyé au Donneur d'ordre par l'Entrepreneur. En cas de non-paiement dans un délai de 14 jours calendriers à compter soit du 3ème jour ouvrable suivant l'envoi dudit premier rappel gratuit, soit du jour calendrier suivant celui où le rappel a été envoyé par voie électronique, les montants impayés seront augmentés d'un intérêt de retard calculé au taux fixé par la loi du 2 août 2002 concernant la lutte contre le retard de paiement dans les transactions commerciales, au prorata du nombre de jours de retard de paiement à compter du jour calendrier suivant la date de l'envoi du rappel gratuit au consommateur. Ainsi que d'une indemnité forfaitaire égale à 1) Pour toute dette inférieure ou égale à 150 euros : 20 euros ; 2) Pour toute dette comprise entre 150,01 euros et 500 euros : 30 euros augmentés de 10% du montant restant dû sur la tranche comprise entre 150,01 et 500 euros ; 3) Pour toute dette supérieure à 500 euros : 65 euros augmentés de 5% du montant dû sur la tranche supérieure à 500 euros avec un maximum de 2000 euros. Dans le cas de non-paiement de l'acompte ou de facturation par tranches suivant état d'avancement, nous nous réservons le droit de suspendre l'exécution du chantier jusqu'au paiement intégral des arriérés, date à laquelle nous pourrons alors planifier la suite des travaux. Nos numéros de compte bancaire sont les suivants : BE87 7512 0033 9594 et BE51 3631 2834 2962. En aucun cas ils seront modifiés. C'est au client final à vérifier que le paiement a bien lieu sur un de ces deux comptes bancaires (et ceci, afin d'éviter tout doute sur une éventuelle fraude informatique).</p><p>Article 3 – Révision de prix Même en cas de forfait absolu, toute modification des salaires, charges sociales, prix des matériaux ou de leur transport, donnent lieu à une révision de prix à opérer lors de la facturation concernée des travaux exécutés selon la formule suivante : p = P x (a x s/S + b x i2021/I2021 + c). « P » est le montant des travaux réalisés et « p » ce montant révisé. « S » est le salaire horaire moyen fixé par la Commission paritaire de la construction, en vigueur au 10ème jour précédant la remise de l'offre et majoré du pourcentage global des charges sociales et assurances admis à cette date par le SPF Economie ; « s » est ce salaire horaire, enregistré avant le commencement des travaux faisant l'objet de la demande de paiement partiel, majoré du pourcentage susmentionné admis lors de cette période. « I2021 » est l'indice mensuel fixé par la Commission de la Mercuriale des Matériaux de Construction, en vigueur le 10ème jour précédant la remise de l'offre ; « i2021 » est ce même indice enregistré avant le commencement des travaux faisant l'objet de la demande de paiement partiel. « c » est un facteur fixe d'au moins 0,20. « a » et « b » sont les coefficients représentant respectivement la pondération des coûts salariaux et des coûts des matériaux dans le coût total.</p><p>Article 4 - Sujétions imprévues Notre offre tient compte des circonstances et des mesures connues et en vigueur le 10ème jour avant la date de l'offre.</p><p>Si ultérieurement devaient survenir des circonstances et mesures imprévisibles ou constitutives de force majeure et qui influencent les conditions contractuelles, les deux parties ont la possibilité de demander une révision des présentes conditions (comme une prolongation du délai et/ou le partage des frais supplémentaires).</p><p>Dans ce cas, les parties sont tenues de signifier à l'autre partie ces circonstances et mesures le plus vite possible par écrit (comme p.ex. envoi recommandé, mail, rapport du chantier, journal des travaux, sms, WhatsApp, ...). Elles s'engagent à mener des négociations de bonne foi et à les terminer dans un délai raisonnable.</p><p>Si, outre l'alinéa 2 du présent article, les circonstances et mesures susmentionnées sont de nature à entraîner une interruption des travaux, le délai d'exécution est suspendu pour la durée d'interruption, augmentée du laps de temps nécessaire à la remise en route du chantier.</p><p>Article 5 - Modifications et travaux supplémentaires Même en cas de forfait absolu, toute modification ou tout travail supplémentaire commandé par le cocontractant ainsi que la détermination du prix y afférent, nécessite l'accord préalable des deux parties et peut être prouvé par toutes voies de droit.</p><p>Article 6 - Coordination de la sécurité Sauf mention contraire, les mesures de sécurité imposées par le coordinateur de sécurité et non connues au moment de la remise de notre offre ne sont pas comprises dans le prix de celle-ci.</p><p>Les équipements pour l'accès au toit (échafaudage, échelle, etc) mis en place par l'entreprise sont pour usage exclusif du personnel de l'entreprise.</p><p>Article 7 - Jours ouvrables et délai d'exécution Sauf convention contraire expresse, nos délais d'exécution sont fixés en jours ouvrables.</p><p>Ne sont pas considérés comme jours ouvrables : les samedis, les dimanches et les jours fériés légaux, les jours de vacances annuelles et de repos compensatoire ainsi que les jours pendant lesquels le travail a, ou aurait, par suite de conditions atmosphériques ou de leurs conséquences, été rendu impossible pendant 4 heures au moins.</p><p>Les retards dans l'exécution des travaux dont nous serions seuls responsables donneront lieu au paiement d'une indemnité forfaitaire à concurrence de 40 € par jour calendrier, avec un maximum de 10% du prix des travaux. Cette indemnité n'est due que pour la période postérieure à la mise en demeure qui nous est adressée par lettre recommandée par le maître d'ouvrage.</p><p>Article 8 - Résiliation Si le maître d'ouvrage renonce entièrement ou partiellement aux travaux convenus, il est tenu, conformément à l'art. 1794 C. civ., de nous dédommager de toutes nos dépenses, de tous nos travaux et du bénéfice manqué, évalué forfaitairement à 20% du montant des travaux non exécutés, sans préjudice de notre droit à prouver notre dommage réel dans l'hypothèse où celui-ci serait plus élevé.</p><p>Article 9 - Réception(s) Dès que les travaux sont terminés, le maître d'ouvrage doit procéder à la réception des travaux. La réception a lieu lorsqu'un des éléments suivants a lieu : le paiement de la dernière facture ou la signature du document de réception. Les petites imperfections ou petites finitions inachevées dont la valeur est inférieure à 10% du montant total des travaux ne peuvent en aucun cas être invoquées pour refuser la réception provisoire. Le cas échéant, le maître d'ouvrage ne doit payer qu'à concurrence du montant des travaux acceptés.</p><p>À défaut pour le maître d'ouvrage d'assister ou de se faire valablement représenter à cette réception dans les 15 jours de la demande qui lui a été adressée, la réception provisoire est censée obtenue depuis la fin de la période de 15 jours précitée.</p><p>La réception emporte l'agrément du maître d'ouvrage sur les travaux qui lui sont délivrés et exclut tout recours de sa part pour des vices apparents. La date de la réception provisoire constitue le point de départ de la responsabilité décennale. Si nous sommes dans l'obligation de souscrire une assurance décennale, la prime est à charge du client.</p><p>Les travaux qui sont trouvés en état de réception sont présumés, jusqu'à preuve contraire, l'avoir été à la date fixée pour leur achèvement ou à la date d'achèvement réel qu'a indiqué l'entrepreneur dans sa demande de réception.</p><p>Article 10 – Documents administratifs de clôture Les documents administratifs tels que réception par organisme agréé, dossier pour prime et autres avantages, DIU, etc, ne seront délivrés qu'après paiement intégral des sommes facturées.</p><p>Article 11 - Vices cachés véniels Pendant une période de deux ans à dater de la réception provisoire, l'entrepreneur assume la responsabilité des vices cachés véniels non couverts par les articles 1792 et 2270 du Code civil. Sous peine de déchéance de la responsabilité de l'entrepreneur, le vice doit être dénoncé par le maître d'ouvrage dans les deux mois de sa découverte ou du jour où il aurait dû être connu.</p><p>Toute action de ce chef n'est toutefois recevable que si elle est intentée dans un délai d'un an à partir de la date à laquelle le maître d'ouvrage avait ou devait avoir connaissance du vice. Ce délai est toutefois suspendu durant le délai au cours duquel des négociations sérieuses ont lieu en vue de trouver une solution au problème survenu.</p><p>Article 12 - Transfert des risques Le transfert des risques visés par les articles 1788 et 1789 du Code civil s'opère au fur et à mesure de l'exécution des travaux ou de la livraison de matériaux, marchandises ou installations.</p><p>Article 13 - Réserve de propriété Même après leur incorporation, les matériaux livrés dans le cadre de cette convention demeurent la propriété de l'entrepreneur et le client n'en est que le détenteur jusqu'au paiement complet. L'entrepreneur peut démonter les matériaux et les récupérer sans autorisation du client. Ce droit s'éteint et la propriété est transférée dès que le client s'est libéré de toutes ses dettes envers l'entrepreneur.</p><p>En cas d'appel au droit de récupération, l'entrepreneur peut garder les acomptes payés à titre d'indemnisation de son dommage.</p><p>Avant d'exercer ce droit, l'entrepreneur enverra une mise en demeure écrite préalable au client pour non-respect de son obligation de paiement avant de reprendre les matériaux.</p><p>Article 14 – Traitement des données personnelles (GDPR) Nous rassemblons et traitons les données à caractère personnel reçues de votre part en vue de l'exécution du contrat, de la gestion des clients, de la comptabilité et d'activités de marketing direct. Les fondements juridiques sont l'exécution du contrat, le respect des obligations légales et réglementaires et/ou l'intérêt légitime. Le responsable de traitement est la sa BDH – 10 Rue du Châtaignier 6960 HARRE.</p><p>Ces données à caractère personnel ne seront transmises à des personnes chargées du traitement, des destinataires et/ou des tiers que dans la mesure rendue indispensable aux finalités du traitement, telles que mentionnées ci-dessus. Le client est responsable de l'exactitude des données à caractère personnel qu'il nous transmet, et s'engage à respecter le Règlement Général sur la Protection des Données vis-à-vis des personnes dont il nous a transmis les données à caractère personnel, ainsi qu'en ce qui concerne toutes les éventuelles données à caractère personnel qu'il recevrait de notre part et de nos collaborateurs.</p><p>Le client confirme qu'il a été suffisamment informé quant au traitement de ses données à caractère personnel et à ses droits en matière de regard, de rectification, de suppression et d'opposition.</p><p>Pour toute information complémentaire, veuillez-vous reporter à notre Data Protection Notice, qui est disponible sur notre site internet.</p><p>Article 15 - Litiges En cas de litige concernant la validité, l'exécution ou l'interprétation de ce contrat, les tribunaux du domicile/siège de l'entrepreneur seront seuls compétents. Si le Donneur d'ordre est un « consommateur » au sens de l'article I. 1, 2° du Code de droit économique, celui-ci pourra assigner devant les tribunaux du domicile/siège de l'entrepreneur, et pourra être assigné devant les tribunaux du domicile du consommateur.</p><p>Article 16 – Approvisionnement d'énergie sur le chantier L'énergie nécessaire aux travaux (électricité et eau) doit être fournie par le client. Dans le cas contraire, un supplément forfaitaire de 30 €/jour pourra être facturé au client.</p><p>Article 17 - Utilisation de photos de chantier Par l'acceptation de la présente offre, le maître d'ouvrage autorise l'entreprise à réaliser des photographies de chantier à des fins publicitaires et commerciales. En tout état de cause, l'entreprise veillera à ce que le maître d'ouvrage, son identité, son adresse, ne soient pas identifiables. En cas de refus, celui-ci doit être communiqué explicitement et par écrit à l'entreprise.</p><p>Article 18 – Amiante Les frais de recherche, d'analyse et d'enlèvement d'amiante éventuellement présente ne sont pas compris dans les prix, sauf stipulation contraire. Si l'entrepreneur constate la présence d'amiante dans le cadre de l'exécution des travaux, il en informera le client. Le cas échéant, les frais de recherche, d'analyse et d'enlèvement de l'amiante, ainsi que les autres dommages qui en résultent, seront à charge du client. Si ces circonstances sont de nature à entraîner une interruption des travaux, le délai d'exécution est suspendu de plein droit pour la durée d'interruption, augmentée du laps de temps nécessaire à la remise en route des activités.</p><p>Article 19 – Responsabilité extracontractuelle Pour l'application du présent article, on entend par Auxiliaires : Toute personne physique ou morale chargée par le débiteur d'une obligation contractuelle de l'exécution totale ou partielle de cette obligation et ce dans toute la chaîne des contrats.</p><p>Les Parties excluent toute responsabilité extracontractuelle l'une à l'égard de l'autre et à l'égard des Auxiliaires de l'autre Partie, pour les dommages causés par l'inexécution d'une obligation contractuelle. Cet article ne porte pas atteinte aux dispositions de la loi qui sont d'ordre public ou de droit impératif. Les Auxiliaires, en tant que tiers bénéficiaires, peuvent se prévaloir des clauses du présent article.</p>"; /* v176 : CGV DEMOITIE intégrées à l impression (extraites de Conditions générales DEMOITIE.docx, 12/2026) */
+function dvEnLettres(m){ /* v176 : montant en toutes lettres — français de Belgique (septante, nonante) */
+  var u=["","un","deux","trois","quatre","cinq","six","sept","huit","neuf","dix","onze","douze","treize","quatorze","quinze","seize","dix-sept","dix-huit","dix-neuf"],
+      d=["","","vingt","trente","quarante","cinquante","soixante","septante","quatre-vingt","nonante"];
+  function dv99(x){var dz=Math.floor(x/10),r=x%10;
+    if(x<20)return u[x];
+    if(dz===8)return"quatre-vingt"+(r===0?"s":"-"+u[r]);
+    return d[dz]+((r===1&&dz<7)?"-et-un":(r?"-"+u[r]:""))}
+  function dv999(x){var c=Math.floor(x/100),r=x%100,s="";
+    if(c===1)s="cent";else if(c>1)s=u[c]+" cent"+(r?"":"s");
+    if(r)s+=(s?" ":"")+dv99(r);
+    return s}
+  var e=Math.floor(m+0.0001),c=Math.round((m-e)*100),s="";
+  if(e===0)s="zéro";
+  else{var Mi=Math.floor(e/1000000),K=Math.floor((e%1000000)/1000),R=e%1000;
+    if(Mi)s+=dv999(Mi)+" million"+(Mi>1?"s":"")+" ";
+    if(K)s+=((K===1)?"mille":dv999(K)+" mille")+" ";
+    if(R)s+=dv999(R)+" "}
+  s=s.trim()+" euro"+(e>1?"s":"");
+  if(c)s+=" et "+dv99(c)+" cent"+(c>1?"s":"");
+  return s.charAt(0).toUpperCase()+s.slice(1)}
+function dvPrint(){ /* v176 : impression mise en page GEBAT (modèle DRM1152) : en-tête entreprise, N° d'offre, client, lieu, table MM/Un./Qté/Prix/Somme, totaux + montant en toutes lettres + CGV intégrées */
+  var dv=dvCur(),T=dvTot(dv);
+  var ref=dv.ref||"",cli=dv.client||PRJ.name||"",lieu=dv.lieu||(PRJ.adr||"").replace(/\n/g," · ");
+  var today=new Date(),val=new Date(today.getTime()+30*864e5);
+  var dFR=function(x){return x.toLocaleDateString("fr-BE")};
+  var h="<div class='pg' id='dv-p1'><div style='border-bottom:3px solid #f5b800;padding-bottom:6px;margin-bottom:10px'>"+
+   LOGO_INLINE+"<div style='display:inline-block;vertical-align:middle;margin-left:10px'>"+
+   "<div style='font-size:1.35rem;font-weight:800;color:#16324f'>Demoitié</div>"+
+   "<div style='font-size:.72rem;font-style:italic;color:#16324f'>chauffage • sanitaire • énergies renouvelables</div></div>"+
+   "<div style='font-size:.68rem;margin-top:5px;color:#333'>sa BDH - Rue du Châtaignier 10, 6960 HARRE - Tél : 086 43 37 24 - Email : info@entreprise-demoitie.be<br>"+
+   "www.entreprise-demoitie.be - TVA : BE 0472.491.651 - REP MARCHE</div>"+
+   "<div style='font-size:.68rem;font-style:italic;margin-top:2px;color:#888'>Source de confiance.</div></div>";
+  h+="<table style='width:100%;font-size:.85rem;margin-bottom:8px'>"+
+   "<tr><td style='width:50%'><b>Offre</b> : "+plEsc(dv.n||"Devis")+"</td><td><b>Le</b> : "+dFR(today)+"</td></tr>"+
+   "<tr><td><b>N° de l'offre</b> : "+plEsc(ref||"-")+"</td><td><b>Pour le compte de</b> : <b>"+plEsc(cli)+"</b></td></tr>"+
+   "<tr><td><b>Lieu des travaux</b> : "+plEsc(lieu||"-")+"</td><td></td></tr></table>";
+  var remPct=(dv.remCat!=null?dv.remCat:DV.cfg.remCat)||0;
+  h+="<table class='rep'><tr><th>Dénomination</th><th style='width:30px'>MM</th><th style='width:34px'>Un.</th><th style='width:44px'>Qté</th><th style='width:68px;text-align:right'>Prix</th><th style='width:76px;text-align:right'>Somme</th></tr>";
+  dv.posts.forEach(function(p,poIdx){
+   if(poIdx>0)h+="<tr><td colspan='6' style='border:none;padding:0;height:14px'></td></tr>";
    var other=0,details="",catRows="",hasCat=false,hasOther=false;
    p.lines.forEach(function(l){
      if(l.t==="mat"&&l.cat){hasCat=true;var q=(l.q||1),cbq=(l.cb||0)*q;
-       catRows+="<tr><td style='font-weight:700'>"+plEsc(l.d)+"</td><td>FF</td><td>"+fmt(q,2)+"</td><td style='text-align:right'>"+fmt(l.cb||0,2)+"</td><td style='text-align:right'><b>"+fmt(cbq,2)+" €</b></td></tr>";
-       catRows+="<tr style='opacity:.8'><td style='padding-left:14px'>Remise "+remPct+" % sur "+plEsc(l.d)+"</td><td>FF</td><td>−"+fmt(remPct/100,2)+"</td><td style='text-align:right'>"+fmt(l.cb||0,2)+"</td><td style='text-align:right'>−"+fmt(cbq*remPct/100,2)+" €</td></tr>"}
+       catRows+="<tr><td style='font-weight:700'>"+plEsc(l.d)+"</td><td>QF</td><td>FF</td><td>"+fmt(q,2)+"</td><td style='text-align:right'>"+fmt(l.cb||0,2)+"</td><td style='text-align:right'><b>"+fmt(cbq,2)+" €</b></td></tr>";
+       catRows+="<tr style='font-size:.82rem'><td style='padding-left:14px'>Remise "+remPct+" % sur "+plEsc(l.d)+"</td><td>QF</td><td>FF</td><td>−"+fmt(remPct/100,2)+"</td><td style='text-align:right'>"+fmt(l.cb||0,2)+"</td><td style='text-align:right'>−"+fmt(cbq*remPct/100,2)+" €</td></tr>"}
      else{hasOther=true;other+=dvLinePV(l,dv);
-       details+="<tr><td colspan='5' style='padding:1px 8px 1px 16px;font-size:.85rem;opacity:.85'>* "+plEsc(l.d)+"</td></tr>"}});
-   if(hasOther)h+="<tr><td style='font-weight:700;border-bottom:1px solid #16324f'>"+plEsc(p.nm)+"</td><td>FF</td><td>1,00</td><td style='text-align:right'>"+fmt(other,2)+"</td><td style='text-align:right'><b>"+fmt(other,2)+" €</b></td></tr>"+details;
-   else if(!hasCat)h+="<tr><td style='font-weight:700'>"+plEsc(p.nm)+"</td><td></td><td></td><td></td><td></td></tr>";
-   h+=catRows;});
- h+="</table>";
- var tvaPct=dv.tva||6;
- h+="<table class='rep' style='margin-top:8px'><tr><td>Total HTVA</td><td style='text-align:right'><b>"+fmt(T.pv,2)+" €</b></td></tr>"+
-   "<tr><td>TVA "+tvaPct+" %</td><td style='text-align:right'>"+fmt(T.pv*tvaPct/100,2)+" €</td></tr>"+
-   "<tr class='hl'><td><b>Total TTC</b></td><td style='text-align:right'><b>"+fmt(T.pv*(1+tvaPct/100),2)+" €</b></td></tr></table>";
- h+="<p class='hint' style='margin-top:8px'>Devis gratuit, valable 30 jours. Entreprise Demoité.</p></div>";
- var d=document.createElement("div");d.id="dv-report";d.innerHTML=h;document.body.appendChild(d);
- var t=document.title;try{document.title=(PRJ.name||"Devis")+"-6Monts-Devis-"+isoDate("")}catch(e){}
- document.body.classList.add("pc-dev");window.print();
- setTimeout(function(){document.body.classList.remove("pc-dev");if(d.parentNode)d.parentNode.removeChild(d);try{document.title=t}catch(e){}},800);
+       details+="<tr><td colspan='6' style='padding:1px 8px 1px 16px;font-size:.85rem;opacity:.85'>* "+plEsc(l.d)+"</td></tr>"}});
+   if(hasOther)h+="<tr><td style='font-weight:700;border-bottom:1px solid #16324f'>"+plEsc(p.nm)+"</td><td>QF</td><td>FF</td><td>1,00</td><td style='text-align:right'>"+fmt(other,2)+"</td><td style='text-align:right'><b>"+fmt(other,2)+" €</b></td></tr>"+details;
+   else if(!hasCat)h+="<tr><td style='font-weight:700'>"+plEsc(p.nm)+"</td><td></td><td></td><td></td><td></td><td></td></tr>";
+   h+=catRows});
+  h+="</table>";
+  var tvaPct=dv.tva||6,ttc=T.pv*(1+tvaPct/100);
+  h+="<table style='width:290px;margin:10px 0 0 auto;font-size:.9rem'>"+
+   "<tr><td>TOTAL HTVA ("+tvaPct+" %)</td><td style='text-align:right;width:90px'><b>"+fmt(T.pv,2)+" €</b></td></tr>"+
+   "<tr><td>TVA ("+tvaPct+" %)</td><td style='text-align:right'>"+fmt(T.pv*tvaPct/100,2)+" €</td></tr>"+
+   "<tr style='background:#16324f;color:#fff'><td style='padding:4px 8px'><b>Total</b></td><td style='text-align:right;padding:4px 8px'><b>"+fmt(ttc,2)+" €</b></td></tr></table>"+
+   "<p style='font-size:.82rem;font-style:italic;text-align:right'>"+dvEnLettres(ttc)+"</p>";
+  h+="<div style='font-size:.8rem;margin-top:12px;border-top:1px solid #999;padding-top:8px'>"+
+   "<b>DERNIERS DETAILS :</b><br>* Délai : à convenir.<br>* Offre valable jusqu'au "+dFR(val)+"<br>"+
+   "* L'acceptation du présent devis entraîne acceptation de nos conditions générales ci-jointes, dont le client reconnaît avoir pris connaissance.</div></div>";
+  h+="<div class='pg' style='page-break-before:always'><h2 style='color:#16324f'>Conditions générales</h2><div style='font-size:.76rem;line-height:1.45'>"+DV_CGV+"</div></div>";
+  var dd=document.createElement("div");dd.id="dv-report";dd.innerHTML=h;document.body.appendChild(dd);
+  var t=document.title;try{document.title=(ref||"Devis")+"-"+(PRJ.name||"")+"-6Monts"}catch(e){}
+  document.body.classList.add("pc-dev");window.print();
+  setTimeout(function(){document.body.classList.remove("pc-dev");if(dd.parentNode)dd.parentNode.removeChild(dd);try{document.title=t}catch(e){}},800);
 }
 
 // --- UI wiring
@@ -3253,13 +3291,6 @@ function boVolOf(l){ /* v174 : volume parsé du libellé (heuristique, ordre = f
   m=l.match(/nibette\s+(\d)\b/);if(m)return parseInt(m[1],10);
   m=l.match(/vpb\s*s?(\d{3})/);if(m)return parseInt(m[1],10);
   return 0}
-var BO_DIAS={Multicouche:["16","20","25","32"],Cuivre:["15","18","22","28"],PP:["20","25","32","40"],PVC:["32","40","50"],PER:["16","20","25"]}; /* v177 : Ø standard PAR MATÉRIAU (les 16/20/22/25/28/32 étaient des Ø multicouche, pas cuivre) */
-function boFillDia(){ /* v177 : la liste des Ø tuyauterie suit le matériau choisi */
-  var d=$("bo-pipe-d");if(!d)return;var m=($("bo-pipe-mat")||{}).value||"";
-  var cur=d.value;
-  var l=BO_DIAS[m]||["16","20","22","25","28","32"];
-  var h="<option value=''>— Ø —</option>";l.forEach(function(x){h+="<option>"+x+"</option>"});h+="<option value='autre'>Autre</option>";
-  d.innerHTML=h;var ops=d.options||[];for(var i=0;i<ops.length;i++){if(ops[i].value===cur){d.value=cur;break}}}
 function boFillModeles(){ /* v174 : modèles PIOCHÉS DANS LE CATALOGUE FACQ CHARGÉ (source vivante) — DV_BOILERS embarqué = repli offline */
   var e=$("bo-newmode");if(!e)return;
   var ty=$("bo-type")?$("bo-type").value:"",vo=$("bo-volume")?$("bo-volume").value:"";
@@ -3269,10 +3300,10 @@ function boFillModeles(){ /* v174 : modèles PIOCHÉS DANS LE CATALOGUE FACQ CHA
     var seen={};
     DV_BIG.facq.forEach(function(x){
       var prov=(x.p||"").toLowerCase(),lbl=(x.d||"").toLowerCase();
-      if(/boiler|chauffe|ballon/.test(prov)&&/boiler|chauffe-?eau|thermodyn|explorer|calypso|magna|veq|rbk|rbe|stora|lineo|zeneo|nanto|actostor|vpa|vpb|psh/.test(lbl)&&(x.b>0)){
+      if(/boiler|chauffe|ballon/.test(prov)&&/boiler|chauffe-eau/.test(lbl)&&(x.b>0)){
         var key=lbl.replace(/[^a-z0-9]/g,"").slice(0,28);
         if(seen[key])return;seen[key]=1;
-        var isThd=/thermodyn|magna aqua|boiler pour pac|calypso|explorer/.test(lbl);
+        var isThd=/thermodyn|magna aqua|boiler pour pac|calypso/.test(lbl);
         var v=boVolOf(x.d);
         if(ty==="elec"&&isThd)return;if(ty==="thd"&&!isThd)return;if(vo&&String(v)!==vo)return;
         src.push([x.i,x.d,x.p,x.b,isThd?"thd":"elec",v])}});
@@ -3290,20 +3321,6 @@ function boFillModeles(){ /* v174 : modèles PIOCHÉS DANS LE CATALOGUE FACQ CHA
   var ops=e.options||[];for(var i=0;i<ops.length;i++){if(ops[i].value===cur){e.value=cur;break}}
   boModeInfo()}
 function boModeInfo(){var e=$("bo-newmode"),i=$("bo-newmode-info");if(!e||!i)return;var c=dvFind(e.value);i.textContent=c?("Réf FACQ "+c[1]+" · catalogue "+fmt(c[4],2)+" € · prix d'achat "+fmt(c[3],2)+" €"):""}
-function boSearchModeles(){ /* v176 : recherche dans la bibliothèque FACQ chargée si le modèle n'est pas dans la liste déroulante (retour Marc : Explorer v5 absent du scan) */
-  var q=(($("bo-newsearch")||{}).value||"").trim().toLowerCase();
-  if(q.length<2){boFillModeles();return}
-  var e=$("bo-newmode");if(!e)return;var cur=e.value;
-  var h="<option value=''>— résultats de recherche —</option>",n=0,seen={};
-  var pool=(DV_BIG.facq&&DV_BIG.facq.length)?DV_BIG.facq.map(function(x){return[x.i,x.d,x.p,x.b]}):DV_BOILERS.map(function(b){return[b[1],b[2],b[3],b[4]]});
-  pool.forEach(function(x){if(n>=30)return;if(!(x[3]>0))return;
-    var lbl=(x[1]||"").toLowerCase(),prov=(x[2]||"").toLowerCase();
-    if(lbl.indexOf(q)<0&&prov.indexOf(q)<0)return;
-    var key=lbl.replace(/[^a-z0-9]/g,"").slice(0,28);if(seen[key])return;seen[key]=1;n++;
-    h+="<option value='FACQ."+x[0]+"'>"+plEsc(x[1])+" — "+fmt(x[3],0)+" €</option>"});
-  if(!n)h+="<option value='' disabled>— rien trouvé pour « "+plEsc(q)+" » (catalogues chargés ? bouton 📥 du module Devis) —</option>";
-  e.innerHTML=h;var ops=e.options||[];for(var i=0;i<ops.length;i++){if(ops[i].value===cur){e.value=cur;break}}
-  boModeInfo()}
 function boModeLbl(){var e=$("bo-newmode");if(!e||!e.value)return"";var c=dvFind(e.value);return c?c[2]:""}
 function boCalc(){
   var n=parseInt($("bo-users").value)||0;
@@ -7638,13 +7655,6 @@ function mergeImported(imported){
     Object.keys(imp).forEach(function(p){all[p]=imp[p];n++});
     localStorage.setItem(k,JSON.stringify(all));
   });
-  ["dv-lib","dv-tpl"].forEach(function(k){ /* v178 : bibliothèque de postes + devis types dans les sauvegardes (tableaux, fusion par ajout) */
-    var imp=imported[k];if(!imp||!Array.isArray(imp))return;
-    var cur=JSON.parse(localStorage.getItem(k)||"[]");
-    if(!Array.isArray(cur))cur=[];
-    imp.forEach(function(x){if(x){cur.push(x);n++}});
-    localStorage.setItem(k,JSON.stringify(cur));
-  });
   return n;
 }
 var G_CLIENT_ID="302899830933-6siuqe0n15pp51oelps0f53rpe5sl3u4.apps.googleusercontent.com";
@@ -7667,7 +7677,6 @@ function allCounts(all){ // nombre d'éléments par module dans un jeu de donné
 function allData(){
   var all={_app:APP_VER,_ts:Date.now()};
   ["vc-list","bo-list","wb-list","pl-list","prj-list"].forEach(function(k){all[k]=JSON.parse(localStorage.getItem(k)||"{}")});
-  ["dv-lib","dv-tpl"].forEach(function(k){all[k]=JSON.parse(localStorage.getItem(k)||"[]")}); /* v178 : bibliothèque de postes + devis types */
   return all;
 }
 // --- v125 : le Drive est la mémoire principale, le navigateur garde une copie locale (cache de synchro) ---
@@ -7795,7 +7804,7 @@ function importAll(inp){
     try{
       var n=mergeImported(JSON.parse(r.result));
       loadList();loadBoList();loadBoisList();loadPlList();prjListRefresh();
-      alert("Import complet : "+n+" élément(s) ajouté(s)/mis à jour ✓ (projets + chauffage + fiches + plans + postes/devis types)");
+      alert("Import complet : "+n+" élément(s) ajouté(s)/mis à jour ✓ (projets + chauffage + fiches + plans)");
     }catch(e){alert("Fichier invalide : "+e.message)}
     inp.value="";
   };
@@ -7823,7 +7832,7 @@ function importData(key,inp,after){
   r.readAsText(f);
 }
 
-$("b-table").querySelector("tbody").innerHTML="";calc();boCalc();loadBoList();boFillDia();
+$("b-table").querySelector("tbody").innerHTML="";calc();boCalc();loadBoList();
 var DEFV={};document.querySelectorAll("input,select,textarea").forEach(function(el){if(el.id)DEFV[el.id]=(el.type==="checkbox")?el.checked:el.value}); // valeurs par défaut pour prjReset (tâche I)
 if(PRJ.name&&$("prj-name"))$("prj-name").value=PRJ.name;prjBanner();prjListRefresh();
 </script>
