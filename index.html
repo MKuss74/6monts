@@ -2905,47 +2905,65 @@ function dvEnLettres(m){ /* v176 : montant en toutes lettres — français de Be
   s=s.trim()+" euro"+(e>1?"s":"");
   if(c)s+=" et "+dv99(c)+" cent"+(c>1?"s":"");
   return s.charAt(0).toUpperCase()+s.slice(1)}
-function dvPrint(){ /* v176 : impression mise en page GEBAT (modèle DRM1152) : en-tête entreprise, N° d'offre, client, lieu, table MM/Un./Qté/Prix/Somme, totaux + montant en toutes lettres + CGV intégrées */
+var DV_LOGO='<img src="data:image/jpeg;base64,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" style="height:52px;vertical-align:middle">'; /* v177 : vrai logo Demoitié extrait du devis GEBAT DRM1148 */
+function dvPrint(){ /* v177 : impression COPIE CONFORME du devis Demoitié GEBAT (modèle DRM1148) : logo Demoitié, ordre des champs, 7 colonnes avec Prix (%TVA), TVA par ligne, totaux multi-TVA, montant en lettres, CGV */
   var dv=dvCur(),T=dvTot(dv);
   var ref=dv.ref||"",cli=dv.client||PRJ.name||"",lieu=dv.lieu||(PRJ.adr||"").replace(/\n/g," · ");
   var today=new Date(),val=new Date(today.getTime()+30*864e5);
   var dFR=function(x){return x.toLocaleDateString("fr-BE")};
-  var h="<div class='pg' id='dv-p1'><div style='border-bottom:3px solid #f5b800;padding-bottom:6px;margin-bottom:10px'>"+
-   LOGO_INLINE+"<div style='display:inline-block;vertical-align:middle;margin-left:10px'>"+
-   "<div style='font-size:1.35rem;font-weight:800;color:#16324f'>Demoitié</div>"+
-   "<div style='font-size:.72rem;font-style:italic;color:#16324f'>chauffage • sanitaire • énergies renouvelables</div></div>"+
-   "<div style='font-size:.68rem;margin-top:5px;color:#333'>sa BDH - Rue du Châtaignier 10, 6960 HARRE - Tél : 086 43 37 24 - Email : info@entreprise-demoitie.be<br>"+
+  var h="<div class='pg'><div style='margin-bottom:10px'>"+
+   DV_LOGO+
+   "<div style='font-size:.85rem;font-style:italic;color:#333;margin:2px 0 4px 0'>chauffage • sanitaire • énergies renouvelables</div>"+
+   "<div style='font-size:.72rem;color:#333'>sa BDH - Rue du Châtaignier 10, 6960 HARRE - Tél : 086 43 37 24 - Email : info@entreprise-demoitie.be<br>"+
    "www.entreprise-demoitie.be - TVA : BE 0472.491.651 - REP MARCHE</div>"+
-   "<div style='font-size:.68rem;font-style:italic;margin-top:2px;color:#888'>Source de confiance.</div></div>";
-  h+="<table style='width:100%;font-size:.85rem;margin-bottom:8px'>"+
-   "<tr><td style='width:50%'><b>Offre</b> : "+plEsc(dv.n||"Devis")+"</td><td><b>Le</b> : "+dFR(today)+"</td></tr>"+
-   "<tr><td><b>N° de l'offre</b> : "+plEsc(ref||"-")+"</td><td><b>Pour le compte de</b> : <b>"+plEsc(cli)+"</b></td></tr>"+
-   "<tr><td><b>Lieu des travaux</b> : "+plEsc(lieu||"-")+"</td><td></td></tr></table>";
+   "<div style='font-size:.72rem;font-style:italic;color:#666'>Source de confiance.</div></div>";
+  h+="<h1 style='font-size:1.5rem;color:#000;margin:6px 0'>"+plEsc(dv.n||"Devis")+"</h1>";
+  h+="<table style='width:100%;font-size:.85rem;margin:4px 0 10px 0'>"+
+   "<tr><td style='width:60%'><b>Lieu des travaux:</b> "+plEsc(lieu||"")+"</td><td><b>Le</b> "+dFR(today)+"</td></tr>"+
+   "<tr><td><b>Pour le compte de:</b> "+plEsc(cli||"")+"</td><td><b>N° de l'offre:</b> "+plEsc(ref||"")+"</td></tr></table>";
   var remPct=(dv.remCat!=null?dv.remCat:DV.cfg.remCat)||0;
-  h+="<table class='rep'><tr><th>Dénomination</th><th style='width:30px'>MM</th><th style='width:34px'>Un.</th><th style='width:44px'>Qté</th><th style='width:68px;text-align:right'>Prix</th><th style='width:76px;text-align:right'>Somme</th></tr>";
+  var defTva=dv.tva||6;
+  h+="<table style='width:100%;border-collapse:collapse;font-size:.82rem'><tr style='border-bottom:2px solid #000'>"+
+   "<th style='text-align:left;border-bottom:2px solid #000;padding:3px 4px'>Dénomination</th>"+
+   "<th style='border-bottom:2px solid #000;padding:3px'>MM</th><th style='border-bottom:2px solid #000;padding:3px'>Un.</th>"+
+   "<th style='border-bottom:2px solid #000;padding:3px'>Qté</th>"+
+   "<th style='text-align:right;border-bottom:2px solid #000;padding:3px'>Prix (%TVA)</th>"+
+   "<th style='text-align:right;border-bottom:2px solid #000;padding:3px'>Somme</th>"+
+   "<th style='text-align:right;border-bottom:2px solid #000;padding:3px'>Somme</th></tr>";
+  function escRow(cells){return "<tr>"+cells.map(function(c){return "<td style='padding:2px 4px;vertical-align:top"+(c.al?"':text-align:"+c.al:"")+"'>"+c.h+"</td>"}).join("")+"</tr>"}
+  function row(cells,bold){return "<tr>"+cells.map(function(c,i){
+    var st="padding:2px 4px;vertical-align:top";
+    if(i>=4)st+=";text-align:right";
+    if(c.st)st+=";"+c.st;
+    if(c.bd)st+=";font-weight:700";
+    return "<td style='"+st+"'>"+c.h+"</td>"}).join("")+"</tr>"}
   dv.posts.forEach(function(p,poIdx){
-   if(poIdx>0)h+="<tr><td colspan='6' style='border:none;padding:0;height:14px'></td></tr>";
-   var other=0,details="",catRows="",hasCat=false,hasOther=false;
+   if(poIdx>0)h+="<tr><td colspan='7' style='padding:6px 0'></td></tr>";
+   var sp=0,det="",cat="",groups={};
    p.lines.forEach(function(l){
-     if(l.t==="mat"&&l.cat){hasCat=true;var q=(l.q||1),cbq=(l.cb||0)*q;
-       catRows+="<tr><td style='font-weight:700'>"+plEsc(l.d)+"</td><td>QF</td><td>FF</td><td>"+fmt(q,2)+"</td><td style='text-align:right'>"+fmt(l.cb||0,2)+"</td><td style='text-align:right'><b>"+fmt(cbq,2)+" €</b></td></tr>";
-       catRows+="<tr style='font-size:.82rem'><td style='padding-left:14px'>Remise "+remPct+" % sur "+plEsc(l.d)+"</td><td>QF</td><td>FF</td><td>−"+fmt(remPct/100,2)+"</td><td style='text-align:right'>"+fmt(l.cb||0,2)+"</td><td style='text-align:right'>−"+fmt(cbq*remPct/100,2)+" €</td></tr>"}
-     else{hasOther=true;other+=dvLinePV(l,dv);
-       details+="<tr><td colspan='6' style='padding:1px 8px 1px 16px;font-size:.85rem;opacity:.85'>* "+plEsc(l.d)+"</td></tr>"}});
-   if(hasOther)h+="<tr><td style='font-weight:700;border-bottom:1px solid #16324f'>"+plEsc(p.nm)+"</td><td>QF</td><td>FF</td><td>1,00</td><td style='text-align:right'>"+fmt(other,2)+"</td><td style='text-align:right'><b>"+fmt(other,2)+" €</b></td></tr>"+details;
-   else if(!hasCat)h+="<tr><td style='font-weight:700'>"+plEsc(p.nm)+"</td><td></td><td></td><td></td><td></td><td></td></tr>";
-   h+=catRows});
-  h+="</table>";
-  var tvaPct=dv.tva||6,ttc=T.pv*(1+tvaPct/100);
-  h+="<table style='width:290px;margin:10px 0 0 auto;font-size:.9rem'>"+
-   "<tr><td>TOTAL HTVA ("+tvaPct+" %)</td><td style='text-align:right;width:90px'><b>"+fmt(T.pv,2)+" €</b></td></tr>"+
-   "<tr><td>TVA ("+tvaPct+" %)</td><td style='text-align:right'>"+fmt(T.pv*tvaPct/100,2)+" €</td></tr>"+
-   "<tr style='background:#16324f;color:#fff'><td style='padding:4px 8px'><b>Total</b></td><td style='text-align:right;padding:4px 8px'><b>"+fmt(ttc,2)+" €</b></td></tr></table>"+
-   "<p style='font-size:.82rem;font-style:italic;text-align:right'>"+dvEnLettres(ttc)+"</p>";
-  h+="<div style='font-size:.8rem;margin-top:12px;border-top:1px solid #999;padding-top:8px'>"+
-   "<b>DERNIERS DETAILS :</b><br>* Délai : à convenir.<br>* Offre valable jusqu'au "+dFR(val)+"<br>"+
-   "* L'acceptation du présent devis entraîne acceptation de nos conditions générales ci-jointes, dont le client reconnaît avoir pris connaissance.</div></div>";
-  h+="<div class='pg' style='page-break-before:always'><h2 style='color:#16324f'>Conditions générales</h2><div style='font-size:.76rem;line-height:1.45'>"+DV_CGV+"</div></div>";
+     var tv=(l.tva!=null?l.tva:defTva);
+     var pv1=dvLinePV(l,dv);sp+=pv1;
+     groups[tv]=(groups[tv]||0)+pv1;
+     if(l.t==="mat"&&l.cat){var q=(l.q||1),cbq=(l.cb||0)*q;
+       cat+=row([{h:plEsc(l.d),bd:1},{h:"QF"},{h:"FF"},{h:fmt(q,2)},{h:fmt(l.cb||0,2)+" ("+tv+"%)"},{h:fmt(cbq,2)+" €",bd:1},{h:""}]);
+       cat+=row([{h:"<span style='padding-left:14px;font-size:.85em'>Remise "+remPct+" % sur "+plEsc(l.d)+"</span>",st:""},{h:"QF"},{h:"FF"},{h:"−"+fmt(remPct/100,2)},{h:fmt(l.cb||0,2)+" ("+tv+"%)"},{h:"−"+fmt(cbq*remPct/100,2)+" €"},{h:""}])}
+     else{det+=row([{h:"* "+plEsc(l.d),st:"color:#333"},{h:""},{h:""},{h:""},{h:""},{h:""},{h:""}])}});
+   h+=row([{h:plEsc(p.nm),bd:1},{h:"QF"},{h:"FF"},{h:"1,00"},{h:fmt(sp,2)+" ("+(function(){var r=[];for(var k in groups)r.push(k+"%");return r.join(" + ")})()+")"},{h:fmt(sp,2)+" €",bd:1},{h:""}]);
+   h+=det+cat});
+  h+="<tr><td colspan='7' style='padding:8px 0'></td></tr>";
+  h+=row([{h:"<b>DERNIERS DETAILS:</b>"},{h:""},{h:""},{h:""},{h:""},{h:""},{h:""}]);
+  h+=row([{h:"Délai à convenir"},{h:""},{h:""},{h:""},{h:""},{h:""},{h:""}]);
+  h+=row([{h:"Offre valable jusqu'au "+dFR(val)},{h:""},{h:""},{h:""},{h:""},{h:""},{h:""}]);
+  var byTva={},tot=0;
+  dv.posts.forEach(function(p){p.lines.forEach(function(l){var tv=(l.tva!=null?l.tva:defTva),pv1=dvLinePV(l,dv);if(l.t==="mat"&&l.cat)pv1=pv1;byTva[tv]=(byTva[tv]||0)+pv1;tot+=pv1})});
+  Object.keys(byTva).sort().forEach(function(tv){
+    h+=row([{h:"TOTAL HTVA ("+tv+"%)",bd:1},{h:""},{h:""},{h:""},{h:""},{h:fmt(byTva[tv],2)+" €",bd:1},{h:""}]);
+    h+=row([{h:"TVA ("+tv+"%)"},{h:""},{h:""},{h:""},{h:""},{h:fmt(byTva[tv]*tv/100,2)+" €"},{h:""}])});
+  var ttc=tot+Object.keys(byTva).reduce(function(a,t){return a+byTva[t]*t/100},0);
+  h+=row([{h:"<b>Total</b>",bd:1},{h:""},{h:""},{h:""},{h:""},{h:"<b>"+fmt(ttc,2)+" €</b>",bd:1},{h:""}]);
+  h+=row([{h:dvEnLettres(ttc),st:"font-style:italic"},{h:""},{h:""},{h:""},{h:""},{h:""},{h:""}]);
+  h+="</table></div>";
+  h+="<div class='pg' style='page-break-before:always'><h2 style='color:#000'>Conditions générales</h2><div style='font-size:.76rem;line-height:1.45'>"+DV_CGV+"</div></div>";
   var dd=document.createElement("div");dd.id="dv-report";dd.innerHTML=h;document.body.appendChild(dd);
   var t=document.title;try{document.title=(ref||"Devis")+"-"+(PRJ.name||"")+"-6Monts"}catch(e){}
   document.body.classList.add("pc-dev");window.print();
