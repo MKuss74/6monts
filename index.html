@@ -8,6 +8,7 @@
 
 
 
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -1543,7 +1544,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v184 · 17/12/2026 (CLIM : saisie manuelle = surface × HsP, volume calculé automatiquement ; migration des anciens projets)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v185 · 16/12/2026 (CLIM : unités intérieures 1,6 kW Etherea Z et TZ Compact ajoutées au catalogue, prix biblio Gebat)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -5984,7 +5985,8 @@ function climPrint(){ /* v159x : impression SYNTHÉTIQUE style fiche chantier �
   setTimeout(function(){document.body.classList.remove("pc-clim");try{document.title=t}catch(e){}},800);
 } /* v159p : {name,fl,area,vol,wins,ratio,on,ui,len,grp} + 2 groupes A/B avec chacun son unité extérieure */
 /* v159p : catalogue Panasonic (liste de prix ACCUBEL 07/2026, RAC hors BZ) — muraux + consoles */
-var CLIM_IN=[ /* g=gamme, kW froid, pr=prix RRP €, dim=dimensions HxLxP mm, dg=Ø gaz (fiche technique p.185/187) */
+var CLIM_IN=[ /* g=gamme, kW froid, pr=prix € (RRP ACCUBEL 07/2026 ; 1,6 kW = tarif HT biblio Gebat), dim=dimensions HxLxP mm, dg=Ø gaz (fiche technique p.185/187) */
+ {g:"Mural TZ Compact",ref:"CS-MTZ16CKE",kw:1.6,pr:233.2,dim:"290x765x214",dg:"3/8"}, /* v185 : 1,6 kW multi-split, tarif HT biblio Gebat CLMULINTTZC016 */
  {g:"Mural TZ Compact",ref:"CS-TZ20CKEW",kw:2,pr:431,dim:"290x765x214",dg:"3/8"},
  {g:"Mural TZ Compact",ref:"CS-TZ25CKEW",kw:2.5,pr:509,dim:"290x765x214",dg:"3/8"},
  {g:"Mural TZ Compact",ref:"CS-TZ35CKEW",kw:3.5,pr:607,dim:"290x765x214",dg:"3/8"},
@@ -5992,6 +5994,7 @@ var CLIM_IN=[ /* g=gamme, kW froid, pr=prix RRP €, dim=dimensions HxLxP mm, dg
  {g:"Mural TZ Compact",ref:"CS-TZ50CKEW",kw:5,pr:898,dim:"290x765x214",dg:"3/8"},
  {g:"Mural TZ Compact",ref:"CS-TZ60CKEW",kw:6,pr:1135,dim:"295x1060x249",dg:"3/8"},
  {g:"Mural TZ Compact",ref:"CS-TZ71CKEW",kw:7.1,pr:1509,dim:"295x1060x249",dg:"1/2"},
+ {g:"Mural Etherea Z blanc mat",ref:"CS-MZ16CKE",kw:1.6,pr:275,dim:"295x870x229",dg:"3/8"}, /* v185 : 1,6 kW multi-split, tarif HT biblio Gebat CLMULINTETB016 */
  {g:"Mural Etherea Z blanc mat",ref:"CS-Z20CKEW",kw:2,pr:609,dim:"295x870x229",dg:"3/8"},
  {g:"Mural Etherea Z blanc mat",ref:"CS-Z25CKEW",kw:2.5,pr:685,dim:"295x870x229",dg:"3/8"},
  {g:"Mural Etherea Z blanc mat",ref:"CS-Z35CKEW",kw:3.5,pr:842,dim:"295x870x229",dg:"3/8"},
