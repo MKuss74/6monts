@@ -3,6 +3,7 @@
 
 
 
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -1519,7 +1520,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v182b · 16/12/2026 (Collecteurs : tuile d'accueil du module + contour jaune quand le projet l'utilise)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v182c · 16/12/2026 (Collecteurs : correctif nouveau puisage invisible — la ligne apparaît immédiatement, sans compteur tant que l'appareil n'est pas choisi)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -6168,9 +6169,10 @@ function sanCell(inp){var k=inp.dataset.k,ri=(inp.dataset.r!=null)?parseInt(inp.
 function sanToggleEp(ri){if(!SAN.rows[ri])return;SAN.rows[ri].ep=!SAN.rows[ri].ep;sanRender()}
 function sanCalc(ci){ /* numérota + débits d'un collecteur : départs EF/EC/EP + Ø alimentation */
   var nEF=0,nEC=0,nEP=0,rows=[],qEF=0,qEC=0,qEP=0;
-  SAN.rows.forEach(function(r,ri2){if(r.c!==ci)return;var a=sanAp(r.ap);if(!a)return;
-    var d=(r.dp>0)?r.dp:a.d,nom=((a.n||"").trim()+" "+(r.piece||"")).trim();
-    var o={nom:nom,d:d,ef:false,ec:false,ep:false,iEF:0,iEC:0,iEP:0,eu:a.eu,ty:a.ty,q:a.q,_ri:ri2,_ap:r.ap,_piece:r.piece,_ep:!!r.ep,_dp:(r.dp>0)?r.dp:0};
+  SAN.rows.forEach(function(r,ri2){if(r.c!==ci)return;var a=sanAp(r.ap);
+    var d=(r.dp>0)?r.dp:(a?a.d:0),nom=((a?a.n:r.ap||"")+" "+(r.piece||"")).trim()||"?";
+    var o={nom:nom,d:d,ef:false,ec:false,ep:false,iEF:0,iEC:0,iEP:0,eu:a?a.eu:0,ty:a?a.ty:"",q:a?a.q:0,_ri:ri2,_ap:r.ap,_piece:r.piece,_ep:!!r.ep,_dp:(r.dp>0)?r.dp:0};
+    if(!a){o.unk=true;rows.push(o);return} /* v182c : puisage sans appareil (nouvelle ligne ou biblio supprimée) : rendu mais non compté */
     if(r.ep){nEP++;o.ep=true;o.iEP=nEP;qEP+=a.q}
     else{if(a.ef){nEF++;o.ef=true;o.iEF=nEF;qEF+=a.q}
          if(a.ec){nEC++;o.ec=true;o.iEC=nEC;qEC+=a.q}}
@@ -6206,7 +6208,7 @@ function sanRender(){
         "<td><select data-r='"+ri+"' data-k='ap' onchange='sanCell(this)' style='width:100%;min-width:150px'><option value=''>— appareil —</option>"+sanApAll().map(function(a){return "<option value='"+a.n+"'"+(o._ap===a.n?" selected":"")+">"+a.n+"</option>"}).join("")+"</select></td>"+
         "<td><input type='text' value='"+ppEsc(o._piece)+"' data-r='"+ri+"' data-k='piece' onchange='sanCell(this)' placeholder='ex. RdC, SdB parents' style='width:100%'></td>"+
         "<td style='text-align:center'><input type='checkbox'"+(o._ep?" checked":"")+" onchange='sanToggleEp("+ri+")' title=\"Eau de pluie : le puisage quitte le collecteur EF pour le collecteur EP\"></td>"+
-        "<td>"+(o._dp>0?("<b>"+o._dp+"</b> (perso)"):("<b>"+o.d+"</b>"))+"</td>"+
+        "<td>"+(o._dp>0?("<b>"+o._dp+"</b> (perso)"):((o.unk&&!o.d)?"—":("<b>"+o.d+"</b>")))+"</td>"+
         "<td><button class='minor' style='margin:0;padding:2px 8px' onclick='sanDelRow("+ri+")'>✕</button></td></tr>";
     });
     h+="</tbody></table></div>";
