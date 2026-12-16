@@ -5,6 +5,7 @@
 
 
 
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -1521,7 +1522,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v182d · 16/12/2026 (Collecteurs : nom de fichier d'impression « Collecteurs sanitaires » au lieu de « Module »)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v182e · 16/12/2026 (Collecteurs : le presse-papier ne contient plus que la légende et les puisages — compteurs Alim/points EU uniquement à l'écran)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -6228,20 +6229,10 @@ function sanRender(){
     "<div><div class='lab' style='color:#1e7d4f'>Départs EP</div><div class='val' style='color:#1e7d4f'>"+tEP+"</div></div>"+
     "<div><div class='lab'>Puisages</div><div class='val'>"+SAN.rows.length+"</div></div>":"";
 }
-function sanGebatTxt(ci){ /* EXACTEMENT le format de la fiche : bloc texte + compteurs */
-  var S=sanCalc(ci),c=SAN.cols[ci]||{};
+function sanGebatTxt(ci){ /* v182e : EXACTEMENT la cellule « à coller dans Gebat » de la fiche Excel : légende + puisages. Les compteurs (Alim / points EU) restent à l'écran (bandeau collecteur + résumé global), pas dans le presse-papier */
+  var S=sanCalc(ci);
   var t="(EC) = Eau chaude / (EF) = Eau froide / (EP) = Eau de pluie";
   S.rows.forEach(function(o){var m=o.ep?"(EP)":(o.ef&&o.ec?"(EF + EC)":(o.ef?"(EF)":""));if(m)t+="\n* "+o.nom+" "+m});
-  var Cnt=sanGebatCnt(S);var n20=Cnt.n20,n16=Cnt.n16,nEF16=Cnt.nEF16,nWC=Cnt.nWC,n50=Cnt.n50,nEN=Cnt.nEN,nAP=Cnt.nAP;
-  t+="\n\nGebat Alim EF + EC :";
-  t+="\nNbe puisages EF+EC Ø20 : "+n20;
-  t+="\nNbe puisages EF+EC Ø16 : "+n16;
-  t+="\nNbe puisages EF Ø16 : "+nEF16;
-  t+="\nGebat Nbe de points EU :";
-  t+="\nNbe de WC (90) : "+nWC;
-  t+="\nNbe de douches (50) : "+n50;
-  t+="\nNbe de lavabos (40 EN) : "+nEN;
-  t+="\nNbe de EF seul (40 AP) : "+nAP;
   return t;
 }
 function sanBiblioRender(){ /* v182 : bibliothèque d'appareils personnalisés (localStorage san-ap-list) */
