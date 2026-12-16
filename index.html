@@ -1,5 +1,6 @@
 
 
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -171,7 +172,7 @@ del{opacity:.55}
 @media print{nav,header button,.noprint{display:none}section{display:block!important}header{background:#fff;color:#16324f;box-shadow:none;border-bottom:2px solid #f5b800}header .sub{opacity:.7}body.pc-boiler section:not(#s-boiler){display:none!important}body.pc-bois section:not(#s-bois){display:none!important}body.pc-pel section:not(#s-pel){display:none!important}body.pc-chauf #s-boiler{display:none!important}body.pc-plan section:not(#s-plans){display:none!important}body.pc-chauf section:not(#s-chauf){display:none!important}} /* v116 : le rapport besoin thermique imprime SEUL, pas les fiches/plan/clim */
 @media print{body.pc-pp section{display:none!important}body.pc-pp #subnav{display:none!important}body.pc-pp #s-chauf{display:block!important}body.pc-pp #s-chauf>*:not(#pp-report){display:none!important}body.pc-pp #pp-report{display:block!important}} #em-report{display:none} @media print{body.pc-em section{display:none!important}body.pc-em #subnav{display:none!important}body.pc-em #s-em{display:block!important}body.pc-em #s-em>*:not(#em-report){display:none!important}body.pc-em #em-report{display:block!important}} /* v155p : impression du récap émetteurs seul */ /* v135 : le pièce par pièce imprime seul (ou avec l'étude si confirmé) */
 @media print{body.pc-hyd section{display:none!important}body.pc-hyd #subnav{display:none!important}body.pc-hyd #hyd-print{display:block!important}body.pc-hyd header button{display:none!important}}
-@media print{body.pc-dev section{display:none!important}body.pc-dev #subnav{display:none!important}body.pc-dev #dv-report{display:block!important}body.pc-dev header button{display:none!important}} @media print{body.pc-clim section{display:none!important}body.pc-clim #subnav{display:none!important}body.pc-clim #s-clim{display:block!important}body.pc-clim #s-clim .noprint{display:none!important}body.pc-clim header button{display:none!important}body.pc-clim #s-clim .card>*:not(#clim-print){display:none!important}body.pc-clim #s-clim #clim-print{display:block!important}} @media print{#pp-report .rep{font-size:.72rem}#pp-report .rep th{padding:2px 6px;font-size:.72rem}#pp-report .rep td{padding:1px 6px}}
+@media print{body.pc-dev section{display:none!important}body.pc-dev #subnav{display:none!important}body.pc-dev #dv-report{display:block!important}body.pc-dev header button{display:none!important}} @media print{body.pc-clim section{display:none!important}body.pc-clim #subnav{display:none!important}body.pc-clim #s-clim{display:block!important}body.pc-clim #s-clim .noprint{display:none!important}body.pc-clim header button{display:none!important}body.pc-clim #s-clim .card>*:not(#clim-print){display:none!important}body.pc-clim #s-clim #clim-print{display:block!important}} @media print{body.pc-san section{display:none!important}body.pc-san #subnav{display:none!important}body.pc-san #s-san{display:block!important}body.pc-san #s-san .noprint{display:none!important}body.pc-san header button{display:none!important}body.pc-san #s-san .card>*:not(#san-print){display:none!important}body.pc-san #s-san #san-print{display:block!important}} @media print{#pp-report .rep{font-size:.72rem}#pp-report .rep th{padding:2px 6px;font-size:.72rem}#pp-report .rep td{padding:1px 6px}}
 @media print{.rep.psel{border:2.5px solid #f5b800;border-radius:12px;overflow:hidden;box-shadow:0 0 0 4px #fdf3d3;margin:4px 0 8px}} /* v136 : cadre doré du bloc puissance retenue, impression uniquement */
 </style>
 </head>
@@ -1472,6 +1473,22 @@ del{opacity:.55}
   </div>
 </section>
 
+<section id="s-san">
+  <div class="card">
+    <h2>🚰 Collecteurs sanitaires</h2>
+    <p class="hint">Un collecteur par zone (comme une feuille de la fiche Excel) : puisages saisis manuellement, départs EF/EC/EP numérotés automatiquement, sortie Gebat et fiche d'implantation chantier. Ø d'alimentation calculé (débits de base DTU 60.11 × simultanéité 0,8/√(n−1) @ 2 m/s).</p>
+    <div class="row noprint" style="margin-top:8px">
+      <div><button class="primary" style="width:100%" onclick="sanAddCol()">➕ Collecteur</button></div>
+      <div><button class="minor" style="width:100%" title="Imprime la fiche d'implantation : départs numérotés par collecteur EF / EP / EC, une page par collecteur" onclick="sanPrint()">🖨️ Fiche chantier</button></div>
+      <div><button class="minor" style="width:100%" onclick="prjSave()">💾 Sauver le projet</button></div>
+      <div><button class="minor" style="width:100%" onclick="prjReset()">🧹 Nouveau projet</button></div>
+    </div>
+    <div class="row" id="san-kpi" style="margin-top:10px"></div>
+    <div id="san-wrap"></div>
+    <div id="san-print" style="display:none"></div>
+  </div>
+</section>
+
 <section id="s-dev">
   <div id="dv-body"><div class="card"><h2>🧾 Devis</h2><p class="hint">Chargement…</p></div></div>
 </section>
@@ -1494,8 +1511,8 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v180 · 16/12/2026 (CLIM : ratio W/m³ de nouveau visible/modifiable, fenêtres éditables + 200 W de froid par fenêtre ; Émetteurs : longueur choisie jamais écrasée par la proposition, hauteur affichée dans Retenu)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
-var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
+var APP_VER="v181 · 16/12/2026 (NOUVEAU module 🚰 Collecteurs sanitaires : un collecteur par zone, départs EF/EC/EP numérotés, sortie Gebat au format de la fiche Excel, fiche d'implantation chantier, Ø d'alimentation calculé)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
 
@@ -3071,9 +3088,9 @@ if($("prj-adr"))$("prj-adr").value=PRJ.adr;
 function prjAll(){try{return JSON.parse(localStorage.getItem("prj-list")||"{}")}catch(e){return{}}}
 function prjSet(){localStorage.setItem("prj-list",JSON.stringify(prjAll()))}
 function prjBanner(){var el=$("prj-banner");if(!el)return;el.style.display=PRJ.name?"inline-block":"none";el.textContent="📁 "+PRJ.name;el.title=PRJ.name||""}
-function prjDataCollect(){return{chauf:currentProjData(),boiler:boData(),bois:wbData(),plan:plData(),clim:climData(),devis:dvData(),adr:PRJ.adr,_app:APP_VER}}
+function prjDataCollect(){return{chauf:currentProjData(),boiler:boData(),bois:wbData(),plan:plData(),clim:climData(),san:sanData(),devis:dvData(),adr:PRJ.adr,_app:APP_VER}}
 function prjMods(d){ // détection automatique des modules utilisés
-  var m={chauf:false,boiler:false,bois:false,plan:false,clim:false,devis:false};if(!d)return m;m.devis=!!(d.devis&&d.devis.list&&d.devis.list.length);
+  var m={chauf:false,boiler:false,bois:false,plan:false,clim:false,san:false,devis:false};if(!d)return m;m.devis=!!(d.devis&&d.devis.list&&d.devis.list.length);
   var c=d.chauf||{};
   m.chauf=!!((c._rows&&c._rows.length)||(c._pp&&c._pp.rows&&c._pp.rows.length)||["g-L","g-W","g-h","g-n","c-dj","f-qte"].some(function(k){var v=String(c[k]==null?"":c[k]).trim();if(!v)return false;var d=String((typeof DEFV!=="undefined"&&DEFV[k])||"").trim();return !d||v!==d})); // pas de faux positif : les champs g-*/f-qte ont des valeurs par défaut
   var b=d.boiler||{};
@@ -3083,6 +3100,7 @@ function prjMods(d){ // détection automatique des modules utilisés
   var p=d.plan||{};
   m.plan=!!(p&&((p.rooms&&p.rooms.some(function(r){return r.pts&&r.pts.length>1}))||(p.objs&&p.objs.length)||(p.lines&&p.lines.length)||p.scale>0));
   m.clim=!!((d.clim&&d.clim.rows&&d.clim.rows.length));
+  m.san=!!((d.san&&d.san.rows&&d.san.rows.length));
   return m;
 }
 function prjHiTiles(m){ // contour jaune des tuiles des modules utilisés
@@ -3118,6 +3136,7 @@ function prjLoad(name){
   if(dt.bois)applyBoisData(dt.bois);
   if(dt.plan)applyPlanData(dt.plan);
   if(dt.clim)climApplyData(dt.clim);
+  if(dt.san)sanApplyData(dt.san);
   if(dt.devis)dvApply(dt.devis);
   d.updated=Date.now();all[name]=d;localStorage.setItem("prj-list",JSON.stringify(all)); // dernier utilisé en premier
   prjBanner();prjHiTiles(m);prjListRefresh();
@@ -6092,6 +6111,153 @@ function climToPlan(){ /* v159w : envoyer les UI au centre des pièces + UE au-d
     ((nNo>0)?("\n⚠ "+nNo+" ligne(s) sans pièce de même nom sur le plan"):"")+
     "\n\nLes symboles PAC int./ext. sont déplaçables (mode objets du module 📐 Plans). Re-cliquez après modification ; un symbole DÉPLACÉ garde sa position.");
 }
+/* ============================================================
+   MODULE COLLECTEURS SANITAIRES (v181) — transcription de la fiche Excel
+   « Fiche Collecteurs » de Marc : un collecteur = une zone, puisages manuels,
+   numérotation auto des départs EF/EC/EP, sorties Gebat identiques à la fiche,
+   fiche d'implantation chantier à l'impression, + Ø d'alimentation calculé
+   (débits de base DTU 60.11 + coefficient de simultanéité 0,8/√(n−1)).
+   ============================================================ */
+var SAN={cols:[],rows:[]}; /* cols:[{name,pos}] ; rows:[{c:idx collecteur, ap:nom appareil, piece, ep, dp}] */
+var SAN_AP=[ /* catalogue de la fiche + débit de base (l/s, DTU 60.11) */
+ {n:"WC",d:16,ef:1,ec:0,eu:90,ty:"EN",q:0.12},
+ {n:"Lave mains",d:16,ef:1,ec:0,eu:40,ty:"EN",q:0.20},
+ {n:"Evier",d:16,ef:1,ec:1,eu:40,ty:"EN",q:0.20},
+ {n:"Lavabo",d:16,ef:1,ec:1,eu:40,ty:"EN",q:0.20},
+ {n:"Douche",d:16,ef:1,ec:1,eu:50,ty:"EN",q:0.20},
+ {n:"Baignoire",d:20,ef:1,ec:1,eu:50,ty:"EN",q:0.33},
+ {n:"Lave vaisselle séparé",d:16,ef:1,ec:0,eu:40,ty:"AP",q:0.10},
+ {n:"Lave linge",d:16,ef:1,ec:0,eu:40,ty:"AP",q:0.20},
+ {n:"Vidoir",d:16,ef:1,ec:1,eu:40,ty:"EN",q:0.20},
+ {n:"Robinet ext.",d:16,ef:1,ec:0,eu:0,ty:"",q:0.20}];
+function sanAp(n){for(var i=0;i<SAN_AP.length;i++)if(SAN_AP[i].n===n)return SAN_AP[i];return null}
+function sanData(){return{cols:SAN.cols.map(function(c){return{name:c.name||"",pos:c.pos||""}}),rows:SAN.rows.map(function(r){return{c:(typeof r.c==="number")?r.c:0,ap:r.ap||"",piece:r.piece||"",ep:!!r.ep,dp:(typeof r.dp==="number"&&r.dp>0)?r.dp:0}})}}
+function sanApplyData(d){SAN={cols:((d&&d.cols)||[]).map(function(c){return{name:c.name||"Collecteur",pos:c.pos||""}}),rows:((d&&d.rows)||[]).map(function(r){return{c:(typeof r.c==="number")?r.c:0,ap:r.ap||"",piece:r.piece||"",ep:!!r.ep,dp:(typeof r.dp==="number")?r.dp:0}})};sanRender()}
+function sanAddCol(){SAN.cols.push({name:"Collecteur "+(SAN.cols.length+1),pos:""});sanRender();var w=document.querySelectorAll("#san-wrap input[data-k='name']");if(w&&w.length)w[w.length-1].focus()}
+function sanDelCol(ci){if(!confirm("Supprimer ce collecteur et ses "+SAN.rows.filter(function(r){return r.c===ci}).length+" puisage(s) ?"))return;SAN.cols.splice(ci,1);SAN.rows=SAN.rows.filter(function(r){return r.c!==ci}).map(function(r){if(r.c>ci)r.c--;return r});sanRender()}
+function sanAddRow(ci){SAN.rows.push({c:ci,ap:"",piece:"",ep:false,dp:0});sanRender();var w=document.querySelectorAll("#san-wrap select[data-k='ap']");if(w&&w.length)w[w.length-1].focus()}
+function sanDelRow(ri){SAN.rows.splice(ri,1);sanRender()}
+function sanCell(inp){var k=inp.dataset.k,ri=(inp.dataset.r!=null)?parseInt(inp.dataset.r):-1,ci=(inp.dataset.c!=null)?parseInt(inp.dataset.c):-1;
+  if(k==="name"){if(SAN.cols[ci])SAN.cols[ci].name=inp.value}
+  else if(k==="pos"){if(SAN.cols[ci])SAN.cols[ci].pos=inp.value}
+  else if(k==="ap"){if(SAN.rows[ri]){SAN.rows[ri].ap=inp.value;SAN.rows[ri].dp=0}}
+  else if(k==="piece"){if(SAN.rows[ri])SAN.rows[ri].piece=inp.value}
+  else if(k==="dp"){if(SAN.rows[ri]){var v=parseFloat(String(inp.value).replace(",","."));SAN.rows[ri].dp=(isFinite(v)&&v>0)?v:0}}
+  sanRender()}
+function sanToggleEp(ri){if(!SAN.rows[ri])return;SAN.rows[ri].ep=!SAN.rows[ri].ep;sanRender()}
+function sanCalc(ci){ /* numérota + débits d'un collecteur : départs EF/EC/EP + Ø alimentation */
+  var nEF=0,nEC=0,nEP=0,rows=[],qEF=0,qEC=0,qEP=0;
+  SAN.rows.forEach(function(r,ri2){if(r.c!==ci)return;var a=sanAp(r.ap);if(!a)return;
+    var d=(r.dp>0)?r.dp:a.d,nom=((a.n||"").trim()+" "+(r.piece||"")).trim();
+    var o={nom:nom,d:d,ef:false,ec:false,ep:false,iEF:0,iEC:0,iEP:0,eu:a.eu,ty:a.ty,q:a.q,_ri:ri2,_ap:r.ap,_piece:r.piece,_ep:!!r.ep,_dp:(r.dp>0)?r.dp:0};
+    if(r.ep){nEP++;o.ep=true;o.iEP=nEP;qEP+=a.q}
+    else{if(a.ef){nEF++;o.ef=true;o.iEF=nEF;qEF+=a.q}
+         if(a.ec){nEC++;o.ec=true;o.iEC=nEC;qEC+=a.q}}
+    rows.push(o)});
+  function dim(qtot,n){var y=(n>1)?(0.8/Math.sqrt(n-1)):1;if(y>1)y=1;var qd=qtot*y,dm=0;
+    if(qd>0)dm=Math.sqrt(4*(qd/1000)/(Math.PI*2))*1000; /* Ø int mm @ 2 m/s */
+    var sug="";var MM=[[16,12.2],[20,16.2],[26,20.2],[32,26.2],[40,32.6]];
+    for(var i=0;i<MM.length;i++){if(MM[i][1]>=dm-0.001){sug=MM[i][0]+" (int "+MM[i][1]+")";break}}
+    if(!sug)sug="> 40 — à étudier";
+    return {q:qtot,y:y,qd:qd,dm:dm,sug:sug}}
+  return {rows:rows,nEF:nEF,nEC:nEC,nEP:nEP,EF:dim(qEF,nEF),EC:dim(qEC,nEC),EP:dim(qEP,nEP)};
+}
+function sanRender(){
+  var W=$("san-wrap"),K=$("san-kpi");if(!W||!K)return;
+  var h="";
+  if(!SAN.cols.length)h="<p class='hint'>Aucun collecteur : ➕ Collecteur pour commencer (un collecteur par zone, comme une feuille de la fiche Excel).</p>";
+  SAN.cols.forEach(function(c,ci){
+    var S=sanCalc(ci);
+    h+="<div class='card' style='margin-top:10px'><div class='row' style='align-items:flex-end'>"+
+      "<div style='flex:2;min-width:180px'><label>Collecteur</label><input type='text' value='"+ppEsc(c.name)+"' data-c='"+ci+"' data-k='name' onchange='sanCell(this)'></div>"+
+      "<div style='flex:2;min-width:180px'><label>Position</label><input type='text' value='"+ppEsc(c.pos)+"' placeholder='ex. local technique' data-c='"+ci+"' data-k='pos' onchange='sanCell(this)'></div>"+
+      "<div><button class='minor' onclick='sanAddRow("+ci+")'>➕ Puisage</button></div>"+
+      "<div><button class='minor' title='Copie le bloc texte et les compteurs au format de la fiche Excel' onclick='sanGebat("+ci+")'>📋 Copier Gebat</button></div>"+
+      "<div><button class='minor' style='color:#c0392b' onclick='sanDelCol("+ci+")'>✕</button></div></div>"+
+      "<div style='overflow-x:auto;margin-top:8px'><table style='width:100%;min-width:760px;border-collapse:collapse;font-size:.82rem'><thead><tr style='background:#16324f;color:#fff;text-align:left'>"+
+      "<th style='padding:4px 8px'>Départ EF</th><th>Départ EC</th><th>Départ EP</th><th>Appareil</th><th>Pièce / Nom</th><th>Sur eau de pluie ?</th><th>Ø retenu mm</th><th></th></tr></thead><tbody>";
+    S.rows.forEach(function(o){
+      var ri=o._ri;
+      h+="<tr style='border-bottom:1px solid #eef2f5'><td style='padding:3px 8px'>"+(o.ef?("<b style='color:#175f8e'>"+o.iEF+"</b>"):"-")+"</td>"+
+        "<td>"+(o.ec?("<b style='color:#c0392b'>"+o.iEC+"</b>"):"-")+"</td>"+
+        "<td>"+(o.ep?("<b style='color:#1e7d4f'>"+o.iEP+"</b>"):"-")+"</td>"+
+        "<td><select data-r='"+ri+"' data-k='ap' onchange='sanCell(this)' style='width:100%;min-width:150px'><option value=''>— appareil —</option>"+SAN_AP.map(function(a){return "<option value='"+a.n+"'"+(o._ap===a.n?" selected":"")+">"+a.n+"</option>"}).join("")+"</select></td>"+
+        "<td><input type='text' value='"+ppEsc(o._piece)+"' data-r='"+ri+"' data-k='piece' onchange='sanCell(this)' placeholder='ex. RdC, SdB parents' style='width:100%'></td>"+
+        "<td style='text-align:center'><input type='checkbox'"+(o._ep?" checked":"")+" onchange='sanToggleEp("+ri+")' title=\"Eau de pluie : le puisage quitte le collecteur EF pour le collecteur EP\"></td>"+
+        "<td>"+(o._dp>0?("<b>"+o._dp+"</b> (perso)"):("<b>"+o.d+"</b>"))+"</td>"+
+        "<td><button class='minor' style='margin:0;padding:2px 8px' onclick='sanDelRow("+ri+")'>✕</button></td></tr>";
+    });
+    h+="</tbody></table></div>";
+    h+="<div class='row' style='margin-top:8px;font-size:.85rem'>"+
+      "<div style='background:#eaf4fb;padding:6px 10px;border-radius:8px'><b style='color:#175f8e'>EF</b> : "+S.nEF+" départ(s) · alim. "+fmt(S.EF.qd,2)+" l/s ("+fmt(S.EF.q,2)+" base × coef "+fmt(S.EF.y,2)+") · Ø "+S.EF.sug+"</div>"+
+      "<div style='background:#fdeed7;padding:6px 10px;border-radius:8px'><b style='color:#8a5a17'>EC</b> : "+S.nEC+" départ(s) · alim. "+fmt(S.EC.qd,2)+" l/s ("+fmt(S.EC.q,2)+" base × coef "+fmt(S.EC.y,2)+") · Ø "+S.EC.sug+"</div>"+
+      "<div style='background:#e8f5ee;padding:6px 10px;border-radius:8px'><b style='color:#1e7d4f'>EP</b> : "+S.nEP+" départ(s) · alim. "+fmt(S.EP.qd,2)+" l/s ("+fmt(S.EP.q,2)+" base × coef "+fmt(S.EP.y,2)+") · Ø "+S.EP.sug+"</div></div>";
+    h+="</div>";
+  });
+  W.innerHTML=h;
+  var tEF=0,tEC=0,tEP=0;SAN.cols.forEach(function(c,ci){var S=sanCalc(ci);tEF+=S.nEF;tEC+=S.nEC;tEP+=S.nEP});
+  K.innerHTML=SAN.cols.length?"<div><div class='lab'>Collecteurs</div><div class='val'>"+SAN.cols.length+"</div></div>"+
+    "<div><div class='lab' style='color:#175f8e'>Départs EF</div><div class='val' style='color:#175f8e'>"+tEF+"</div></div>"+
+    "<div><div class='lab' style='color:#8a5a17'>Départs EC</div><div class='val' style='color:#8a5a17'>"+tEC+"</div></div>"+
+    "<div><div class='lab' style='color:#1e7d4f'>Départs EP</div><div class='val' style='color:#1e7d4f'>"+tEP+"</div></div>"+
+    "<div><div class='lab'>Puisages</div><div class='val'>"+SAN.rows.length+"</div></div>":"";
+}
+function sanGebatTxt(ci){ /* EXACTEMENT le format de la fiche : bloc texte + compteurs */
+  var S=sanCalc(ci),c=SAN.cols[ci]||{};
+  var t="(EC) = Eau chaude / (EF) = Eau froide / (EP) = Eau de pluie";
+  S.rows.forEach(function(o){var m=o.ep?"(EP)":(o.ef&&o.ec?"(EF + EC)":(o.ef?"(EF)":""));if(m)t+="\n* "+o.nom+" "+m});
+  var n20=0,n16=0,nEF16=0,nWC=0,n50=0,nEN=0,nAP=0;
+  S.rows.forEach(function(o){
+    if(o.d===20&&o.ef&&o.ec)n20++;
+    if(o.d===16&&o.ef&&o.ec)n16++;
+    if(o.d===16&&((o.ef&&!o.ec)||o.ep))nEF16++;
+    if(o.eu===90)nWC++;
+    if(o.eu===50)n50++;
+    if(o.eu===40&&o.ty==="EN")nEN++;
+    if(o.eu===40&&o.ty==="AP")nAP++;
+  });
+  t+="\n\nGebat Alim EF + EC :";
+  t+="\nNbe puisages EF+EC Ø20 : "+n20;
+  t+="\nNbe puisages EF+EC Ø16 : "+n16;
+  t+="\nNbe puisages EF Ø16 : "+nEF16;
+  t+="\nGebat Nbe de points EU :";
+  t+="\nNbe de WC (90) : "+nWC;
+  t+="\nNbe de douches (50) : "+n50;
+  t+="\nNbe de lavabos (40 EN) : "+nEN;
+  t+="\nNbe de EF seul (40 AP) : "+nAP;
+  return t;
+}
+function sanCopyTxt(t){ /* presse-papier avec repli (file:// peut refuser clipboard API) */
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){alert("Copié : collez dans Gebat.")},function(){sanCopyFallback(t)});return}}catch(e){}
+  sanCopyFallback(t);
+}
+function sanCopyFallback(t){var ta=document.createElement("textarea");ta.value=t;ta.style.cssText="position:fixed;left:-9999px";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");alert("Copié : collez dans Gebat.")}catch(e){window.prompt("Copiez le texte :",t)}document.body.removeChild(ta)}
+function sanGebat(ci){var t=sanGebatTxt(ci);sanCopyTxt(t)}
+function sanPrint(){ /* fiche d'implantation chantier : 1 page par collecteur, 3 tables départs EF/EP/EC comme la feuille Excel */
+  if(!SAN.cols.length){alert("Aucun collecteur : ajoutez au moins un collecteur avant d'imprimer.");return}
+  var P=$("san-print");if(!P)return;
+  var TH="style='background:#eef3f6;font-size:.78rem;padding:3px 6px;border:1px solid #cfd9df;text-align:left'",TD="style='font-size:.8rem;padding:2px 6px;border:1px solid #cfd9df'";
+  var h="<div style='max-width:100%'>";
+  SAN.cols.forEach(function(c,ci){
+    var S=sanCalc(ci);
+    h+="<div style='display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #16324f;padding-bottom:4px;margin-top:"+(ci?"18px":"0")+"'><h2 style='margin:0;font-size:1.1rem'>"+plEsc((c.name||"Collecteur")+(c.pos?(" — "+c.pos):""))+"</h2><span style='font-size:.8rem;opacity:.7'>6Monts · Fiche collecteurs · "+isoDate("")+"</span></div>";
+    [["Collecteur Eau froide :",S.nEF,"ef","#175f8e","#eaf4fb"],["Collecteur eau de pluie :",S.nEP,"ep","#1e7d4f","#e8f5ee"],["Collecteur Eau chaude :",S.nEC,"ec","#8a5a17","#fdeed7"]].forEach(function(B){
+      var n=B[1],key=B[2];
+      if(!n)return;
+      h+="<div style='font-weight:700;margin:10px 0 3px;font-size:.9rem;color:"+B[3]+"'>"+B[0]+" <b>"+n+" départ(s)</b></div>";
+      h+="<table style='width:100%;border-collapse:collapse'><tr><th "+TH+" style='width:44px'>N°</th><th "+TH+">Puisage</th><th "+TH+" style='width:70px'>Ø mm</th></tr>";
+      var cnt=0;S.rows.forEach(function(o){if(!o[key])return;cnt++;h+="<tr><td "+TD+" style='background:"+B[4]+";font-weight:700'>"+o["i"+key.toUpperCase()]+"</td><td "+TD+">"+plEsc(o.nom)+"</td><td "+TD+">"+o.d+"</td></tr>"});
+      h+="</table>";
+    });
+  });
+  h+="<div style='font-size:.72rem;opacity:.75;margin-top:10px'>Ø d'alimentation : débits de base DTU 60.11 × coefficient de simultanéité 0,8/√(n−1), vitesse 2 m/s — à titre indicatif.</div></div>";
+  P.innerHTML=h;
+  document.body.classList.add("pc-san");
+  var t=document.title;try{document.title=printFileName("collecteurs")}catch(e){}
+  window.print();
+  setTimeout(function(){document.body.classList.remove("pc-san");try{document.title=t}catch(e){}},800);
+}
+
 function climTable(){
   var t=$("clim-table"),h="<thead><tr><th>Inclus</th><th>Pièce</th><th>Étage</th><th>m² · m³</th><th title='Fenêtres : +200 W de froid chacune'>Fen.</th><th style='background:#d9ecfa;color:#175f8e;font-weight:700'>Froid W</th><th>Unité intérieure</th><th style='background:#eaf4fb;color:#175f8e'>Liaison · Ø frigo</th><th style='background:#fdeed7;color:#8a5a17'>Chaud W</th><th>kW · Prix €</th><th>Position</th><th>Groupe</th><th></th></tr></thead><tbody>";
   CLIM.rows.forEach(function(r,i){
@@ -7866,6 +8032,7 @@ function importData(key,inp,after){
 
 $("b-table").querySelector("tbody").innerHTML="";calc();boCalc();loadBoList();
 var DEFV={};document.querySelectorAll("input,select,textarea").forEach(function(el){if(el.id)DEFV[el.id]=(el.type==="checkbox")?el.checked:el.value}); // valeurs par défaut pour prjReset (tâche I)
-if(PRJ.name&&$("prj-name"))$("prj-name").value=PRJ.name;prjBanner();prjListRefresh();</script>
+if(PRJ.name&&$("prj-name"))$("prj-name").value=PRJ.name;prjBanner();prjListRefresh();
+sanRender(); // v181 : module collecteurs sanitaires</script>
 </body>
 </html>
