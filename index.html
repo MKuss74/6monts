@@ -2,6 +2,7 @@
 
 
 
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -223,6 +224,10 @@ del{opacity:.55}
       <div class="tile" id="tile-clim" onclick="tileGo('CLIM')">
         <div class="ico">❄️</div><h3>Climatisation</h3>
         <p>Pièces du plan, ratio W/m³, puissance de clim par pièce et total</p>
+      </div>
+      <div class="tile" id="tile-san" onclick="tileGo('Collecteurs')">
+        <div class="ico">🚰</div><h3>Collecteurs sanitaires</h3>
+        <p>Collecteurs par zone, départs EF/EC/EP, sortie Gebat et fiche de chantier</p>
       </div>
     </div>
   </div>
@@ -1514,7 +1519,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v182 · 16/12/2026 (Collecteurs : bibliothèque d'appareils personnalisés (nom, EF/EC, Ø, décharge, débit) ajoutables à la liste déroulante + résumés Gebat Alim et points EU affichés en continu pour le devis)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v182b · 16/12/2026 (tuile Collecteurs sur l'accueil, contour jaune si le projet les utilise ; biblio appareils + résumés Gebat)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -3107,7 +3112,7 @@ function prjMods(d){ // détection automatique des modules utilisés
   return m;
 }
 function prjHiTiles(m){ // contour jaune des tuiles des modules utilisés
-  [["chauf","tile-chauf"],["boiler","tile-fiches"],["bois","tile-fiches"],["plan","tile-plans"],["clim","tile-clim"]].forEach(function(t){
+  [["chauf","tile-chauf"],["boiler","tile-fiches"],["bois","tile-fiches"],["plan","tile-plans"],["clim","tile-clim"],["san","tile-san"]].forEach(function(t){
     var el=$(t[1]);if(el)el.classList.toggle("used",!!(m&&m[t[0]]))});
 }
 function prjStart(){ // nommer / renommer le projet courant
