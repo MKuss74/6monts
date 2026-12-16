@@ -1,4 +1,5 @@
 
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -1493,7 +1494,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v179 · 16/12/2026 (revue complète : plWallAt corrigé, sauvegarde biblio/devis types/fiches pellets, impression clim, TVA par ligne, focus champs devis, rendu plan fluidifié)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v180 · 16/12/2026 (CLIM : ratio W/m³ de nouveau visible/modifiable, fenêtres éditables + 200 W de froid par fenêtre ; Émetteurs : longueur choisie jamais écrasée par la proposition, hauteur affichée dans Retenu)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2213,7 +2214,7 @@ function emArtNb(i,v){ // v155c : nombre de radiateurs de la pièce (colonne dé
   else if(r.arts[0]){delete r.arts[0].gm;delete r.arts[0].ty;delete r.arts[0].ht} // retour à 1 radiateur = config via Détail (ppRe) comme avant
   var regA=ppEffReg(r),TiA=parseFloat(r.t);if(isNaN(TiA))TiA=ppTb();var dTA=ppDT(regA,TiA);
   var q=ppPi(r,ppCtx()),Preq=q.P*(1+(parseFloat(PP.mg)||0)/100)/n; // part d'UN radiateur
-  for(var ia=0;ia<r.arts.length;ia++)r.arts[ia].len=artSugLen(artCfg(r,r.arts[ia]),Preq,dTA,regA,TiA);
+  for(var ia=0;ia<r.arts.length;ia++){if(!(r.arts[ia].len>0))r.arts[ia].len=artSugLen(artCfg(r,r.arts[ia]),Preq,dTA,regA,TiA)} // v180 : proposition seulement si aucune longueur choisie (✕ puis Nb pour re-proposer)
   r.rpw=0;emRender()}
 function emRender(){ // v152/v153 : onglet Émetteurs — dimensionnement par pièce, groupé par étage ; v153 : + Retenu & Puissance (éditable au clic)
   var eR=$("pp-reg");if(eR)eR.value=PP.reg||"75/65";
@@ -2255,7 +2256,7 @@ function emRender(){ // v152/v153 : onglet Émetteurs — dimensionnement par pi
           if(tysA.indexOf(a.ty)<0)a.ty=tysA[tysA.length-1];
           if(htsA.indexOf(parseInt(a.ht))<0)a.ht=htsA[0];
         }
-        retCell+="<select class='pp-in' onchange=\"emArtSet("+i+","+ai+",'len',this.value)\" style='width:64px' title='Longueur mm'>"+lsvA.map(function(x){return "<option value='"+x+"'"+(a.len===x?" selected":"")+">"+x+"</option>"}).join("")+"</select>"+unit+
+        retCell+="<span style='opacity:.45;font-size:.72rem' title='Hauteur du radiateur (modifiable dans Détail)'>H "+cfg.ht+"</span> <select class='pp-in' onchange=\"emArtSet("+i+","+ai+",'len',this.value)\" style='width:64px' title='Longueur mm'>"+lsvA.map(function(x){return "<option value='"+x+"'"+(a.len===x?" selected":"")+">"+x+"</option>"}).join("")+"</select>"+unit+
           " <span onclick=\"emArtDel("+i+","+ai+")\" style='cursor:pointer;opacity:.4' title='"+((nA>1)?"Supprimer ce radiateur (Nb −1)":"Vider la longueur")+"'>✕</span>"+((nA>1&&sgW)?("<div style='font-size:.72rem;opacity:.65'>"+fmt(sgW,0)+" W</div>"):"")+"</div>";
         sL.push(SGM[cfg.gm]+" "+cfg.ty+" · H "+cfg.ht+" · L "+cfg.len+unit);
         rL.push(facqArtRef(cfg));pL.push(facqArtPrix(cfg));
@@ -5921,7 +5922,7 @@ function climPrint(){ /* v159x : impression SYNTHÉTIQUE style fiche chantier �
   });
   var sc2=$("clim-schema");
   if(sc2&&sc2.innerHTML)h+="<div style='margin-top:12px'>"+sc2.innerHTML+"</div>";
-  h+="<div style='font-size:.72rem;opacity:.75;margin-top:8px'>Besoin froid = ratio W/m³ × volume · besoin chaud = étude thermique pièce par pièce (ou saisie manuelle) · prix = RRP Panasonic 07/2026 (liste ACCUBEL) · liaison frigo = tuyau UI→UE, Ø gaz selon l'unité intérieure.</div>";
+  h+="<div style='font-size:.72rem;opacity:.75;margin-top:8px'>Besoin froid = ratio W/m³ × volume + 200 W par fenêtre · besoin chaud = étude thermique pièce par pièce (ou saisie manuelle) · prix = RRP Panasonic 07/2026 (liste ACCUBEL) · liaison frigo = tuyau UI→UE, Ø gaz selon l'unité intérieure.</div>";
   h+="</div>";
   P.innerHTML=h;
   document.body.classList.add("pc-clim");
@@ -5986,7 +5987,7 @@ function climNeedW(r){ /* v159r : besoin chaud = saisie manuelle (r.mw) sinon pi
     try{var c=ppCtx();PP.rows.forEach(function(p){if(p&&p.n===r.name&&(p.fl||0)===(r.fl||0)){var q=ppPi(p,c);if(q&&q.P>chaud)chaud=q.P}})}catch(e){}
     src=(chaud>0)?"étude thermique":"-";
   }
-  var froid=(r.vol||0)*(r.ratio||0);
+  var froid=(r.vol||0)*(r.ratio||0)+(r.wins||0)*200; // v180 : +200 W par fenêtre déclarée (plan ou saisie)
   return {ch:chaud,fr:froid,mx:Math.max(chaud,froid),src:src};
 }
 function climPreselect(r){ /* v159p : plus petite unité murale TZ ≥ besoin (sinon la plus grande) */
@@ -6092,7 +6093,7 @@ function climToPlan(){ /* v159w : envoyer les UI au centre des pièces + UE au-d
     "\n\nLes symboles PAC int./ext. sont déplaçables (mode objets du module 📐 Plans). Re-cliquez après modification ; un symbole DÉPLACÉ garde sa position.");
 }
 function climTable(){
-  var t=$("clim-table"),h="<thead><tr><th>Inclus</th><th>Pièce</th><th>Étage</th><th>m² · m³</th><th>Fen.</th><th style='background:#d9ecfa;color:#175f8e;font-weight:700'>Froid W</th><th>Unité intérieure</th><th style='background:#eaf4fb;color:#175f8e'>Liaison · Ø frigo</th><th style='background:#fdeed7;color:#8a5a17'>Chaud W</th><th>kW · Prix €</th><th>Position</th><th>Groupe</th><th></th></tr></thead><tbody>";
+  var t=$("clim-table"),h="<thead><tr><th>Inclus</th><th>Pièce</th><th>Étage</th><th>m² · m³</th><th title='Fenêtres : +200 W de froid chacune'>Fen.</th><th style='background:#d9ecfa;color:#175f8e;font-weight:700'>Froid W</th><th>Unité intérieure</th><th style='background:#eaf4fb;color:#175f8e'>Liaison · Ø frigo</th><th style='background:#fdeed7;color:#8a5a17'>Chaud W</th><th>kW · Prix €</th><th>Position</th><th>Groupe</th><th></th></tr></thead><tbody>";
   CLIM.rows.forEach(function(r,i){
     var nd=climNeedW(r),u=climInBy(r.ui),pw=Math.round(nd.mx);
     h+="<tr style='"+(r.on?"":"opacity:.45")+"'>"+
@@ -6100,9 +6101,8 @@ function climTable(){
       "<td><input type='text' value='"+plEsc(r.name)+"' data-i='"+i+"' data-k='name' onchange='climCell(this)' style='width:110px'></td>"+
       "<td>"+plEsc((PL.floors&&PL.floors[r.fl]&&PL.floors[r.fl].name)||("Étage "+(r.fl||0)))+"</td>"+
       "<td style='white-space:nowrap'>"+(r.area?fmt(r.area,1):"-")+" m² · <input type='text' value='"+(r.vol||"")+"' data-i='"+i+"' data-k='vol' onchange='climCell(this)' style='width:50px'> m³</td>"+
-      "<td>"+(r.wins||0)+"</td>"+
-      
-      "<td style='background:#d9ecfa;color:#175f8e;font-weight:700;white-space:nowrap'>"+Math.round(nd.fr)+" W</td>"+
+      "<td title='Fenêtres de la pièce : +200 W de besoin froid chacune'><input type='text' value='"+(r.wins||0)+"' data-i='"+i+"' data-k='wins' onchange='climCell(this)' style='width:30px'></td>"+ // v180 : nb de fenêtres éditable
+      "<td style='background:#d9ecfa;color:#175f8e;font-weight:700;white-space:nowrap'><input type='text' value='"+((r.ratio!=null)?r.ratio:50)+"' data-i='"+i+"' data-k='ratio' onchange='climCell(this)' style='width:34px' title='Ratio de besoin froid W/m³'> W/m³ · "+Math.round(nd.fr)+" W</td>"+ // v180 : ratio W/m³ de nouveau visible et modifiable
       "<td><select data-i='"+i+"' data-k='ui' onchange='climCell(this)' style='width:240px'><option value=''>— aucune —</option>";
     ["Mural TZ Compact","Mural Etherea Z blanc mat","Mural Etherea Z graphite","Mural Etherea Z gris argenté","Console"].forEach(function(g){
       h+="<optgroup label='"+g+"'>"+CLIM_IN.filter(function(x){return x.g===g}).map(function(x){return "<option value='"+x.ref+"'"+((r.ui===x.ref)?" selected":"")+">"+x.ref+" · "+String(x.kw).replace(".",",")+" kW</option>"}).join("")+"</optgroup>";
