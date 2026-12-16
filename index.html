@@ -7,6 +7,7 @@
 
 
 
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -1542,7 +1543,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v183 · 16/12/2026 (NOUVEAU module 💨 VMC : bouches pulsion/extraction avec exigence PEB auto + conception manuelle + longueur de gaine, tronçons avec vitesse (alerte 3,5 m/s, gaines rectangulaires), métré forfaitaire)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v184 · 17/12/2026 (CLIM : saisie manuelle = surface × HsP, volume calculé automatiquement ; migration des anciens projets)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -6053,9 +6054,11 @@ function climPreAll(){ /* bouton ↻ : préselectionne les unités des pièces i
   if(!n){alert("Aucune pièce incluse : ajoutez ou recochez des pièces d'abord.");return}
   climTable();
 }
-function climAddRow(){CLIM.rows.push({name:"Pièce "+(CLIM.rows.length+1),fl:(PL.floor||0),area:0,vol:0,wins:0,ratio:50,on:true,ui:"",len:0,grp:0});climTable();var s=document.querySelectorAll("#clim-table input[data-k='name']");if(s&&s.length)s[s.length-1].focus()}
-function climData(){return{rows:CLIM.rows.map(function(r){return{name:r.name,fl:r.fl,area:r.area,vol:r.vol,wins:r.wins,ratio:r.ratio,on:r.on,ui:r.ui||undefined,len:(typeof r.len==="number")?r.len:0,grp:(typeof r.grp==="number")?r.grp:0,mw:(typeof r.mw==="number")?r.mw:undefined,pos:(r.pos||undefined)}}),grp:CLIM.grp.map(function(g){return{ue:g.ue||"",pos:g.pos||""}})}}
-function climApplyData(d){CLIM={rows:(d&&d.rows)||[],grp:(d&&d.grp&&d.grp.length===2)?[{ue:d.grp[0].ue||"",pos:d.grp[0].pos||""},{ue:d.grp[1].ue||"",pos:d.grp[1].pos||""}]:[{ue:"",pos:""},{ue:"",pos:""}]};climTable()}
+function climAddRow(){CLIM.rows.push({name:"Pièce "+(CLIM.rows.length+1),fl:(PL.floor||0),area:0,hsp:2.5,vol:0,wins:0,ratio:50,on:true,ui:"",len:0,grp:0});climTable();var s=document.querySelectorAll("#clim-table input[data-k='name']");if(s&&s.length)s[s.length-1].focus()}
+function climData(){return{rows:CLIM.rows.map(function(r){return{name:r.name,fl:r.fl,area:r.area,hsp:(typeof r.hsp==="number")?r.hsp:undefined,vol:r.vol,wins:r.wins,ratio:r.ratio,on:r.on,ui:r.ui||undefined,len:(typeof r.len==="number")?r.len:0,grp:(typeof r.grp==="number")?r.grp:0,mw:(typeof r.mw==="number")?r.mw:undefined,pos:(r.pos||undefined)}}),grp:CLIM.grp.map(function(g){return{ue:g.ue||"",pos:g.pos||""}})}}
+function climApplyData(d){ /* v184 : migration hsp (anciens projets : hsp déduite du volume/surface) */
+  ((d&&d.rows)||[]).forEach(function(r){if(typeof r.hsp!=="number"){r.hsp=(r.vol>0&&r.area>0)?Math.round(r.vol/r.area*100)/100:2.5}});
+  CLIM={rows:(d&&d.rows)||[],grp:(d&&d.grp&&d.grp.length===2)?[{ue:d.grp[0].ue||"",pos:d.grp[0].pos||""},{ue:d.grp[1].ue||"",pos:d.grp[1].pos||""}]:[{ue:"",pos:""},{ue:"",pos:""}]};climTable()}
 function climClear(){if(!CLIM.rows.length)return;if(!confirm("Vider la liste CLIM ?"))return;CLIM.rows=[];climTable()}
 function climFromPlan(){
   if(!(PL.rooms||[]).length){alert("Aucun plan : dessinez d'abord les pièces dans le module 📐 Plans.");return}
@@ -6065,8 +6068,8 @@ function climFromPlan(){
     var ar=plRoomArea(Rm),vol=ar&&Rm.h?ar*Rm.h:0;
     var wins=0;(Rm.ops||[]).forEach(function(op){if(op&&op.t==="win")wins++});
     var ex=null;CLIM.rows.forEach(function(r){if(r.name===Rm.name&&(r.fl||0)===(Rm.fl||0))ex=r});
-    if(ex){ex.area=ar;ex.vol=vol||ex.vol;ex.wins=wins;if(ex.ui===undefined)ex.ui=climPreselect(ex)} // mise à jour si déjà présente
-    else{var nr={name:Rm.name,fl:(Rm.fl||0),area:ar,vol:vol,wins:wins,ratio:50,on:true,ui:"",len:0,grp:0};nr.ui=climPreselect(nr);CLIM.rows.push(nr)}
+    if(ex){ex.area=ar;if(Rm.h)ex.hsp=Rm.h;ex.vol=ar*(ex.hsp||2.5);ex.wins=wins;if(ex.ui===undefined)ex.ui=climPreselect(ex)} // v184 : HsP du plan conservée, volume recalculé
+    else{var nr={name:Rm.name,fl:(Rm.fl||0),area:ar,hsp:(Rm.h||2.5),vol:ar*(Rm.h||2.5),wins:wins,ratio:50,on:true,ui:"",len:0,grp:0};nr.ui=climPreselect(nr);CLIM.rows.push(nr)}
     nb++;
   });
   if(!nb){alert("Aucune pièce fermée dans le plan : fermez d'abord les contours (✅ Fermer).");return}
@@ -6082,6 +6085,8 @@ function climCell(inp){ // édition inline (nom, volume, ratio, inclusion, liais
   else if(k==="ui"){r.ui=inp.value||""}
   else if(k==="grp"){r.grp=parseInt(inp.value)||0}
   else if(k==="len"){var v1=parseFloat(String(inp.value).replace(",","."));r.len=isFinite(v1)?Math.max(0,v1):0}
+  else if(k==="area"){var v3=parseFloat(String(inp.value).replace(",","."));r.area=isFinite(v3)?Math.max(0,v3):0;r.vol=r.area*(typeof r.hsp==="number"?r.hsp:2.5)} /* v184 : surface saisie, volume calcule */
+  else if(k==="hsp"){var v4=parseFloat(String(inp.value).replace(",","."));r.hsp=isFinite(v4)?Math.max(0,v4):0;r.vol=(r.area||0)*(r.hsp||2.5)} /* v184 : HsP saisie, volume calcule */
   else if(k==="mw"){var v2=parseFloat(String(inp.value).replace(",","."));r.mw=(isFinite(v2)&&v2>0)?v2:undefined}
   else if(k==="pos"){r.pos=inp.value}
   else{var v=parseFloat(String(inp.value).replace(",","."));if(isFinite(v))r[k]=v}
@@ -6466,7 +6471,7 @@ function climTable(){
       "<td><input type='checkbox' data-i='"+i+"' data-k='on' onchange='climCell(this)' style='width:auto' "+(r.on?"checked":"")+"></td>"+
       "<td><input type='text' value='"+plEsc(r.name)+"' data-i='"+i+"' data-k='name' onchange='climCell(this)' style='width:110px'></td>"+
       "<td>"+plEsc((PL.floors&&PL.floors[r.fl]&&PL.floors[r.fl].name)||("Étage "+(r.fl||0)))+"</td>"+
-      "<td style='white-space:nowrap'>"+(r.area?fmt(r.area,1):"-")+" m² · <input type='text' value='"+(r.vol||"")+"' data-i='"+i+"' data-k='vol' onchange='climCell(this)' style='width:50px'> m³</td>"+
+      "<td style='white-space:nowrap'><input type='text' value='"+((r.area||"")===0?"":r.area)+"' data-i='"+i+"' data-k='area' onchange='climCell(this)' style='width:44px' title='Surface (m²)'> m² × <input type='text' value='"+((typeof r.hsp==="number"&&r.hsp>0)?r.hsp:"")+"' data-i='"+i+"' data-k='hsp' onchange='climCell(this)' style='width:40px' placeholder='2,5' title='Hauteur sous plafond (m)'> m = <b>"+((r.vol>0)?fmt(r.vol,1):"-")+"</b> m³</td>"+
       "<td title='Fenêtres de la pièce : +200 W de besoin froid chacune'><input type='text' value='"+(r.wins||0)+"' data-i='"+i+"' data-k='wins' onchange='climCell(this)' style='width:30px'></td>"+ // v180 : nb de fenêtres éditable
       "<td style='background:#d9ecfa;color:#175f8e;font-weight:700;white-space:nowrap'><input type='text' value='"+((r.ratio!=null)?r.ratio:50)+"' data-i='"+i+"' data-k='ratio' onchange='climCell(this)' style='width:34px' title='Ratio de besoin froid W/m³'> W/m³ · "+Math.round(nd.fr)+" W</td>"+ // v180 : ratio W/m³ de nouveau visible et modifiable
       "<td><select data-i='"+i+"' data-k='ui' onchange='climCell(this)' style='width:240px'><option value=''>— aucune —</option>";
