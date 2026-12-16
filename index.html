@@ -6,6 +6,7 @@
 
 
 
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -231,6 +232,10 @@ del{opacity:.55}
       <div class="tile" id="tile-san" onclick="tileGo('Collecteurs')">
         <div class="ico">🚰</div><h3>Collecteurs sanitaires</h3>
         <p>Un collecteur par zone, départs EF/EC/EP numérotés, sortie Gebat et fiche de chantier</p>
+      </div>
+      <div class="tile" id="tile-vmc" onclick="tileGo('VMC')">
+        <div class="ico">💨</div><h3>VMC</h3>
+        <p>Débits PEB par pièce, tronçons et vitesse, métré forfaitaire des gaines</p>
       </div>
     </div>
   </div>
@@ -1500,6 +1505,21 @@ del{opacity:.55}
   </div>
 </section>
 
+<section id="s-vmc">
+  <div class="card">
+    <h2>💨 VMC — dimensionnement simple</h2>
+    <p class="hint">Bouches pulsion/extraction (exigence PEB automatique : 3,6 m³/h·m² bornée par type de pièce, conception manuelle), longueurs de gaine incrémentales (tronçon complet ou juste le piquage, somme à chiffrer en bas), tronçons avec vitesse calculée (alerte &gt; 3,5 m/s, gaines rondes Ø ou rectangulaires 55x110) et métré forfaitaire. Transcription de l'onglet VMC de l'Aide Technique.</p>
+    <div class="row noprint" style="margin-top:8px">
+      <div><button class="primary" style="width:100%" onclick="vmcAdd('pu')">➕ Bouche pulsion</button></div>
+      <div><button class="minor" style="width:100%" onclick="vmcAdd('ex')">➕ Bouche extraction</button></div>
+      <div><button class="minor" style="width:100%" onclick="vmcAdd('tr')">➕ Tronçon</button></div>
+      <div><button class="minor" style="width:100%" onclick="prjSave()">💾 Sauver le projet</button></div>
+    </div>
+    <div class="row" id="vmc-kpi" style="margin-top:10px"></div>
+    <div id="vmc-wrap"></div>
+  </div>
+</section>
+
 <section id="s-dev">
   <div id="dv-body"><div class="card"><h2>🧾 Devis</h2><p class="hint">Chargement…</p></div></div>
 </section>
@@ -1522,8 +1542,8 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v182e · 16/12/2026 (Collecteurs : le presse-papier ne contient plus que la légende et les puisages — compteurs Alim/points EU uniquement à l'écran)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
-var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
+var APP_VER="v183 · 16/12/2026 (NOUVEAU module 💨 VMC : bouches pulsion/extraction avec exigence PEB auto + conception manuelle + longueur de gaine, tronçons avec vitesse (alerte 3,5 m/s, gaines rectangulaires), métré forfaitaire)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
 
@@ -3099,9 +3119,9 @@ if($("prj-adr"))$("prj-adr").value=PRJ.adr;
 function prjAll(){try{return JSON.parse(localStorage.getItem("prj-list")||"{}")}catch(e){return{}}}
 function prjSet(){localStorage.setItem("prj-list",JSON.stringify(prjAll()))}
 function prjBanner(){var el=$("prj-banner");if(!el)return;el.style.display=PRJ.name?"inline-block":"none";el.textContent="📁 "+PRJ.name;el.title=PRJ.name||""}
-function prjDataCollect(){return{chauf:currentProjData(),boiler:boData(),bois:wbData(),plan:plData(),clim:climData(),san:sanData(),devis:dvData(),adr:PRJ.adr,_app:APP_VER}}
+function prjDataCollect(){return{chauf:currentProjData(),boiler:boData(),bois:wbData(),plan:plData(),clim:climData(),san:sanData(),vmc:vmcData(),devis:dvData(),adr:PRJ.adr,_app:APP_VER}}
 function prjMods(d){ // détection automatique des modules utilisés
-  var m={chauf:false,boiler:false,bois:false,plan:false,clim:false,san:false,devis:false};if(!d)return m;m.devis=!!(d.devis&&d.devis.list&&d.devis.list.length);
+  var m={chauf:false,boiler:false,bois:false,plan:false,clim:false,san:false,vmc:false,devis:false};if(!d)return m;m.devis=!!(d.devis&&d.devis.list&&d.devis.list.length);
   var c=d.chauf||{};
   m.chauf=!!((c._rows&&c._rows.length)||(c._pp&&c._pp.rows&&c._pp.rows.length)||["g-L","g-W","g-h","g-n","c-dj","f-qte"].some(function(k){var v=String(c[k]==null?"":c[k]).trim();if(!v)return false;var d=String((typeof DEFV!=="undefined"&&DEFV[k])||"").trim();return !d||v!==d})); // pas de faux positif : les champs g-*/f-qte ont des valeurs par défaut
   var b=d.boiler||{};
@@ -3112,10 +3132,11 @@ function prjMods(d){ // détection automatique des modules utilisés
   m.plan=!!(p&&((p.rooms&&p.rooms.some(function(r){return r.pts&&r.pts.length>1}))||(p.objs&&p.objs.length)||(p.lines&&p.lines.length)||p.scale>0));
   m.clim=!!((d.clim&&d.clim.rows&&d.clim.rows.length));
   m.san=!!((d.san&&d.san.rows&&d.san.rows.length));
+  m.vmc=!!((d.vmc&&(d.vmc.pu||[]).length+(d.vmc.ex||[]).length+(d.vmc.tr||[]).length)>0);
   return m;
 }
 function prjHiTiles(m){ // contour jaune des tuiles des modules utilisés
-  [["chauf","tile-chauf"],["boiler","tile-fiches"],["bois","tile-fiches"],["plan","tile-plans"],["clim","tile-clim"],["san","tile-san"]].forEach(function(t){
+  [["chauf","tile-chauf"],["boiler","tile-fiches"],["bois","tile-fiches"],["plan","tile-plans"],["clim","tile-clim"],["san","tile-san"],["vmc","tile-vmc"]].forEach(function(t){
     var el=$(t[1]);if(el)el.classList.toggle("used",!!(m&&m[t[0]]))});
 }
 function prjStart(){ // nommer / renommer le projet courant
@@ -3148,6 +3169,7 @@ function prjLoad(name){
   if(dt.plan)applyPlanData(dt.plan);
   if(dt.clim)climApplyData(dt.clim);
   if(dt.san)sanApplyData(dt.san);
+  if(dt.vmc)vmcApplyData(dt.vmc);
   if(dt.devis)dvApply(dt.devis);
   d.updated=Date.now();all[name]=d;localStorage.setItem("prj-list",JSON.stringify(all)); // dernier utilisé en premier
   prjBanner();prjHiTiles(m);prjListRefresh();
@@ -3251,7 +3273,7 @@ function prjReset(){ // v71 : bouton « Nouveau projet » : backup auto PUIS eff
 // --- Module Boiler ECS (indépendant) ---
 function isoDate(v){var d=v?new Date(v+"T12:00:00"):new Date();var p=function(n){return ("0"+n).slice(-2)};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
 function printFileName(m){ // tâche M : NOM DU PROJET-6Monts-MODULE-AAAA-MM-JJ (v74 : aussi module Plans, v94 : fiche bois)
-  var mod=(m==="boiler")?"Fiche boiler":(m==="bois")?"Fiche chaudière bois":(m==="pel")?"Fiche chaudière pellets":(m==="em"?"Récap émetteurs":(m==="chauf"?"Rapport besoin thermique":(m==="plan"?"Plan":(m==="hyd"?"Hydraulique":(m==="pp"?"Pièce par pièce":(m==="clim"?"Climatisation":(m==="collecteurs"?"Collecteurs sanitaires":"Module")))))));
+  var mod=(m==="boiler")?"Fiche boiler":(m==="bois")?"Fiche chaudière bois":(m==="pel")?"Fiche chaudière pellets":(m==="em"?"Récap émetteurs":(m==="chauf"?"Rapport besoin thermique":(m==="plan"?"Plan":(m==="hyd"?"Hydraulique":(m==="pp"?"Pièce par pièce":(m==="clim"?"Climatisation":(m==="collecteurs"?"Collecteurs sanitaires":(m==="vmc"?"VMC":"Module"))))))));
   var dv=(m==="boiler")?($("bo-date")&&$("bo-date").value):((m==="bois")?($("wb-date")&&$("wb-date").value):((m==="pel")?($("ep-date")&&$("ep-date").value):"")); // v130 : module chauf = date du jour (rubrique Projet supprimée, infos reprises sur l'accueil)
   var nom=(PRJ&&PRJ.name?String(PRJ.name):"Projet").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()||"Projet";
   return nom+"-6Monts-"+mod+"-"+isoDate(dv);
@@ -6318,6 +6340,124 @@ function sanPrint(){ /* fiche d'implantation chantier : 1 page par collecteur, 3
   setTimeout(function(){document.body.classList.remove("pc-san");try{document.title=t}catch(e){}},800);
 }
 
+
+/* ============================================================
+   MODULE VMC (v183) — dimensionnement simple, transcription de l'onglet
+   « VMC » de l'Aide Technique Excel de Marc :
+   1) bouches pulsion/extraction : exigence PEB auto (3,6 m³/h·m² bornée
+      par type de pièce), débit de conception manuel, longueur de gaine
+      incrémentale (piquage = juste le morceau ajouté) avec somme à chiffrer ;
+   2) tronçons : débit + gaine (Ø mm ou rectangulaire 55x110) -> vitesse,
+      alerte couleur > 3,5 m/s, Ø auto indicatif selon Vmax ;
+   3) métré forfaitaire : longueur totale (auto = somme des bouches,
+      modifiable), Ø Max, répartition % et distances (mêmes formules Excel).
+   ============================================================ */
+var VMC={pu:[],ex:[],tr:[],met:{auto:true,lt:0,max:0}};
+var VMC_PU=[["Séjour",75,150],["Chambre",25,72],["Salle de jeu",25,72],["Bureau",25,72],["Couloir, hall,…",0,0],["Autre",0,0]]; /* PEB pulsion : min/max m³/h par type */
+var VMC_EX=[["Cuisine ouverte",75],["Cuisine fermée",50],["WC",25],["SdB",50],["Buanderie",50],["Couloir, hall,…",0],["Autre",0]]; /* PEB extraction : min par type */
+function vmcExigPu(ty,s){for(var i=0;i<VMC_PU.length;i++){if(VMC_PU[i][0]===ty){var mn=VMC_PU[i][1],mx=VMC_PU[i][2],b=3.6*(parseFloat(s)||0);return (mn>0)?((b<mn)?mn:((b>mx)?mx:b)):0}}return 0}
+function vmcExigEx(ty,s){for(var i=0;i<VMC_EX.length;i++){if(VMC_EX[i][0]===ty){var mn=VMC_EX[i][1],b=3.6*(parseFloat(s)||0);return (mn>0)?Math.max(mn,b):0}}return 0}
+function vmcData(){function R(r){return{ty:r.ty||"",det:r.det||"",s:(typeof r.s==="number")?r.s:((parseFloat(r.s)||0)),c:(typeof r.c==="number")?r.c:((parseFloat(r.c)||0)),L:(typeof r.L==="number")?r.L:((parseFloat(r.L)||0))}}
+  return{pu:VMC.pu.map(R),ex:VMC.ex.map(R),tr:VMC.tr.map(function(t){return{n:t.n||"",q:(typeof t.q==="number")?t.q:((parseFloat(t.q)||0)),v:(typeof t.v==="number")?t.v:3.5,g:String(t.g||"")}}),met:{auto:VMC.met.auto!==false,lt:(typeof VMC.met.lt==="number")?VMC.met.lt:0,max:(typeof VMC.met.max==="number")?VMC.met.max:0}}}
+function vmcApplyData(d){d=d||{};function R(r){return{ty:r.ty||"",det:r.det||"",s:(typeof r.s==="number")?r.s:((parseFloat(r.s)||0)),c:(typeof r.c==="number")?r.c:((parseFloat(r.c)||0)),L:(typeof r.L==="number")?r.L:((parseFloat(r.L)||0))}}
+  VMC={pu:(d.pu||[]).map(R),ex:(d.ex||[]).map(R),tr:(d.tr||[]).map(function(t){return{n:t.n||"",q:(typeof t.q==="number")?t.q:((parseFloat(t.q)||0)),v:(typeof t.v==="number")?t.v:3.5,g:String(t.g||"")}}),met:{auto:d.met?d.met.auto!==false:true,lt:(d.met&&typeof d.met.lt==="number")?d.met.lt:0,max:(d.met&&typeof d.met.max==="number")?d.met.max:0}};vmcRender()}
+function vmcLen(){var L=0;VMC.pu.forEach(function(r){L+=(parseFloat(r.L)||0)});VMC.ex.forEach(function(r){L+=(parseFloat(r.L)||0)});return L}
+function vmcSec(g){ /* gaine : Ø mm (nombre ou chaine) ou rectangulaire "55x110" -> {area m², label} ou null */
+  var s=String(g==null?"":g).trim();
+  if(/^[0-9]+([.,][0-9]+)?$/.test(s)){var d=parseFloat(s.replace(",","."));if(d>0)return {area:Math.PI*Math.pow(d/2000,2),label:"Ø"+d}}
+  var m=s.match(/^(\d+(?:[.,]\d+)?)\s*[xX]\s*(\d+(?:[.,]\d+)?)$/);
+  if(m){var a=parseFloat(m[1].replace(",",".")),b=parseFloat(m[2].replace(",","."));return {area:(a*b)/1e6,label:a+"x"+b}}
+  return null}
+function vmcDiauto(q,v){var qq=parseFloat(q)||0,vv=parseFloat(v)||3.5;if(!(qq>0))return 0;return Math.sqrt(4*(qq/3600)/(Math.PI*vv))*1000}
+function vmcCell(inp){var k=inp.dataset.k,i=parseInt(inp.dataset.i),sd=inp.dataset.sd;
+  var arr=(sd==="pu")?VMC.pu:(sd==="ex")?VMC.ex:VMC.tr;
+  var r=arr[i];if(!r)return;
+  var v=inp.value;
+  function num(x){var n=parseFloat(String(x).replace(",","."));return isFinite(n)?n:0}
+  if(k==="ty")r.ty=v;
+  else if(k==="det")r.det=v;
+  else if(k==="s")r.s=num(v);
+  else if(k==="c")r.c=num(v);
+  else if(k==="L")r.L=num(v);
+  else if(k==="n")r.n=v;
+  else if(k==="q")r.q=num(v);
+  else if(k==="v")r.v=num(v);
+  else if(k==="g")r.g=String(v).trim();
+  vmcRender()}
+function vmcMetCell(inp){var k=inp.dataset.k,v=inp.value;
+  function num(x){var n=parseFloat(String(x).replace(",","."));return isFinite(n)?n:0}
+  if(k==="lt"){VMC.met.lt=num(v);VMC.met.auto=false}
+  else if(k==="max")VMC.met.max=num(v);
+  vmcRender()}
+function vmcMetAuto(){VMC.met.auto=true;vmcRender()}
+function vmcAdd(sd){((sd==="pu")?VMC.pu:(sd==="ex")?VMC.ex:VMC.tr).push(sd==="tr"?{n:"",q:0,v:3.5,g:""}:{ty:"",det:"",s:0,c:0,L:0});vmcRender()}
+function vmcDel(sd,i){var arr=(sd==="pu")?VMC.pu:(sd==="ex")?VMC.ex:VMC.tr;if(arr[i])arr.splice(i,1);vmcRender()}
+function vmcMet(){ /* répartition métré forfaitaire, mêmes formules que l'Excel */
+  var lt=VMC.met.auto?vmcLen():(VMC.met.lt||0),mx=VMC.met.max||0;
+  var p160=(mx===200)?0.1:((mx===160)?0.5:0.2);
+  var p180=(mx>179)?0.23:0;
+  var p200=(mx===200)?0.15:0;
+  var p125=Math.max(0,1-p160-p180-p200);
+  return {lt:lt,mx:mx,rows:[["Ø125",p125,lt*p125],["Ø160",p160,lt*p160],["Ø180",p180,lt*p180],["Ø200",p200,lt*p200]]}}
+function vmcRender(){
+  var W=$("vmc-wrap"),K=$("vmc-kpi");if(!W||!K)return;
+  function tbl(sd,L){ /* sd pu/ex ; L = liste types */
+    var rows=(sd==="pu")?VMC.pu:VMC.ex,totE=0,totC=0,totL=0;
+    var h="<h3 style='margin:14px 0 4px;font-size:.95rem;color:#16324f'>"+((sd==="pu")?"➡️ Pulsion":"⬅️ Extraction")+"</h3>"+
+      "<div style='overflow-x:auto'><table style='width:100%;min-width:760px;border-collapse:collapse;font-size:.82rem'><thead><tr style='background:#16324f;color:#fff;text-align:left'>"+
+      "<th style='padding:4px 8px'>Type de pièce</th><th>Détail</th><th>Surface m²</th><th>Exigence PEB m³/h</th><th>Conception m³/h</th><th title=\"Longueur de gaine EN PLUS : tronçon complet ou juste le piquage\">Long. gaine m</th><th></th></tr></thead><tbody>";
+    rows.forEach(function(r,i){
+      var e=(sd==="pu")?vmcExigPu(r.ty,r.s):vmcExigEx(r.ty,r.s);
+      totE+=e;totC+=(r.c||0);totL+=(r.L||0);
+      h+="<tr style='border-bottom:1px solid #eef2f5'><td style='padding:3px 8px'><select data-sd='"+sd+"' data-i='"+i+"' data-k='ty' onchange='vmcCell(this)' style='width:100%;min-width:130px'><option value=''>— type —</option>"+L.map(function(t){return "<option value='"+t[0]+"'"+(r.ty===t[0]?" selected":"")+">"+t[0]+((sd==="pu"&&t[1])?(" ("+t[1]+"-"+t[2]+")"):(sd==="ex"&&t[1])?(" ("+t[1]+")"):"")+"</option>"}).join("")+"</select></td>"+
+        "<td><input type='text' value='"+ppEsc(r.det)+"' data-sd='"+sd+"' data-i='"+i+"' data-k='det' onchange='vmcCell(this)' placeholder='ex. SdB parents' style='width:100%'></td>"+
+        "<td><input type='text' value='"+((r.s||"")===0?"":r.s)+"' data-sd='"+sd+"' data-i='"+i+"' data-k='s' onchange='vmcCell(this)' style='width:56px'></td>"+
+        "<td style='font-weight:700;color:#16324f'>"+(e?fmt(e,0):"-")+"</td>"+
+        "<td><input type='text' value='"+((r.c||"")===0?"":r.c)+"' data-sd='"+sd+"' data-i='"+i+"' data-k='c' onchange='vmcCell(this)' style='width:56px'></td>"+
+        "<td><input type='text' value='"+((r.L||"")===0?"":r.L)+"' data-sd='"+sd+"' data-i='"+i+"' data-k='L' onchange='vmcCell(this)' style='width:56px' title=\"Toncçon complet (ex. 15) ou juste le piquage (ex. 2) — la somme se fait en bas\"></td>"+
+        "<td><button class='minor' style='margin:0;padding:2px 8px;color:#c0392b' onclick='vmcDel(\""+sd+"\","+i+")'>✕</button></td></tr>";
+    });
+    h+="<tr style='background:#f5f7f9;font-weight:700'><td colspan='3' style='padding:4px 8px'>TOTAL</td><td>"+(totE?fmt(totE,0):"-")+"</td><td>"+(totC?fmt(totC,0):"-")+"</td><td>"+(totL?fmt(totL,1):"-")+"</td><td></td></tr>";
+    h+="</tbody></table></div><div style='margin-top:4px'><button class='minor' onclick='vmcAdd(\""+sd+"\")'>➕ Ligne "+((sd==="pu")?"pulsion":"extraction")+"</button></div>";
+    return {h:h,totE:totE,totC:totC,totL:totL};
+  }
+  var P=tbl("pu",VMC_PU),X=tbl("ex",VMC_EX);
+  /* tronçons */
+  var th="<h3 style='margin:14px 0 4px;font-size:.95rem;color:#16324f'>🧵 Tronçons</h3>"+
+    "<div style='overflow-x:auto'><table style='width:100%;min-width:720px;border-collapse:collapse;font-size:.82rem'><thead><tr style='background:#16324f;color:#fff;text-align:left'>"+
+    "<th style='padding:4px 8px'>Tronçon</th><th>Débit m³/h</th><th>Vmax m/s</th><th>Gaine (Ø mm ou 55x110)</th><th title='Ø rond équivalent calculé au débit et à la Vmax, à titre indicatif'>Ø auto</th><th>Vitesse m/s</th><th></th></tr></thead><tbody>";
+  var maxDia=0;
+  VMC.tr.forEach(function(t,i){
+    var sec=vmcSec(t.g),v=(sec&&(t.q>0))?(t.q/3600)/sec.area:0;
+    var d=parseFloat(t.g);if(isFinite(d)&&d>maxDia)maxDia=Math.round(d);
+    th+="<tr style='border-bottom:1px solid #eef2f5'><td style='padding:3px 8px'><input type='text' value='"+ppEsc(t.n)+"' data-sd='tr' data-i='"+i+"' data-k='n' onchange='vmcCell(this)' placeholder='ex. gaine cuisine' style='width:100%'></td>"+
+      "<td><input type='text' value='"+((t.q||"")===0?"":t.q)+"' data-sd='tr' data-i='"+i+"' data-k='q' onchange='vmcCell(this)' style='width:64px'></td>"+
+      "<td><input type='text' value='"+((t.v==null?"":t.v===0?"":t.v))+"' data-sd='tr' data-i='"+i+"' data-k='v' onchange='vmcCell(this)' style='width:52px'></td>"+
+      "<td><input type='text' value='"+ppEsc(t.g)+"' data-sd='tr' data-i='"+i+"' data-k='g' onchange='vmcCell(this)' placeholder='ex. 180 ou 55x110' style='width:90px'></td>"+
+      "<td style='opacity:.6'>"+(vmcDiauto(t.q,t.v)?("≈ "+fmt(vmcDiauto(t.q,t.v),0)+" mm"):"-")+"</td>"+
+      "<td style='font-weight:700"+((v>3.5)?";color:#c0392b":(v>0?";color:#1e9e50":""))+"'>"+((v>0)?fmt(v,2):"-")+((v>3.5)?" ⚠":"")+"</td>"+
+      "<td><button class='minor' style='margin:0;padding:2px 8px;color:#c0392b' onclick='vmcDel(\"tr\","+i+")'>✕</button></td></tr>";
+  });
+  th+="</tbody></table></div><div style='margin-top:4px'><button class='minor' onclick='vmcAdd(\"tr\")'>➕ Tronçon</button></div>";
+  /* métré forfaitaire */
+  var M=vmcMet();
+  var mh="<h3 style='margin:14px 0 4px;font-size:.95rem;color:#16324f'>📏 Métré forfaitaire</h3><div class='card' style='background:#fafcfd;padding:10px'>"+
+    "<div class='row' style='align-items:flex-end'><div><label>Long. totale (m)</label><input type='text' data-k='lt' onchange='vmcMetCell(this)' value='"+(M.lt?fmt(M.lt,2):"")+"' style='width:90px'"+(VMC.met.auto?" placeholder='auto'":"")+"></div>"+
+    "<div><button class='minor' style='background:"+(VMC.met.auto?"#1e9e50":"#f5f7f9")+";color:"+(VMC.met.auto?"#fff":"#16324f")+"' onclick='vmcMetAuto()' title=\"Auto = somme des longueurs de gaine des bouches ("+fmt(vmcLen(),1)+" m)\">"+(VMC.met.auto?"✓":"↻")+" Auto "+(VMC.met.auto?("("+fmt(vmcLen(),1)+" m)"):"")+"</button></div>"+
+    "<div><label>Ø Max (mm)</label><input type='text' data-k='max' onchange='vmcMetCell(this)' value='"+((VMC.met.max||"")===0?"":VMC.met.max)+"' style='width:70px'"+((maxDia&&!VMC.met.max)?" placeholder='sugg. "+maxDia+"'":"")+"></div>"+
+    "<div style='font-size:.75rem;opacity:.65;align-self:center'>"+(maxDia?("plus grand Ø saisi dans les tronçons : "+maxDia+" mm"):"saisir un Ø pour obtenir la répartition")+"</div></div>"+
+    "<table style='min-width:340px;border-collapse:collapse;font-size:.82rem;margin-top:8px'><thead><tr style='background:#eef3f6;text-align:left'><th style='padding:3px 10px'>Section</th><th>Pourcentage</th><th>Distance (m)</th></tr></thead><tbody>";
+  M.rows.forEach(function(x){mh+="<tr><td style='padding:3px 10px'>"+x[0]+"</td><td>"+fmt(x[1]*100,0)+" %</td><td style='font-weight:700'>"+fmt(x[2],1)+"</td></tr>"});
+  mh+="</tbody></table></div>";
+  W.innerHTML=P.h+X.h+th+mh;
+  /* KPI */
+  var dE=P.totE-X.totE,dC=P.totC-X.totC;
+  K.innerHTML=(VMC.pu.length||VMC.ex.length)?"<div><div class='lab'>Pulsion exig. / concept.</div><div class='val' style='color:#175f8e'>"+fmt(P.totE,0)+" / "+fmt(P.totC,0)+"</div></div>"+
+    "<div><div class='lab'>Extraction exig. / concept.</div><div class='val' style='color:#8a5a17'>"+fmt(X.totE,0)+" / "+fmt(X.totC,0)+"</div></div>"+
+    "<div><div class='lab'>Équilibre conception</div><div class='val'"+(Math.abs(dC)>30?";color:#c0392b":"")+">"+(dC>0?"+":"")+fmt(dC,0)+"</div></div>"+
+    "<div><div class='lab'>Gaine à chiffrer</div><div class='val'>"+fmt(P.totL+X.totL,1)+" m</div></div>":"";
+}
+
 function climTable(){
   var t=$("clim-table"),h="<thead><tr><th>Inclus</th><th>Pièce</th><th>Étage</th><th>m² · m³</th><th title='Fenêtres : +200 W de froid chacune'>Fen.</th><th style='background:#d9ecfa;color:#175f8e;font-weight:700'>Froid W</th><th>Unité intérieure</th><th style='background:#eaf4fb;color:#175f8e'>Liaison · Ø frigo</th><th style='background:#fdeed7;color:#8a5a17'>Chaud W</th><th>kW · Prix €</th><th>Position</th><th>Groupe</th><th></th></tr></thead><tbody>";
   CLIM.rows.forEach(function(r,i){
@@ -8093,6 +8233,6 @@ function importData(key,inp,after){
 $("b-table").querySelector("tbody").innerHTML="";calc();boCalc();loadBoList();
 var DEFV={};document.querySelectorAll("input,select,textarea").forEach(function(el){if(el.id)DEFV[el.id]=(el.type==="checkbox")?el.checked:el.value}); // valeurs par défaut pour prjReset (tâche I)
 if(PRJ.name&&$("prj-name"))$("prj-name").value=PRJ.name;prjBanner();prjListRefresh();
-sanApLoad();sanRender(); // v181/v182 : module collecteurs sanitaires + biblio appareils</script>
+sanApLoad();sanRender();vmcRender(); // v181/v182/v183 : collecteurs + biblio + VMC</script>
 </body>
 </html>
