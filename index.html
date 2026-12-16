@@ -170,7 +170,7 @@ del{opacity:.55}
 @media print{nav,header button,.noprint{display:none}section{display:block!important}header{background:#fff;color:#16324f;box-shadow:none;border-bottom:2px solid #f5b800}header .sub{opacity:.7}body.pc-boiler section:not(#s-boiler){display:none!important}body.pc-bois section:not(#s-bois){display:none!important}body.pc-pel section:not(#s-pel){display:none!important}body.pc-chauf #s-boiler{display:none!important}body.pc-plan section:not(#s-plans){display:none!important}body.pc-chauf section:not(#s-chauf){display:none!important}} /* v116 : le rapport besoin thermique imprime SEUL, pas les fiches/plan/clim */
 @media print{body.pc-pp section{display:none!important}body.pc-pp #subnav{display:none!important}body.pc-pp #s-chauf{display:block!important}body.pc-pp #s-chauf>*:not(#pp-report){display:none!important}body.pc-pp #pp-report{display:block!important}} #em-report{display:none} @media print{body.pc-em section{display:none!important}body.pc-em #subnav{display:none!important}body.pc-em #s-em{display:block!important}body.pc-em #s-em>*:not(#em-report){display:none!important}body.pc-em #em-report{display:block!important}} /* v155p : impression du récap émetteurs seul */ /* v135 : le pièce par pièce imprime seul (ou avec l'étude si confirmé) */
 @media print{body.pc-hyd section{display:none!important}body.pc-hyd #subnav{display:none!important}body.pc-hyd #hyd-print{display:block!important}body.pc-hyd header button{display:none!important}}
-@media print{body.pc-dev section{display:none!important}body.pc-dev #subnav{display:none!important}body.pc-dev #dv-report{display:block!important}body.pc-dev header button{display:none!important}} @media print{body.pc-clim section{display:none!important}body.pc-clim #subnav{display:none!important}body.pc-clim #s-clim{display:block!important}body.pc-clim #s-clim .noprint{display:none!important}body.pc-clim header button{display:none!importantbody.pc-clim #s-clim .card>*:not(#clim-print){display:none!important}body.pc-clim #s-clim #clim-print{display:block!important}} @media print{#pp-report .rep{font-size:.72rem}#pp-report .rep th{padding:2px 6px;font-size:.72rem}#pp-report .rep td{padding:1px 6px}}
+@media print{body.pc-dev section{display:none!important}body.pc-dev #subnav{display:none!important}body.pc-dev #dv-report{display:block!important}body.pc-dev header button{display:none!important}} @media print{body.pc-clim section{display:none!important}body.pc-clim #subnav{display:none!important}body.pc-clim #s-clim{display:block!important}body.pc-clim #s-clim .noprint{display:none!important}body.pc-clim header button{display:none!important}body.pc-clim #s-clim .card>*:not(#clim-print){display:none!important}body.pc-clim #s-clim #clim-print{display:block!important}} @media print{#pp-report .rep{font-size:.72rem}#pp-report .rep th{padding:2px 6px;font-size:.72rem}#pp-report .rep td{padding:1px 6px}}
 @media print{.rep.psel{border:2.5px solid #f5b800;border-radius:12px;overflow:hidden;box-shadow:0 0 0 4px #fdf3d3;margin:4px 0 8px}} /* v136 : cadre doré du bloc puissance retenue, impression uniquement */
 </style>
 </head>
@@ -1493,7 +1493,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v176 · 14/12/2026 (Impression devis mise en page GEBAT : en-tête entreprise, N° offre/client/lieu, table MM/Un./Qté/Prix/Somme, montant en toutes lettres, CGV intégrées)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v179 · 16/12/2026 (revue complète : plWallAt corrigé, sauvegarde biblio/devis types/fiches pellets, impression clim, TVA par ligne, focus champs devis, rendu plan fluidifié)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -1976,10 +1976,8 @@ function ppSug(r,q,c){ // v150 : suggestion d'émetteur pour la ligne (retourne 
       var fvv=radFacOf(r,dT,reg,Ti);var lsv=Object.keys(T).map(Number).sort(function(a,b){return a-b});
       for(var iv=0;iv<lsv.length;iv++){var pvv=T[lsv[iv]]*fvv;if(pvv>=Preq)return {txt:"L "+lsv[iv]+" mm · "+fmt(pvv,0)+" W"+sfx}}
       return {txt:"⚠ insuffisant (max "+fmt(T[lsv[lsv.length-1]]*fvv,0)+" W à L "+lsv[lsv.length-1]+" mm"+sfx+")"}}
-    
-    return {txt:t};
   }
-  if(em==="sol"){
+  if(em==="sol"){ // v179 : code mort supprimé
     var sv=parseFloat(r.s)||0,sd=(typeof r.sdm==="number")?r.sdm:(parseFloat(r.sdm)||0);var ut=Math.max(0,sv-sd); // v152 : surface UTILE = surface − déduction (SdB, placards...)
     if(!(ut>0))return {txt:"⚠ surface utile nulle"};
     var wps=Preq/ut;
@@ -2389,7 +2387,7 @@ function ppReport(inc){
   var meth=c.mode==="vol"?"coefficient volumique de l'étude ("+fmt(c.coef,0)+" W/m³ × volume pièce)":(c.mode==="surf"?"coefficient surfacique de l'étude ("+fmt(c.coef,0)+" W/m² × surface pièce)":"répartition au prorata des volumes encodés (sans géométrie d'étude)");
   var couvTxt=(c.cov==null?"-":fmt(c.cov*100,0)+" % du "+(c.mode==="vol"?"volume":"surface")+" bâtiment");
   h+="<table class='rep'><tr><th colspan='6'>Répartition pièce par pièce — référence bâtiment : "+ref+"</th></tr>"+
-    "<tr><td colspan='6' class='repwide'>Méthode : "+meth+" · pondération T° (T°ext = "+c.Te+" °C) · couverture : "+couvTxt+" · les pièces non encodées (couloirs, sans radiateur...) ne sont pas comptées dans le total. Émetteurs dimensionnés au régime ''+PP.reg+'' avec ''+PP.mg+'' % de marge (régime modifiable par pièce).</td></tr>"+
+    "<tr><td colspan='6' class='repwide'>Méthode : "+meth+" · pondération T° (T°ext = "+c.Te+" °C) · couverture : "+couvTxt+" · les pièces non encodées (couloirs, sans radiateur...) ne sont pas comptées dans le total. Émetteurs dimensionnés au régime \"+(PP.reg||'75/65')+\" avec \"+((typeof PP.mg==='number')?PP.mg:10)+\" % de marge (régime modifiable par pièce).</td></tr>"+
     "<tr><th>Pièce</th><th>Surface m²</th><th>HsP m</th><th>Volume m³</th><th>T° °C</th><th>Puissance</th><th>Émetteur</th><th>Suggestion</th></tr>";
   var curR=null,agR=null,gSH=0; // v147 : rapport groupé par étage : rubrique + sous-total par étage + TOTAL avec surface et HsP moyenne
   PP.rows.forEach(function(r){
@@ -2686,28 +2684,28 @@ function dvRender(){
    "<button class='minor' onclick='dvImport()' title='Importer un devis JSON (généré par Vibe ou reçu)'>📥 Importer devis</button>"+
    "<button class='minor' onclick='dvLibDel()' title='Gérer la bibliothèque de postes'>🗄️ Bibliothèque</button>"+
    "<button class='minor' onclick='dvPrint()'>🖨️ Imprimer</button></div>";
- h+="<div class='row' style='margin-top:10px'><div><label>Devis</label><select onchange='dvSel(this.value)'>"+
+ h+="<div class='row' style='margin-top:10px'><div><label>Devis</label><select id='dv-cursel' onchange='dvSel(this.value)'>"+
    DV.list.map(function(d,i){return "<option value='"+i+"'"+(i===DV.cur?" selected":"")+">"+plEsc(d.n)+"</option>"}).join("")+
-   "</select></div><div><label>Nom</label><input value='"+plEsc(dv.n)+"' oninput=\"dvSet('n',this.value)\"></div></div>"+
- "<div class='row' style='margin-top:6px'><div><label>N° de l'offre</label><input value='"+plEsc(dv.ref||"")+"' oninput=\"dvSet('ref',this.value)\" placeholder='ex. DRM1152'></div><div><label>Pour le compte de</label><input value='"+plEsc(dv.client||"")+"' oninput=\"dvSet('client',this.value)\"></div><div style='grid-column:1/-1'><label>Lieu des travaux</label><input value='"+plEsc(dv.lieu||"")+"' oninput=\"dvSet('lieu',this.value)\"></div></div></div>";
+   "</select></div><div><label>Nom</label><input value='"+ppEsc(dv.n)+"' oninput=\"dvSet('n',this.value)\"></div></div>"+ // v179 : ppEsc (apostrophes)
+ "<div class='row' style='margin-top:6px'><div><label>N° de l'offre</label><input value='"+ppEsc(dv.ref||"")+"' oninput=\"dvSet('ref',this.value)\" placeholder='ex. DRM1152'></div><div><label>Pour le compte de</label><input value='"+ppEsc(dv.client||"")+"' oninput=\"dvSet('client',this.value)\"></div><div style='grid-column:1/-1'><label>Lieu des travaux</label><input value='"+ppEsc(dv.lieu||"")+"' oninput=\"dvSet('lieu',this.value)\"></div></div></div>";
  dv.posts.forEach(function(p,pi){
    var spP=0;p.lines.forEach(function(l){spP+=dvLinePV(l,dv)});
    var pc=100,pn=[];p.lines.forEach(function(l){if(typeof l.c==="number"&&l.c<pc)pc=l.c;if(l.cn)pn.push(l.cn)});
    var pB=(pc>=100)?"<span style='color:#1e9e50;font-size:.8rem;white-space:nowrap' title='Fiabilité 100 % — fiche complète, tout standard'>✔ 100 %</span>":
      "<span style='color:"+(pc>=80?"#b8860b":"#c0392b")+";font-size:.8rem;white-space:nowrap' title='"+plEsc(pn.join(" · "))+"'>◐ "+pc+" %</span>"; /* v171 : fiabilité écran seulement */
-   h+="<div class='card'><div style='display:flex;align-items:center;gap:8px;background:#eaf1f5;border-left:4px solid #16324f;border-radius:6px;padding:6px 10px;margin-bottom:8px'><input value='"+plEsc(p.nm)+"' style='flex:1;font-weight:700;font-size:.95rem;border:none;background:transparent' oninput=\"dvSetPost("+pi+",'nm',this.value)\">"+pB+"<b style='white-space:nowrap'>"+fmt(spP,2)+" €</b></div>";
+   h+="<div class='card'><div style='display:flex;align-items:center;gap:8px;background:#eaf1f5;border-left:4px solid #16324f;border-radius:6px;padding:6px 10px;margin-bottom:8px'><input value='"+ppEsc(p.nm)+"' style='flex:1;font-weight:700;font-size:.95rem;border:none;background:transparent' oninput=\"dvSetPost("+pi+",'nm',this.value)\">"+pB+"<b style='white-space:nowrap'>"+fmt(spP,2)+" €</b></div>";
    h+="<div style='display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px'><button class='minor' onclick='dvPick("+pi+")'>🔍 Catalogue</button><button class='minor' onclick='dvLibIns("+pi+")' title='Insérer un poste de la bibliothèque'>📚 Poste type</button><button class='minor' onclick='dvAddLine("+pi+",&quot;mo&quot;)'>⏱ MO</button><button class='minor' onclick='dvAddLine("+pi+",&quot;lib&quot;)'>✏️ Libre</button><button class='minor' onclick='dvLibAdd("+pi+")' title='Enregistrer ce poste dans la bibliothèque'>💾</button><button class='minor' onclick='dvDelPost("+pi+")' style='color:#c0392b'>🗑️</button></div>";
    h+="<div id='dv-pick-"+pi+"' style='display:none;margin-bottom:8px'><input placeholder='Rechercher réf / description...' oninput='dvSearch("+pi+",this.value)' style='width:100%'><div id='dv-res-"+pi+"'></div></div>";
    h+="<div style='overflow-x:auto'><table class='rep'><tr><th style='width:34%'>Désignation</th><th>Q</th><th>Unité</th><th>Achat</th><th>PV</th><th style='width:110px'>Prix</th><th></th></tr>";
    var sp=0;
    p.lines.forEach(function(l,li){
      var pv1=dvLinePV(l,dv);sp+=pv1;
-     var dot=((typeof l.c==="number"&&l.c<100)?" <span title='"+plEsc(l.cn||"fiabilité "+l.c+" %")+"' style='cursor:help;font-size:.7rem;color:"+(l.c>=80?"#b8860b":"#c0392b")+"'>◐ "+l.c+" %</span>":"");
+     var dot=((typeof l.c==="number"&&l.c<100)?" <span title='"+ppEsc(l.cn||"fiabilité "+l.c+" %")+"' style='cursor:help;font-size:.7rem;color:"+(l.c>=80?"#b8860b":"#c0392b")+"'>◐ "+l.c+" %</span>":"");
      if(l.t==="mat"){
-       h+="<tr><td><input style='width:100%' value='"+plEsc(l.d)+"' oninput=\"dvSetLine("+pi+","+li+",'d',this.value)\">"+dot+
-         ((l.ref)?"<div style='font-size:.72rem;opacity:.6'>"+l.ref+"</div>":"")+dot+"</td>"+
+       h+="<tr><td><input style='width:100%' value='"+ppEsc(l.d)+"' oninput=\"dvSetLine("+pi+","+li+",'d',this.value)\">"+dot+
+         ((l.ref)?"<div style='font-size:.72rem;opacity:.6'>"+ppEsc(l.ref)+"</div>":"")+"</td>"+
          "<td><input type='number' step='0.5' min='0' style='width:52px' value='"+(l.q||1)+"' onchange=\"dvSetLine("+pi+","+li+",'q',this.value)\"></td>"+
-         "<td style='font-size:.8rem'>"+plEsc(l.u||"pc")+"</td>"+
+         "<td style='font-size:.8rem'>"+plEsc(l.u||"pc")+dvTvaSel(pi,li,dv,l)+"</td>"+
          "<td style='font-size:.8rem'>"+fmt((l.ca||0)*(l.q||1),2)+" €</td>"+
          "<td style='font-size:.8rem'>"+fmt(pv1,2)+" €</td>"+
          "<td style='font-size:.75rem'><label style='display:flex;align-items:center;gap:4px'><input type='checkbox' "+(l.cat?"checked":"")+" onchange=\"dvSetLine("+pi+","+li+",'cat',this.checked?1:0)\""+((l.cb>0)?"":" disabled title='Pas de prix catalogue'")+"> catalogue</label></td>"+
@@ -2715,14 +2713,14 @@ function dvRender(){
        if(l.t==="mat"&&l.cat){var remP=(dv.remCat!=null?dv.remCat:DV.cfg.remCat)||0; /* v164 : remise TOUJOURS visible, écran comme à l'impression */
          h+="<tr><td colspan='7' style='padding:2px 8px 6px 18px;font-size:.78rem;opacity:.75'>↳ prix catalogue "+fmt((l.cb||0)*(l.q||1),2)+" € · remise "+remP+" % accordée : <b>−"+fmt((l.cb||0)*(l.q||1)*remP/100,2)+" €</b></td></tr>"}
      }else if(l.t==="mo"){
-       h+="<tr><td><input style='width:100%' value='"+plEsc(l.d)+"' oninput=\"dvSetLine("+pi+","+li+",'d',this.value)\"></td>"+
+       h+="<tr><td><input style='width:100%' value='"+ppEsc(l.d)+"' oninput=\"dvSetLine("+pi+","+li+",'d',this.value)\"></td>"+
          "<td><input type='number' step='0.5' min='0' style='width:52px' value='"+(l.h||0)+"' onchange=\"dvSetLine("+pi+","+li+",'h',this.value)\"></td>"+
-         "<td style='font-size:.8rem'>h</td><td style='font-size:.8rem'>"+fmt(DV.cfg.cost*(l.h||0),2)+" €</td>"+
+         "<td style='font-size:.8rem'>h"+dvTvaSel(pi,li,dv,l)+"</td><td style='font-size:.8rem'>"+fmt(DV.cfg.cost*(l.h||0),2)+" €</td>"+
          "<td style='font-size:.8rem'>"+fmt(pv1,2)+" €</td><td style='font-size:.72rem;opacity:.6'>MO</td>"+
          "<td><button class='minor' onclick='dvDelLine("+pi+","+li+")'>✕</button></td></tr>";
      }else{
        h+="<tr><td><input style='width:100%' value='"+plEsc(l.d)+"' oninput=\"dvSetLine("+pi+","+li+",'d',this.value)\"></td>"+
-         "<td><input type='number' step='0.5' min='0' style='width:52px' value='"+(l.q||1)+"' onchange=\"dvSetLine("+pi+","+li+",'q',this.value)\"></td><td></td><td></td>"+
+         "<td><input type='number' step='0.5' min='0' style='width:52px' value='"+(l.q||1)+"' onchange=\"dvSetLine("+pi+","+li+",'q',this.value)\"></td><td>"+dvTvaSel(pi,li,dv,l)+"</td><td></td>"+
          "<td><input type='number' step='0.5' style='width:70px' value='"+(l.pv||0)+"' onchange=\"dvSetLine("+pi+","+li+",'pv',this.value)\"></td><td style='font-size:.72rem;opacity:.6'>libre</td>"+
          "<td><button class='minor' onclick='dvDelLine("+pi+","+li+")'>✕</button></td></tr>";
      }});
@@ -2746,13 +2744,14 @@ function dvSearch(pi,q){q=(q||"").trim().toLowerCase();var host=$("dv-res-"+pi),
  if(DV_BIG.des)addBig(DV_BIG.des,"DES","Desco");
  host.innerHTML=(h||"<div style='opacity:.5;padding:4px 8px'>Aucun résultat</div>")+((dvBigCount()>0)?"<div style='opacity:.6;font-size:.75rem;padding:4px 8px'>Bibliothèque complète : "+dvBigCount()+" articles</div>":"")}
 function dvPick(pi){var e=$("dv-pick-"+pi);e.style.display=(e.style.display==="none")?"block":"none"}
-function dvSetCfg(k,v){var n=parseFloat(v);if(!isNaN(n))DV.cfg[k]=n;dvRender()}
-function dvSetRem(v){var n=parseFloat(v);if(!isNaN(n))dvCur().remCat=n;dvRender()}
+function dvSetCfg(k,v){var n=parseFloat(String(v).replace(",","."));if(!isNaN(n))DV.cfg[k]=n;dvRender()} // v179
+function dvSetRem(v){var n=parseFloat(String(v).replace(",","."));if(!isNaN(n))dvCur().remCat=n;dvRender()} // v179
 function dvSetTva(v){dvCur().tva=parseInt(v)||6;dvRender()}
-function dvSet(k,v){dvCur()[k]=v;dvRender()}
+function dvTvaSel(pi,li,dv,l){var cur=(l.tva!=null?l.tva:(dv.tva||6));return " <select onchange=\"dvSetLine("+pi+","+li+",'tva',this.value)\" style='font-size:.7rem'>"+[6,21].map(function(t){return "<option value='"+t+"'"+(cur===t?" selected":"")+">"+t+"%</option>"}).join("")+"</select>"} // v179 : TVA par ligne
+function dvSet(k,v){dvCur()[k]=v;if(k==="n"){var s=$("dv-cursel");if(s&&s.options[DV.cur])s.options[DV.cur].textContent=v}} // v179 : pas de re-render, curseur conservé
 function dvSel(i){DV.cur=parseInt(i)||0;dvRender()}
-function dvSetPost(pi,k,v){dvCur().posts[pi][k]=v;dvRender()}
-function dvSetLine(pi,li,k,v){var l=dvCur().posts[pi].lines[li];if(k==="q"||k==="h"||k==="pv"||k==="ca"){var n=parseFloat(String(v).replace(",","."));if(!isNaN(n))l[k]=n}else l[k]=v;dvRender()}
+function dvSetPost(pi,k,v){dvCur().posts[pi][k]=v} // v179 : texte pur sans re-render
+function dvSetLine(pi,li,k,v){var l=dvCur().posts[pi].lines[li];if(k==="q"||k==="h"||k==="pv"||k==="ca"||k==="tva"){var n=parseFloat(String(v).replace(",","."));if(!isNaN(n))l[k]=n}else l[k]=v;if(k==="d")return;dvRender()} // v179 : curseur conservé sur descriptions
 function dvAddLine(pi,t){var dv=dvCur();dv.posts[pi].lines.push((t==="mo")?{t:"mo",d:"Main-d'œuvre",h:1}:{t:"lib",d:"Ligne libre",pv:0,q:1});dvRender()}
 function dvDelLine(pi,li){dvCur().posts[pi].lines.splice(li,1);dvRender()}
 function dvDelPost(pi){if(confirm("Supprimer ce poste ?")){dvCur().posts.splice(pi,1);dvRender()}}
@@ -3004,7 +3003,7 @@ if(location.protocol==="https:"&&"serviceWorker" in navigator){navigator.service
 
 // --- localStorage
 function currentProjData(){
-  var data={};document.querySelectorAll("input,select").forEach(function(el){if(el.id&&el.id.indexOf("bo-")!==0&&el.id.indexOf("pl-")!==0)data[el.id]=el.type==="checkbox"?el.checked:el.value});
+  var data={};document.querySelectorAll("input,select,textarea") // v179 : textareas (motif, remarques) incluses.forEach(function(el){if(el.id&&el.id.indexOf("bo-")!==0&&el.id.indexOf("pl-")!==0)data[el.id]=el.type==="checkbox"?el.checked:el.value});
   var rows=[];document.querySelectorAll("#b-table tbody tr").forEach(function(tr){
     rows.push({t:tr.querySelector(".t").value,a:tr.querySelector(".a").value,c:tr.querySelector(".c").value,al:tr.querySelector(".al").value,u:tr.querySelector(".u").value});
   });
@@ -3468,7 +3467,7 @@ function loadPelList(){
   });
 }
 function loadPel(n){
-  var all=JSON.parse(localStorage.getItem("pel-list")||"{}"),d=all[n];if(!d)return;
+  var all={},d;try{all=JSON.parse(localStorage.getItem("pel-list")||"{}")}catch(e){}d=all[n];if(!d)return; // v179
   applyPelData(d);
 }
 function applyPelData(d){
@@ -3477,7 +3476,7 @@ function applyPelData(d){
 }
 function delPel(n){
   if(!confirm("Supprimer la fiche "+n+" ?"))return;
-  var all=JSON.parse(localStorage.getItem("pel-list")||"{}");delete all[n];localStorage.setItem("pel-list",JSON.stringify(all));loadPelList();
+  var all={};try{all=JSON.parse(localStorage.getItem("pel-list")||"{}")}catch(e){}delete all[n];localStorage.setItem("pel-list",JSON.stringify(all));loadPelList(); // v179
 }
 function pelGroups(){ // v157 : sections de la fiche pellets pour impression et PDF
   var G=[];
@@ -5156,18 +5155,18 @@ function plRender(){
     });
   }
   if(PL.posObj&&PL.objSel>=0&&PL.objs[PL.objSel]){ // tâche C : balises des 4 coins de l'objet
-    plObjCorners(PL.objs[PL.objSel]).forEach(function(c,k){
-      var on=PL.posObj.corner===k;
+    plObjCorners(PL.objs[PL.objSel]).forEach(function(c,ci){ // v179 : ci=index du coin, k=échelle
+      var on=PL.posObj.corner===ci;
       h+="<circle cx='"+c.x+"' cy='"+c.y+"' r='"+(5*k)+"' fill='"+(on?"#f5b800":"#fff")+"' stroke='#f5b800' stroke-width='"+(1.3*k)+"'/>";
-      h+="<text x='"+c.x+"' y='"+(c.y+1.5*k)+"' text-anchor='middle' font-size='"+(3.6*k)+"' font-weight='700' fill='"+(on?"#fff":"#b8860b")+"' pointer-events='none'>"+(k+1)+"</text>";
+      h+="<text x='"+c.x+"' y='"+(c.y+1.5*k)+"' text-anchor='middle' font-size='"+(3.6*k)+"' font-weight='700' fill='"+(on?"#fff":"#b8860b")+"' pointer-events='none'>"+(ci+1)+"</text>";
     });
     h+="<text x='"+(vb.x+6)+"' y='"+(vb.y+21)+"' font-size='6.5' fill='#b8860b'>📍 Position précise : "+(PL.posObj.stage===1?"touchez le coin NUMÉROTÉ de l'objet à placer.":"touchez le coin de MUR de référence : les distances demandées seront le long du mur et perpendiculairement (intérieur = positif).")+"</text>";
   }
   if(PL.posOp&&PL.opSel>=0&&(plR().ops||[])[PL.opSel]){ // tâche D : les 2 coins du mur de référence
     var Rq=plR(),opq=Rq.ops[PL.opSel],gsq=plSegsOf(Rq)[opq.w];
-    if(gsq){[Rq.pts[gsq[0]],Rq.pts[gsq[1]]].forEach(function(c,k){
+    if(gsq){[Rq.pts[gsq[0]],Rq.pts[gsq[1]]].forEach(function(c,ci){ // v179
       h+="<circle cx='"+c.x+"' cy='"+c.y+"' r='"+(5*k)+"' fill='#fff' stroke='#f5b800' stroke-width='"+(1.3*k)+"'/>";
-      h+="<text x='"+c.x+"' y='"+(c.y+1.5*k)+"' text-anchor='middle' font-size='"+(3.6*k)+"' font-weight='700' fill='#b8860b' pointer-events='none'>"+(k===0?"A":"B")+"</text>";
+      h+="<text x='"+c.x+"' y='"+(c.y+1.5*k)+"' text-anchor='middle' font-size='"+(3.6*k)+"' font-weight='700' fill='#b8860b' pointer-events='none'>"+(ci===0?"A":"B")+"</text>";
     });
     h+="<text x='"+(vb.x+6)+"' y='"+(vb.y+21)+"' font-size='6.5' fill='#b8860b'>📍 Position précise : touchez le coin de mur (A ou B) servant de référence, puis la distance du bord de l'ouverture en cm.</text>";}
   }
@@ -5622,6 +5621,8 @@ $("pl-svg").addEventListener("pointerdown",function(e){
   if(PL.mode==="cut"){plDelWall(w);return}
   plSelWall(w);
 });
+var plRAF=0;function plRenderThrottled(){if(plRAF)return;plRAF=requestAnimationFrame(function(){plRAF=0;plRender()})} // v179 : rendu regroupe par frame
+
 $("pl-svg").addEventListener("pointermove",function(e){
   if(plPtrs[e.pointerId])plPtrs[e.pointerId]={x:e.clientX,y:e.clientY};
   if(PL.pinch&&Object.keys(plPtrs).length>=2){ // zoom pincé
@@ -5631,17 +5632,17 @@ $("pl-svg").addEventListener("pointermove",function(e){
     var nw=Math.max(40,Math.min(1600,PL.pinch.vb.w*f)),nh=nw*0.75; // écarter les doigts = zoomer (f<1 → vue plus étroite)
     var cxm=(a.x+b.x)/2,cym=(a.y+b.y)/2;
     PL.vb={x:PL.pinch.wc.x-(cxm-r.left)/r.width*nw,y:PL.pinch.wc.y-(cym-r.top)/r.height*nh,w:nw,h:nh};
-    plRender();return;
+    plRenderThrottled();return;
   }
   if(PL.panning){var r2=$("pl-svg").getBoundingClientRect();
     PL.vb={x:PL.panning.vb.x-(e.clientX-PL.panning.x0)/r2.width*PL.panning.vb.w,
            y:PL.panning.vb.y-(e.clientY-PL.panning.y0)/r2.height*PL.panning.vb.h,
-           w:PL.panning.vb.w,h:PL.panning.vb.h};plRender();return}
+           w:PL.panning.vb.w,h:PL.panning.vb.h};plRenderThrottled();return}
   if(PL.bgDrag&&PL.bg){var pBg=plXY(e.clientX,e.clientY);var bdx=pBg.x-PL.bgDrag.sx,bdy=pBg.y-PL.bgDrag.sy; // v146 : BUG — p était utilisé AVANT sa définition (var p vient plus bas) → exception à chaque pointermove, le glisser du fond n'a JAMAIS marché (tap de calibrage à la place)
-    if(PL.bgDrag.moved||Math.abs(bdx)>plRad(5)||Math.abs(bdy)>plRad(5)){PL.bgDrag.moved=true;var al=plBgAlign(bdx,bdy);bdx=al.dx;bdy=al.dy;PL.bgDrag.snap=al.pt;PL.bg={src:PL.bg.src,x:PL.bgDrag.bx+bdx,y:PL.bgDrag.by+bdy,w:PL.bg.w,h:PL.bg.h,op:PL.bg.op};plRender()} // v145 : aimant sur les murs pendant le glisser
+    if(PL.bgDrag.moved||Math.abs(bdx)>plRad(5)||Math.abs(bdy)>plRad(5)){PL.bgDrag.moved=true;var al=plBgAlign(bdx,bdy);bdx=al.dx;bdy=al.dy;PL.bgDrag.snap=al.pt;PL.bg={src:PL.bg.src,x:PL.bgDrag.bx+bdx,y:PL.bgDrag.by+bdy,w:PL.bg.w,h:PL.bg.h,op:PL.bg.op};plRenderThrottled()} // v145 : aimant sur les murs pendant le glisser
     return}
   e.preventDefault();var p=plXY(e.clientX,e.clientY),R=plR(),n=R.pts.length;
-  if(PL.objDrag&&PL.objs[PL.objDrag.i]){PL.objs[PL.objDrag.i].x=Math.round(p.x*10)/10;PL.objs[PL.objDrag.i].y=Math.round(p.y*10)/10;PL.objs[PL.objDrag.i].pos=null;plRender();return}
+  if(PL.objDrag&&PL.objs[PL.objDrag.i]){PL.objs[PL.objDrag.i].x=Math.round(p.x*10)/10;PL.objs[PL.objDrag.i].y=Math.round(p.y*10)/10;PL.objs[PL.objDrag.i].pos=null;plRenderThrottled();return}
   if(PL.roomDrag){ // pièce entière suivie du doigt, aimantée sur les sommets ET les murs des autres pièces (v49 : collage n'importe où sur un mur)
     var delta={x:p.x-PL.roomDrag.start.x,y:p.y-PL.roomDrag.start.y};
     var fix=null,bestD=plRad(16);
@@ -5661,7 +5662,7 @@ $("pl-svg").addEventListener("pointermove",function(e){
     (PL.roomDrag.oObjs||[]).forEach(function(q){var o=PL.objs[q.i];if(!o)return;
       o.x=Math.round((q.ox+delta.x)*10)/10;o.y=Math.round((q.oy+delta.y)*10)/10;
       if(o.pos&&plInside({pts:PL.roomDrag.orig,closed:true},{x:o.pos.rx,y:o.pos.ry})){o.pos.rx+=delta.x;o.pos.ry+=delta.y}}); // tâche H : les objets suivent la pièce (cotes de référence aussi)
-    plRender();return;
+    plRenderThrottled();return;
   }
   if(PL.lineDrag&&PL.lines[PL.lineDrag.i]){ // déplacement d'un trait : extrémité (aimantée) ou trait entier
     var lnD=PL.lines[PL.lineDrag.i],qL2=p;
@@ -5675,7 +5676,7 @@ $("pl-svg").addEventListener("pointermove",function(e){
     else{var dL={x:qL2.x-PL.lineDrag.start.x,y:qL2.y-PL.lineDrag.start.y};
       lnD.a={x:Math.round((PL.lineDrag.orig.a.x+dL.x)*10)/10,y:Math.round((PL.lineDrag.orig.a.y+dL.y)*10)/10};
       lnD.b={x:Math.round((PL.lineDrag.orig.b.x+dL.x)*10)/10,y:Math.round((PL.lineDrag.orig.b.y+dL.y)*10)/10}} /* v115 : corps du trait = DÉTACHABLE : les voisins ne suivent PAS (comme un mur d'une autre pièce) ; l'ANGLE, lui, garde la chaîne */
-    plRender();return;
+    plRenderThrottled();return;
   }
   if(PL.drag>=0){
     var snappedNow=false;
@@ -5695,33 +5696,33 @@ $("pl-svg").addEventListener("pointermove",function(e){
       else if(prev){var q=plSnap(p,prev);p={x:q.x,y:q.y};snappedNow=q.s}
     }
     PL.snapped=snappedNow;
-    R.pts[PL.drag]={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10};plRender();return;
+    R.pts[PL.drag]={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10};plRenderThrottled();return;
   }
   if(PL.mode==="pipe"&&!PL.penP){ // v102 : l'aimantation se voit AVANT le 1er tap (extrémités, connecteurs)
     var vP0=plPipeSnap(p,PL.curPipe);
     PL.hoverP0=vP0?{x:Math.round(vP0.x*10)/10,y:Math.round(vP0.y*10)/10}:null;
-    plRender();return;
+    plRenderThrottled();return;
   }
   if(PL.mode==="pipe"&&PL.penP){ // prévisualisation du tuyau (mêmes aimantations que le tracé)
     var vP2=plPipeSnap(p,PL.curPipe);
     if(vP2){p={x:vP2.x,y:vP2.y}}
     else if(PL.ortho){var qP2=plSnap(p,PL.penP);p={x:qP2.x,y:qP2.y}}
     PL.hoverP={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,snap:vP2?1:0}; // v102 : flag snap pour marquer l'aimantation à l'écran
-    plRender();return;
+    plRenderThrottled();return;
   }
   if(PL.mode==="len"&&PL.meas&&PL.meas.live){ // 📏 : élastique de mesure (aimanté sur les sommets, ortho 90°)
     var vM2=plVertSnap(p,-1,-1);
     if(vM2){p={x:vM2.x,y:vM2.y}}
     else if(PL.ortho){var qM=plSnap(p,{x:PL.meas.x1,y:PL.meas.y1});p={x:qM.x,y:qM.y}}
     PL.meas.x2=Math.round(p.x*10)/10;PL.meas.y2=Math.round(p.y*10)/10;
-    plRender();return;
+    plRenderThrottled();return;
   }
   if(PL.mode==="line"&&PL.penL){ // prévisualisation du trait (mêmes aimantations que le tracé)
     var v3=plVertSnap(p,-1,-1);
     if(v3){p={x:v3.x,y:v3.y}}
     else if(PL.ortho){var q3=plSnap(p,PL.penL);p={x:q3.x,y:q3.y}}
     PL.hoverL={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10};
-    plRender();return;
+    plRenderThrottled();return;
   }
   if(PL.mode==="draw"&&PL.pen>=0){
     var v2=plVertSnap(p,-1,-1),sn=false;
@@ -5729,7 +5730,7 @@ $("pl-svg").addEventListener("pointermove",function(e){
     else{var w2=plWallSnap(p);if(w2){p={x:w2.x,y:w2.y};sn=true}
       else if(PL.ortho){var q2=plSnap(p,R.pts[PL.pen]);p={x:q2.x,y:q2.y};sn=q2.s}}
     PL.hover={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,s:sn};
-    plRender();
+    plRenderThrottled();
   }
 });
 // --- Tâche B : calcul longueur projetée (à plat / rampant / angle) ---
@@ -5816,7 +5817,8 @@ function plObjPosPick(p){
   }
   return true;
 }
-function plWallAt(ref,p){ // cherche le mur (segment) dont une extrémité est le coin de référence : donne sa direction et le côté intérieur  var best=null,bd=1e9,tol=plRad(14);
+function plWallAt(ref,p){ // cherche le mur (segment) dont une extrémité est le coin de référence : donne sa direction et le côté intérieur
+  var best=null,bd=1e9,tol=plRad(14);
   PL.rooms.forEach(function(R,ri){
     if(!R.closed)return;var flr=(R.fl||0);if(flr!==(PL.floor||0)&&flr!==PL.ghost)return;
     var segs=plSegsOf(R);
@@ -6826,7 +6828,7 @@ function plDebugExport(){ // v127 : diagnostic affichage plan — télécharge E
 function plClear(ask){ // v93 : confirmation avant de tout effacer (pièce + traits + tuyauterie de l'étage)
   if(ask!==false&&!confirm("Tout effacer sur CET étage (pièce active, traits, tuyauterie) ?\nRécupérable ensuite par Ctrl+Z ou ↺ Annuler."))return;
   plPush();var R=plR();R.pts=[];R.closed=false;R.locks=[];R.ops=[];PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.hover=null;PL.lines=[];PL.lineSel=-1;PL.penL=null;PL.hoverL=null;PL.pipes=(PL.pipes||[]).filter(function(pp){return (pp.fl||0)!==(PL.floor||0)});PL.fits=(PL.fits||[]).filter(function(fq){return plFitPipe(fq)});PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;PL.fitSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}
-function plData(){return{name:(PRJ.name||""),rooms:PL.rooms,objs:PL.objs,lines:PL.lines,pipes:PL.pipes,fits:PL.fits,scale:PL.scale,active:PL.active,wt:PL.wt,margin:PL.margin,floors:PL.floors,floor:PL.floor,elevs:PL.elevs,elevRC:PL.elevRC,bg:PL.bg||null}}
+function plData(){return{name:(PRJ.name||""),rooms:PL.rooms.map(function(R){var o={};Object.keys(R).forEach(function(k){if(k.charAt(0)!=="_")o[k]=R[k]});return o}),objs:PL.objs,lines:PL.lines,pipes:PL.pipes,fits:PL.fits,scale:PL.scale,active:PL.active,wt:PL.wt,margin:PL.margin,floors:PL.floors,floor:PL.floor,elevs:PL.elevs,elevRC:PL.elevRC,bg:PL.bg||null}}
 function applyPlanData(d){
   if(d.rooms){PL.rooms=d.rooms}
   else PL.rooms=[{name:"Pièce 1",pts:d.pts||[],closed:!!d.closed,locks:d.locks||[]}]; // anciens plans mono-pièce
@@ -7667,11 +7669,18 @@ function emailRapTh(){
 }
 function mergeImported(imported){
   var n=0;
-  ["vc-list","bo-list","wb-list","pl-list","prj-list"].forEach(function(k){
+  ["vc-list","bo-list","wb-list","pl-list","prj-list","pel-list"].forEach(function(k){
     var imp=imported[k];if(!imp)return;
     var all=JSON.parse(localStorage.getItem(k)||"{}");
     Object.keys(imp).forEach(function(p){all[p]=imp[p];n++});
     localStorage.setItem(k,JSON.stringify(all));
+  });
+  ["dv-lib","dv-tpl"].forEach(function(k){ // v179 : tableaux — union locale+import sans doublons
+    var imp=imported[k];if(!imp||!imp.length)return;
+    var cur=JSON.parse(localStorage.getItem(k)||"[]"),seen={};
+    cur.forEach(function(x){seen[JSON.stringify(x)]=1});
+    imp.forEach(function(x){var s=JSON.stringify(x);if(!seen[s]){seen[s]=1;cur.push(x);n++}});
+    localStorage.setItem(k,JSON.stringify(cur));
   });
   return n;
 }
@@ -7694,24 +7703,29 @@ function allCounts(all){ // nombre d'éléments par module dans un jeu de donné
 }
 function allData(){
   var all={_app:APP_VER,_ts:Date.now()};
-  ["vc-list","bo-list","wb-list","pl-list","prj-list"].forEach(function(k){all[k]=JSON.parse(localStorage.getItem(k)||"{}")});
+  ["vc-list","bo-list","wb-list","pl-list","prj-list","pel-list"].forEach(function(k){all[k]=JSON.parse(localStorage.getItem(k)||"{}")});
+  ["dv-lib","dv-tpl"].forEach(function(k){all[k]=JSON.parse(localStorage.getItem(k)||"[]")}); // v179 : biblio postes + devis types
   return all;
 }
 // --- v125 : le Drive est la mémoire principale, le navigateur garde une copie locale (cache de synchro) ---
 // Garde-fous anti-perte : toute écriture qui SUPPRIME ou VIDE des éléments existants déclenche un message
 // listant exactement ce qui serait perdu, avec confirmation obligatoire.
-var KNAMES={"prj-list":"projet","vc-list":"chantier chauffage","bo-list":"fiche boiler","wb-list":"fiche bois","pl-list":"plan"};
+var KNAMES={"prj-list":"projet","vc-list":"chantier chauffage","bo-list":"fiche boiler","wb-list":"fiche bois","pl-list":"plan","pel-list":"fiche pellets","dv-lib":"poste de bibliothèque","dv-tpl":"devis type"};
 function allDesc(all){var c=allCounts(all);var iso=c[0]+c[1]+c[2]+c[3];return c[4]+" projet(s)"+(iso?" + "+iso+" élément(s) isolé(s) (anciens modules)":"")} // v126 : 1 projet = tous les modules → on n'énumère plus les listes séparées (elles restent sauvegardées/fusionnées)
 function allWhen(ts){if(!ts)return "?";var d=new Date(ts);return d.toLocaleDateString("fr-BE")+" "+d.toLocaleTimeString("fr-BE",{hour:"2-digit",minute:"2-digit"})}
 function lossReport(src,dst){ // ce qui serait PERDU si on remplaçait dst par src
   var lost=[],shrunk=[];
-  ["vc-list","bo-list","wb-list","pl-list","prj-list"].forEach(function(k){
+  ["vc-list","bo-list","wb-list","pl-list","prj-list","pel-list"].forEach(function(k){
     var A=(src&&src[k])||{},B=(dst&&dst[k])||{};
     Object.keys(B).forEach(function(n){
       if(!(n in A))lost.push(KNAMES[k]+" « "+n+" »");
       else{var szB=JSON.stringify(B[n]).length,szA=JSON.stringify(A[n]).length;
         if(szA<szB*0.5)shrunk.push(KNAMES[k]+" « "+n+" » ("+(100-Math.round(szA*100/szB))+" % plus petit)")}
     });
+  });
+  ["dv-lib","dv-tpl"].forEach(function(k){ // v179 : tableaux — avertir si l'autre appareil a plus d'éléments
+    var A=(src&&src[k])||[],B=(dst&&dst[k])||[];
+    if(B.length>A.length)shrunk.push(KNAMES[k]+" ("+(B.length-A.length)+" de plus sur l'autre appareil)");
   });
   return {lost:lost,shrunk:shrunk};
 }
@@ -7729,8 +7743,8 @@ function gUpload(t,id,all){ // crée (id=null) ou remplace la sauvegarde Drive
 function clMark(all){ // mémoire de synchro locale (état au moment de la dernière sauvegarde/synchro)
   try{localStorage.setItem("cl-cache",JSON.stringify(all));localStorage.setItem("cl-sync",String(Date.now()))}catch(e){}
 }
-function stripAll(all){var o={};["vc-list","bo-list","wb-list","pl-list","prj-list"].forEach(function(k){o[k]=(all&&all[k])||{}});return o}
-function replaceAll(all){["vc-list","bo-list","wb-list","pl-list","prj-list"].forEach(function(k){try{localStorage.setItem(k,JSON.stringify((all&&all[k])||{}))}catch(e){}})} // remplacement intégral (choix explicite)
+function stripAll(all){var o={};["vc-list","bo-list","wb-list","pl-list","prj-list","pel-list"].forEach(function(k){o[k]=(all&&all[k])||{}});["dv-lib","dv-tpl"].forEach(function(k){o[k]=(all&&all[k])||[]});return o}
+function replaceAll(all){["vc-list","bo-list","wb-list","pl-list","prj-list","pel-list"].forEach(function(k){try{localStorage.setItem(k,JSON.stringify((all&&all[k])||{}))}catch(e){}});["dv-lib","dv-tpl"].forEach(function(k){try{localStorage.setItem(k,JSON.stringify((all&&all[k])||[]))}catch(e){}})} // remplacement intégral (choix explicite)
 function saveAll(silent){ // v125 : local garanti + envoi Drive ; silent=true → appelé par 💾 (message seulement en cas de souci)
   var all=allData();
   var offlineMsg=function(){alert("Pas de réseau : données sauvegardées en LOCAL uniquement ✓.\nUtilisez 🔄 Synchroniser avec le Drive une fois reconnecté : il proposera d'envoyer le local.")};
@@ -7852,7 +7866,6 @@ function importData(key,inp,after){
 
 $("b-table").querySelector("tbody").innerHTML="";calc();boCalc();loadBoList();
 var DEFV={};document.querySelectorAll("input,select,textarea").forEach(function(el){if(el.id)DEFV[el.id]=(el.type==="checkbox")?el.checked:el.value}); // valeurs par défaut pour prjReset (tâche I)
-if(PRJ.name&&$("prj-name"))$("prj-name").value=PRJ.name;prjBanner();prjListRefresh();
-</script>
+if(PRJ.name&&$("prj-name"))$("prj-name").value=PRJ.name;prjBanner();prjListRefresh();</script>
 </body>
 </html>
