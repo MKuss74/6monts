@@ -1,6 +1,7 @@
 
 
 
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -1484,6 +1485,8 @@ del{opacity:.55}
       <div><button class="minor" style="width:100%" onclick="prjReset()">🧹 Nouveau projet</button></div>
     </div>
     <div class="row" id="san-kpi" style="margin-top:10px"></div>
+    <div id="san-sum"></div>
+    <details style="margin-top:10px" class="noprint"><summary style="cursor:pointer;font-weight:600">📚 Bibliothèque d'appareils</summary><p class="hint">Ajoutez ici vos appareils sur mesure : ils apparaissent dans la liste déroulante des puisages de chaque collecteur (catalogue de base toujours inclus).</p><div id="san-biblio"></div></details>
     <div id="san-wrap"></div>
     <div id="san-print" style="display:none"></div>
   </div>
@@ -1511,7 +1514,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v181 · 16/12/2026 (NOUVEAU module 🚰 Collecteurs sanitaires : un collecteur par zone, départs EF/EC/EP numérotés, sortie Gebat au format de la fiche Excel, fiche d'implantation chantier, Ø d'alimentation calculé)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v182 · 16/12/2026 (Collecteurs : bibliothèque d'appareils personnalisés (nom, EF/EC, Ø, décharge, débit) ajoutables à la liste déroulante + résumés Gebat Alim et points EU affichés en continu pour le devis)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -6130,7 +6133,20 @@ var SAN_AP=[ /* catalogue de la fiche + débit de base (l/s, DTU 60.11) */
  {n:"Lave linge",d:16,ef:1,ec:0,eu:40,ty:"AP",q:0.20},
  {n:"Vidoir",d:16,ef:1,ec:1,eu:40,ty:"EN",q:0.20},
  {n:"Robinet ext.",d:16,ef:1,ec:0,eu:0,ty:"",q:0.20}];
-function sanAp(n){for(var i=0;i<SAN_AP.length;i++)if(SAN_AP[i].n===n)return SAN_AP[i];return null}
+var SAN_APX=[]; /* v182 : appareils personnalisés (localStorage san-ap-list, exportés avec TOUT) */
+function sanApAll(){return SAN_AP.concat(SAN_APX.filter(function(a){return (a.n||"").trim()}) )}
+function sanApLoad(){try{SAN_APX=JSON.parse(localStorage.getItem("san-ap-list")||"[]")}catch(e){SAN_APX=[]}}
+function sanApSave(){try{localStorage.setItem("san-ap-list",JSON.stringify(SAN_APX))}catch(e){alert(plQuotaMsg(e))}}
+function sanApAdd(){SAN_APX.push({n:"",d:16,ef:1,ec:0,eu:40,ty:"EN",q:0.20});sanApSave();sanRender();var w=document.querySelectorAll("#san-biblio input[data-b='n']");if(w&&w.length)w[w.length-1].focus()}
+function sanApDel(i){var a=SAN_APX[i];var used=SAN.rows.filter(function(r){return r.ap===a.n}).length;if(!confirm("Supprimer « "+(a.n||"sans nom")+" » de la bibliothèque ?"+(used?(" ATTENTION : "+used+" puisage(s) du projet l'utilisent (la ligne restera mais ne sera plus comptée)."):"")))return;SAN_APX.splice(i,1);sanApSave();sanRender()}
+function sanApSet(i,k,v){var a=SAN_APX[i];if(!a)return;
+  if(k==="n")a.n=v;
+  else if(k==="d"||k==="eu"||k==="q"){var x=parseFloat(String(v).replace(",","."));a[k]=isFinite(x)?Math.max(0,x):0}
+  else if(k==="ef")a.ef=v?1:0;
+  else if(k==="ec")a.ec=v?1:0;
+  else if(k==="ty")a.ty=v;
+  sanApSave();sanRender()}
+function sanAp(n){var L=sanApAll();for(var i=0;i<L.length;i++)if(L[i].n===n)return L[i];return null}
 function sanData(){return{cols:SAN.cols.map(function(c){return{name:c.name||"",pos:c.pos||""}}),rows:SAN.rows.map(function(r){return{c:(typeof r.c==="number")?r.c:0,ap:r.ap||"",piece:r.piece||"",ep:!!r.ep,dp:(typeof r.dp==="number"&&r.dp>0)?r.dp:0}})}}
 function sanApplyData(d){SAN={cols:((d&&d.cols)||[]).map(function(c){return{name:c.name||"Collecteur",pos:c.pos||""}}),rows:((d&&d.rows)||[]).map(function(r){return{c:(typeof r.c==="number")?r.c:0,ap:r.ap||"",piece:r.piece||"",ep:!!r.ep,dp:(typeof r.dp==="number")?r.dp:0}})};sanRender()}
 function sanAddCol(){SAN.cols.push({name:"Collecteur "+(SAN.cols.length+1),pos:""});sanRender();var w=document.querySelectorAll("#san-wrap input[data-k='name']");if(w&&w.length)w[w.length-1].focus()}
@@ -6164,6 +6180,7 @@ function sanCalc(ci){ /* numérota + débits d'un collecteur : départs EF/EC/EP
 }
 function sanRender(){
   var W=$("san-wrap"),K=$("san-kpi");if(!W||!K)return;
+  sanBiblioRender();sanSumRender();
   var h="";
   if(!SAN.cols.length)h="<p class='hint'>Aucun collecteur : ➕ Collecteur pour commencer (un collecteur par zone, comme une feuille de la fiche Excel).</p>";
   SAN.cols.forEach(function(c,ci){
@@ -6181,7 +6198,7 @@ function sanRender(){
       h+="<tr style='border-bottom:1px solid #eef2f5'><td style='padding:3px 8px'>"+(o.ef?("<b style='color:#175f8e'>"+o.iEF+"</b>"):"-")+"</td>"+
         "<td>"+(o.ec?("<b style='color:#c0392b'>"+o.iEC+"</b>"):"-")+"</td>"+
         "<td>"+(o.ep?("<b style='color:#1e7d4f'>"+o.iEP+"</b>"):"-")+"</td>"+
-        "<td><select data-r='"+ri+"' data-k='ap' onchange='sanCell(this)' style='width:100%;min-width:150px'><option value=''>— appareil —</option>"+SAN_AP.map(function(a){return "<option value='"+a.n+"'"+(o._ap===a.n?" selected":"")+">"+a.n+"</option>"}).join("")+"</select></td>"+
+        "<td><select data-r='"+ri+"' data-k='ap' onchange='sanCell(this)' style='width:100%;min-width:150px'><option value=''>— appareil —</option>"+sanApAll().map(function(a){return "<option value='"+a.n+"'"+(o._ap===a.n?" selected":"")+">"+a.n+"</option>"}).join("")+"</select></td>"+
         "<td><input type='text' value='"+ppEsc(o._piece)+"' data-r='"+ri+"' data-k='piece' onchange='sanCell(this)' placeholder='ex. RdC, SdB parents' style='width:100%'></td>"+
         "<td style='text-align:center'><input type='checkbox'"+(o._ep?" checked":"")+" onchange='sanToggleEp("+ri+")' title=\"Eau de pluie : le puisage quitte le collecteur EF pour le collecteur EP\"></td>"+
         "<td>"+(o._dp>0?("<b>"+o._dp+"</b> (perso)"):("<b>"+o.d+"</b>"))+"</td>"+
@@ -6191,7 +6208,8 @@ function sanRender(){
     h+="<div class='row' style='margin-top:8px;font-size:.85rem'>"+
       "<div style='background:#eaf4fb;padding:6px 10px;border-radius:8px'><b style='color:#175f8e'>EF</b> : "+S.nEF+" départ(s) · alim. "+fmt(S.EF.qd,2)+" l/s ("+fmt(S.EF.q,2)+" base × coef "+fmt(S.EF.y,2)+") · Ø "+S.EF.sug+"</div>"+
       "<div style='background:#fdeed7;padding:6px 10px;border-radius:8px'><b style='color:#8a5a17'>EC</b> : "+S.nEC+" départ(s) · alim. "+fmt(S.EC.qd,2)+" l/s ("+fmt(S.EC.q,2)+" base × coef "+fmt(S.EC.y,2)+") · Ø "+S.EC.sug+"</div>"+
-      "<div style='background:#e8f5ee;padding:6px 10px;border-radius:8px'><b style='color:#1e7d4f'>EP</b> : "+S.nEP+" départ(s) · alim. "+fmt(S.EP.qd,2)+" l/s ("+fmt(S.EP.q,2)+" base × coef "+fmt(S.EP.y,2)+") · Ø "+S.EP.sug+"</div></div>";
+      "<div style='background:#e8f5ee;padding:6px 10px;border-radius:8px'><b style='color:#1e7d4f'>EP</b> : "+S.nEP+" départ(s) · alim. "+fmt(S.EP.qd,2)+" l/s ("+fmt(S.EP.q,2)+" base × coef "+fmt(S.EP.y,2)+") · Ø "+S.EP.sug+"</div></div>"+
+    "<div class='noprint' style='margin-top:6px;font-size:.8rem;background:#f5f7f9;border:1px dashed #b8ccd6;border-radius:8px;padding:6px 10px'>📋 "+sanGebatLine(S)+"</div>";
     h+="</div>";
   });
   W.innerHTML=h;
@@ -6206,16 +6224,7 @@ function sanGebatTxt(ci){ /* EXACTEMENT le format de la fiche : bloc texte + com
   var S=sanCalc(ci),c=SAN.cols[ci]||{};
   var t="(EC) = Eau chaude / (EF) = Eau froide / (EP) = Eau de pluie";
   S.rows.forEach(function(o){var m=o.ep?"(EP)":(o.ef&&o.ec?"(EF + EC)":(o.ef?"(EF)":""));if(m)t+="\n* "+o.nom+" "+m});
-  var n20=0,n16=0,nEF16=0,nWC=0,n50=0,nEN=0,nAP=0;
-  S.rows.forEach(function(o){
-    if(o.d===20&&o.ef&&o.ec)n20++;
-    if(o.d===16&&o.ef&&o.ec)n16++;
-    if(o.d===16&&((o.ef&&!o.ec)||o.ep))nEF16++;
-    if(o.eu===90)nWC++;
-    if(o.eu===50)n50++;
-    if(o.eu===40&&o.ty==="EN")nEN++;
-    if(o.eu===40&&o.ty==="AP")nAP++;
-  });
+  var Cnt=sanGebatCnt(S);var n20=Cnt.n20,n16=Cnt.n16,nEF16=Cnt.nEF16,nWC=Cnt.nWC,n50=Cnt.n50,nEN=Cnt.nEN,nAP=Cnt.nAP;
   t+="\n\nGebat Alim EF + EC :";
   t+="\nNbe puisages EF+EC Ø20 : "+n20;
   t+="\nNbe puisages EF+EC Ø16 : "+n16;
@@ -6226,6 +6235,58 @@ function sanGebatTxt(ci){ /* EXACTEMENT le format de la fiche : bloc texte + com
   t+="\nNbe de lavabos (40 EN) : "+nEN;
   t+="\nNbe de EF seul (40 AP) : "+nAP;
   return t;
+}
+function sanBiblioRender(){ /* v182 : bibliothèque d'appareils personnalisés (localStorage san-ap-list) */
+  var B=$("san-biblio");if(!B)return;
+  var h="<div style='overflow-x:auto'><table style='width:100%;min-width:720px;border-collapse:collapse;font-size:.8rem'><thead><tr style='background:#16324f;color:#fff;text-align:left'>"+
+    "<th style='padding:4px 8px'>Nom</th><th>Ø tuyau mm</th><th>EF</th><th>EC</th><th>Ø EU</th><th>Décharge</th><th>Débit base l/s</th><th></th></tr></thead><tbody>";
+  if(!SAN_APX.length)h+="<tr><td colspan='8' class='hint' style='padding:6px 8px'>Aucun appareil personnalisé : le catalogue de base (10 appareils de la fiche) est toujours disponible. ➕ pour ajouter un appareil sur mesure (il apparaît dans la liste déroulante des puisages).</td></tr>";
+  SAN_APX.forEach(function(a,i){
+    h+="<tr style='border-bottom:1px solid #eef2f5'>"+
+      "<td style='padding:3px 8px'><input type='text' value='"+ppEsc(a.n)+"' data-b='n' data-i='"+i+"' placeholder='ex. Bidet' onchange='sanApSet("+i+",\"n\",this.value)' style='width:100%'></td>"+
+      "<td><input type='text' value='"+(a.d||"")+"' onchange='sanApSet("+i+",\"d\",this.value)' style='width:52px'></td>"+
+      "<td style='text-align:center'><input type='checkbox'"+(a.ef?" checked":"")+" onchange='sanApSet("+i+",\"ef\",this.checked)'></td>"+
+      "<td style='text-align:center'><input type='checkbox'"+(a.ec?" checked":"")+" onchange='sanApSet("+i+",\"ec\",this.checked)'></td>"+
+      "<td><input type='text' value='"+(a.eu||"")+"' onchange='sanApSet("+i+",\"eu\",this.value)' style='width:44px' title='90 (WC), 50 (douche/baignoire), 40 (lavabo/évier), 0 = pas de décharge'></td>"+
+      "<td><select onchange='sanApSet("+i+",\"ty\",this.value)' style='width:100%'><option value=''"+(!a.ty?" selected":"")+">—</option><option value='EN'"+(a.ty==="EN"?" selected":"")+">EN encastrée</option><option value='AP'"+(a.ty==="AP"?" selected":"")+">AP apparente</option></select></td>"+
+      "<td><input type='text' value='"+(a.q||"")+"' onchange='sanApSet("+i+",\"q\",this.value)' style='width:52px' title='Débit de base pour le Ø dalimentation (l/s)'></td>"+
+      "<td><button class='minor' style='margin:0;padding:2px 8px;color:#c0392b' onclick='sanApDel("+i+")'>✕</button></td></tr>";
+  });
+  h+="</tbody></table></div><div style='margin-top:6px'><button class='minor' onclick='sanApAdd()'>➕ Ajouter un appareil</button></div>";
+  B.innerHTML=h;
+}
+function sanSumRender(){ /* v182 : résumé Gebat global, visible en continu pour le devis */
+  var M=$("san-sum");if(!M)return;
+  if(!SAN.cols.length){M.innerHTML="";return}
+  var T={n20:0,n16:0,nEF16:0,nWC:0,n50:0,nEN:0,nAP:0},tEF=0,tEC=0,tEP=0;
+  SAN.cols.forEach(function(c,ci){var S=sanCalc(ci);tEF+=S.nEF;tEC+=S.nEC;tEP+=S.nEP;var C=sanGebatCnt(S);T.n20+=C.n20;T.n16+=C.n16;T.nEF16+=C.nEF16;T.nWC+=C.nWC;T.n50+=C.n50;T.nEN+=C.nEN;T.nAP+=C.nAP});
+  M.innerHTML="<div class='card noprint' style='margin-top:10px;background:#16324f;color:#fff'><div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px'>"+
+    "<div><b>📋 Résumé Gebat — toutes zones ("+SAN.cols.length+" collecteur(s) · "+tEF+" EF / "+tEC+" EC / "+tEP+" EP)</b>"+
+    "<div style='font-size:.82rem;opacity:.9;margin-top:4px'>Alim : EF+EC Ø20 ×"+T.n20+" · EF+EC Ø16 ×"+T.n16+" · EF Ø16 ×"+T.nEF16+" — Points EU : WC (90) ×"+T.nWC+" · 50 ×"+T.n50+" · 40 EN ×"+T.nEN+" · 40 AP ×"+T.nAP+"</div></div>"+
+    "<div><button class='minor' style='background:#f5b800;color:#16324f;font-weight:700' onclick='sanGebatAll()'>📋 Copier tout pour le devis</button></div></div></div>";
+}
+function sanGebatCnt(S){ /* v182 : compteurs Gebat d'un collecteur (identiques à la fiche Excel) */
+  var c={n20:0,n16:0,nEF16:0,nWC:0,n50:0,nEN:0,nAP:0};
+  S.rows.forEach(function(o){
+    if(o.d===20&&o.ef&&o.ec)c.n20++;
+    if(o.d===16&&o.ef&&o.ec)c.n16++;
+    if(o.d===16&&((o.ef&&!o.ec)||o.ep))c.nEF16++;
+    if(o.eu===90)c.nWC++;
+    if(o.eu===50)c.n50++;
+    if(o.eu===40&&o.ty==="EN")c.nEN++;
+    if(o.eu===40&&o.ty==="AP")c.nAP++;
+  });
+  return c;
+}
+function sanGebatLine(S){ /* v182 : résumé d'un collecteur à l'écran (pour le devis) */
+  var C=sanGebatCnt(S);
+  return "Gebat Alim : EF+EC Ø20 ×"+C.n20+" · EF+EC Ø16 ×"+C.n16+" · EF Ø16 ×"+C.nEF16+" — Points EU : WC (90) ×"+C.nWC+" · 50 ×"+C.n50+" · 40 EN ×"+C.nEN+" · 40 AP ×"+C.nAP;
+}
+function sanGebatAll(){ /* v182 : toutes les zones (coller dans le devis) */
+  if(!SAN.cols.length){alert("Aucun collecteur.");return}
+  var t="";
+  SAN.cols.forEach(function(c,ci){if(ci)t+="\n\n";t+="=== "+(c.name||"Collecteur "+(ci+1))+" ===\n"+sanGebatTxt(ci)});
+  sanCopyTxt(t);
 }
 function sanCopyTxt(t){ /* presse-papier avec repli (file:// peut refuser clipboard API) */
   try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){alert("Copié : collez dans Gebat.")},function(){sanCopyFallback(t)});return}}catch(e){}
@@ -7841,7 +7902,7 @@ function mergeImported(imported){
     Object.keys(imp).forEach(function(p){all[p]=imp[p];n++});
     localStorage.setItem(k,JSON.stringify(all));
   });
-  ["dv-lib","dv-tpl"].forEach(function(k){ // v179 : tableaux — union locale+import sans doublons
+  ["dv-lib","dv-tpl","san-ap-list"].forEach(function(k){ // v179/v182 : tableaux — union locale+import sans doublons
     var imp=imported[k];if(!imp||!imp.length)return;
     var cur=JSON.parse(localStorage.getItem(k)||"[]"),seen={};
     cur.forEach(function(x){seen[JSON.stringify(x)]=1});
@@ -7870,13 +7931,13 @@ function allCounts(all){ // nombre d'éléments par module dans un jeu de donné
 function allData(){
   var all={_app:APP_VER,_ts:Date.now()};
   ["vc-list","bo-list","wb-list","pl-list","prj-list","pel-list"].forEach(function(k){all[k]=JSON.parse(localStorage.getItem(k)||"{}")});
-  ["dv-lib","dv-tpl"].forEach(function(k){all[k]=JSON.parse(localStorage.getItem(k)||"[]")}); // v179 : biblio postes + devis types
+  ["dv-lib","dv-tpl","san-ap-list"].forEach(function(k){all[k]=JSON.parse(localStorage.getItem(k)||"[]")}); // v179 : biblio postes + devis types ; v182 : appareils collecteurs
   return all;
 }
 // --- v125 : le Drive est la mémoire principale, le navigateur garde une copie locale (cache de synchro) ---
 // Garde-fous anti-perte : toute écriture qui SUPPRIME ou VIDE des éléments existants déclenche un message
 // listant exactement ce qui serait perdu, avec confirmation obligatoire.
-var KNAMES={"prj-list":"projet","vc-list":"chantier chauffage","bo-list":"fiche boiler","wb-list":"fiche bois","pl-list":"plan","pel-list":"fiche pellets","dv-lib":"poste de bibliothèque","dv-tpl":"devis type"};
+var KNAMES={"prj-list":"projet","vc-list":"chantier chauffage","bo-list":"fiche boiler","wb-list":"fiche bois","pl-list":"plan","pel-list":"fiche pellets","dv-lib":"poste de bibliothèque","dv-tpl":"devis type","san-ap-list":"appareil de bibliothèque (collecteurs)"};
 function allDesc(all){var c=allCounts(all);var iso=c[0]+c[1]+c[2]+c[3];return c[4]+" projet(s)"+(iso?" + "+iso+" élément(s) isolé(s) (anciens modules)":"")} // v126 : 1 projet = tous les modules → on n'énumère plus les listes séparées (elles restent sauvegardées/fusionnées)
 function allWhen(ts){if(!ts)return "?";var d=new Date(ts);return d.toLocaleDateString("fr-BE")+" "+d.toLocaleTimeString("fr-BE",{hour:"2-digit",minute:"2-digit"})}
 function lossReport(src,dst){ // ce qui serait PERDU si on remplaçait dst par src
@@ -7889,7 +7950,7 @@ function lossReport(src,dst){ // ce qui serait PERDU si on remplaçait dst par s
         if(szA<szB*0.5)shrunk.push(KNAMES[k]+" « "+n+" » ("+(100-Math.round(szA*100/szB))+" % plus petit)")}
     });
   });
-  ["dv-lib","dv-tpl"].forEach(function(k){ // v179 : tableaux — avertir si l'autre appareil a plus d'éléments
+  ["dv-lib","dv-tpl","san-ap-list"].forEach(function(k){ // v179/v182 : tableaux — avertir si l'autre appareil a plus d'éléments
     var A=(src&&src[k])||[],B=(dst&&dst[k])||[];
     if(B.length>A.length)shrunk.push(KNAMES[k]+" ("+(B.length-A.length)+" de plus sur l'autre appareil)");
   });
@@ -7909,8 +7970,8 @@ function gUpload(t,id,all){ // crée (id=null) ou remplace la sauvegarde Drive
 function clMark(all){ // mémoire de synchro locale (état au moment de la dernière sauvegarde/synchro)
   try{localStorage.setItem("cl-cache",JSON.stringify(all));localStorage.setItem("cl-sync",String(Date.now()))}catch(e){}
 }
-function stripAll(all){var o={};["vc-list","bo-list","wb-list","pl-list","prj-list","pel-list"].forEach(function(k){o[k]=(all&&all[k])||{}});["dv-lib","dv-tpl"].forEach(function(k){o[k]=(all&&all[k])||[]});return o}
-function replaceAll(all){["vc-list","bo-list","wb-list","pl-list","prj-list","pel-list"].forEach(function(k){try{localStorage.setItem(k,JSON.stringify((all&&all[k])||{}))}catch(e){}});["dv-lib","dv-tpl"].forEach(function(k){try{localStorage.setItem(k,JSON.stringify((all&&all[k])||[]))}catch(e){}})} // remplacement intégral (choix explicite)
+function stripAll(all){var o={};["vc-list","bo-list","wb-list","pl-list","prj-list","pel-list"].forEach(function(k){o[k]=(all&&all[k])||{}});["dv-lib","dv-tpl","san-ap-list"].forEach(function(k){o[k]=(all&&all[k])||[]});return o}
+function replaceAll(all){["vc-list","bo-list","wb-list","pl-list","prj-list","pel-list"].forEach(function(k){try{localStorage.setItem(k,JSON.stringify((all&&all[k])||{}))}catch(e){}});["dv-lib","dv-tpl","san-ap-list"].forEach(function(k){try{localStorage.setItem(k,JSON.stringify((all&&all[k])||[]))}catch(e){}})} // remplacement intégral (choix explicite)
 function saveAll(silent){ // v125 : local garanti + envoi Drive ; silent=true → appelé par 💾 (message seulement en cas de souci)
   var all=allData();
   var offlineMsg=function(){alert("Pas de réseau : données sauvegardées en LOCAL uniquement ✓.\nUtilisez 🔄 Synchroniser avec le Drive une fois reconnecté : il proposera d'envoyer le local.")};
@@ -8033,6 +8094,6 @@ function importData(key,inp,after){
 $("b-table").querySelector("tbody").innerHTML="";calc();boCalc();loadBoList();
 var DEFV={};document.querySelectorAll("input,select,textarea").forEach(function(el){if(el.id)DEFV[el.id]=(el.type==="checkbox")?el.checked:el.value}); // valeurs par défaut pour prjReset (tâche I)
 if(PRJ.name&&$("prj-name"))$("prj-name").value=PRJ.name;prjBanner();prjListRefresh();
-sanRender(); // v181 : module collecteurs sanitaires</script>
+sanApLoad();sanRender(); // v181/v182 : module collecteurs sanitaires + biblio appareils</script>
 </body>
 </html>
