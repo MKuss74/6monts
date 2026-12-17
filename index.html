@@ -1540,6 +1540,7 @@ del{opacity:.55}
     <h2>💨 VMC — dimensionnement simple</h2>
     <p class="hint">Bouches pulsion/extraction (exigence PEB automatique : 3,6 m³/h·m² bornée par type de pièce, conception manuelle), longueurs de gaine incrémentales (tronçon complet ou juste le piquage, somme à chiffrer en bas), tronçons avec vitesse calculée (alerte &gt; 3,5 m/s, gaines rondes Ø ou rectangulaires 55x110) et métré forfaitaire. Transcription de l'onglet VMC de l'Aide Technique.</p>
     <div class="row noprint" style="margin-top:8px">
+      <div><button class="minor" style="width:100%" onclick="vmcFromPlan()">📐 Importer du plan</button></div>
       <div><button class="primary" style="width:100%" onclick="vmcAdd('pu')">➕ Bouche pulsion</button></div>
       <div><button class="minor" style="width:100%" onclick="vmcAdd('ex')">➕ Bouche extraction</button></div>
       <div><button class="minor" style="width:100%" onclick="vmcAdd('tr')">➕ Tronçon</button></div>
@@ -1572,7 +1573,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v195 · 17/12/2026 (Plans : quantitatif tuyauterie — longueur totale avec montées incluses, chauffage aller/retour, table à l'écran sous le plan)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v196 · 17/12/2026 (VMC : import des pièces du plan — bouches avec nom + surface, pulsion/extraction deviné par le nom, bascule ⏩/⏪)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -6551,9 +6552,9 @@ var VMC_PU=[["Séjour",75,150],["Chambre",25,72],["Salle de jeu",25,72],["Bureau
 var VMC_EX=[["Cuisine ouverte",75],["Cuisine fermée",50],["WC",25],["SdB",50],["Buanderie",50],["Couloir, hall,…",0],["Autre",0]]; /* PEB extraction : min par type */
 function vmcExigPu(ty,s){for(var i=0;i<VMC_PU.length;i++){if(VMC_PU[i][0]===ty){var mn=VMC_PU[i][1],mx=VMC_PU[i][2],b=3.6*(parseFloat(s)||0);return (mn>0)?((b<mn)?mn:((b>mx)?mx:b)):0}}return 0}
 function vmcExigEx(ty,s){for(var i=0;i<VMC_EX.length;i++){if(VMC_EX[i][0]===ty){var mn=VMC_EX[i][1],b=3.6*(parseFloat(s)||0);return (mn>0)?Math.max(mn,b):0}}return 0}
-function vmcData(){function R(r){return{ty:r.ty||"",det:r.det||"",s:(typeof r.s==="number")?r.s:((parseFloat(r.s)||0)),c:(typeof r.c==="number")?r.c:((parseFloat(r.c)||0)),L:(typeof r.L==="number")?r.L:((parseFloat(r.L)||0))}}
+function vmcData(){function R(r){return{ty:r.ty||"",det:r.det||"",s:(typeof r.s==="number")?r.s:((parseFloat(r.s)||0)),c:(typeof r.c==="number")?r.c:((parseFloat(r.c)||0)),L:(typeof r.L==="number")?r.L:((parseFloat(r.L)||0)),fl:(typeof r.fl==="number")?r.fl:0}} /* v196 : + fl (bouche liée à une pièce du plan) */
   return{pu:VMC.pu.map(R),ex:VMC.ex.map(R),tr:VMC.tr.map(function(t){return{n:t.n||"",q:(typeof t.q==="number")?t.q:((parseFloat(t.q)||0)),v:(typeof t.v==="number")?t.v:3.5,g:String(t.g||"")}}),met:{auto:VMC.met.auto!==false,lt:(typeof VMC.met.lt==="number")?VMC.met.lt:0,max:(typeof VMC.met.max==="number")?VMC.met.max:0}}}
-function vmcApplyData(d){d=d||{};function R(r){return{ty:r.ty||"",det:r.det||"",s:(typeof r.s==="number")?r.s:((parseFloat(r.s)||0)),c:(typeof r.c==="number")?r.c:((parseFloat(r.c)||0)),L:(typeof r.L==="number")?r.L:((parseFloat(r.L)||0))}}
+function vmcApplyData(d){d=d||{};function R(r){return{ty:r.ty||"",det:r.det||"",s:(typeof r.s==="number")?r.s:((parseFloat(r.s)||0)),c:(typeof r.c==="number")?r.c:((parseFloat(r.c)||0)),L:(typeof r.L==="number")?r.L:((parseFloat(r.L)||0)),fl:(typeof r.fl==="number")?r.fl:0}}
   VMC={pu:(d.pu||[]).map(R),ex:(d.ex||[]).map(R),tr:(d.tr||[]).map(function(t){return{n:t.n||"",q:(typeof t.q==="number")?t.q:((parseFloat(t.q)||0)),v:(typeof t.v==="number")?t.v:3.5,g:String(t.g||"")}}),met:{auto:d.met?d.met.auto!==false:true,lt:(d.met&&typeof d.met.lt==="number")?d.met.lt:0,max:(d.met&&typeof d.met.max==="number")?d.met.max:0}};vmcRender()}
 function vmcLen(){var L=0;VMC.pu.forEach(function(r){L+=(parseFloat(r.L)||0)});VMC.ex.forEach(function(r){L+=(parseFloat(r.L)||0)});return L}
 function vmcSec(g){ /* gaine : Ø mm (nombre ou chaine) ou rectangulaire "55x110" -> {area m², label} ou null */
@@ -6586,6 +6587,52 @@ function vmcMetCell(inp){var k=inp.dataset.k,v=inp.value;
 function vmcMetAuto(){VMC.met.auto=true;vmcRender()}
 function vmcAdd(sd){((sd==="pu")?VMC.pu:(sd==="ex")?VMC.ex:VMC.tr).push(sd==="tr"?{n:"",q:0,v:3.5,g:""}:{ty:"",det:"",s:0,c:0,L:0});vmcRender()}
 function vmcDel(sd,i){var arr=(sd==="pu")?VMC.pu:(sd==="ex")?VMC.ex:VMC.tr;if(arr[i])arr.splice(i,1);vmcRender()}
+function vmcGuess(nm){ /* v196 : devine le cote (pulsion/extraction) et le type PEB d'apres le NOM de la piece ; type vide = a choisir */
+  var s=String(nm||"").toLowerCase();
+  try{s=s.normalize("NFD").replace(/[\u0300-\u036f]/g,"")}catch(e){}
+  function has(w){return s.indexOf(w)>=0}
+  if(has("cuisine"))return{pu:false,ty:""};
+  if(has("wc")||has("toilet"))return{pu:false,ty:"WC"};
+  if(has("sdb")||has("bain")||has("douche"))return{pu:false,ty:"SdB"};
+  if(has("buanderie")||has("buand"))return{pu:false,ty:"Buanderie"};
+  if(has("salle de jeu"))return{pu:true,ty:"Salle de jeu"};
+  if(has("sejour")||has("salon"))return{pu:true,ty:"Séjour"};
+  if(has("chambre"))return{pu:true,ty:"Chambre"};
+  if(has("bureau"))return{pu:true,ty:"Bureau"};
+  if(has("couloir")||has("hall")||has("gang"))return{pu:true,ty:"Couloir, hall,…"};
+  return{pu:true,ty:"Autre"};
+}
+function vmcFlip(sd,i){ /* v196 : bascule une bouche pulsion <-> extraction — nom/surface/conception/gaine conserves, type a re-choisir */
+  var src=(sd==="pu")?VMC.pu:VMC.ex,dst=(sd==="pu")?VMC.ex:VMC.pu,r=src[i];
+  if(!r)return;
+  src.splice(i,1);
+  dst.push({ty:"",det:r.det||"",s:(typeof r.s==="number")?r.s:(parseFloat(r.s)||0),c:(typeof r.c==="number")?r.c:(parseFloat(r.c)||0),L:(typeof r.L==="number")?r.L:(parseFloat(r.L)||0),fl:(typeof r.fl==="number")?r.fl:0});
+  vmcRender();
+}
+function vmcFromPlan(){ /* v196 : importer les pieces du plan -> bouches pulsion/extraction devinees ; meme mecanique que climFromPlan (choix Projet/Existant) */
+  var back=(PLVAR.data.length>1)?PLVAR.cur:null;
+  if(back!=null){var useP=confirm("Importer les pièces depuis le plan « Projet » ?\n\nOK = Projet · Annuler = État existant.");var want=useP?1:0;if(want!==PLVAR.cur)plVarGo(want)}
+  vmcFromPlanDo();
+  if(back!=null&&PLVAR.cur!==back)plVarGo(back);
+}
+function vmcFromPlanDo(){
+  if(!(PL.rooms||[]).length){alert("Aucun plan : dessinez d'abord les pièces dans le module 📐 Plans.");return}
+  if(!(PL.scale>0)){alert("Définissez d'abord l'échelle du plan (mode 👉 : touchez un mur, tapez sa longueur réelle) : les surfaces en dépendent.");return}
+  var nb=0,npu=0,nex=0;
+  PL.rooms.forEach(function(Rm){if(!Rm.closed||Rm.pts.length<3||Rm.nc)return;
+    var ar=plRoomArea(Rm);if(!(ar>0))return;
+    var nm=String(Rm.name||"").trim();if(!nm)return;
+    var found=null;
+    VMC.pu.forEach(function(r){if(!found&&r.det===nm&&(r.fl||0)===(Rm.fl||0))found=r});
+    if(!found)VMC.ex.forEach(function(r){if(!found&&r.det===nm&&(r.fl||0)===(Rm.fl||0))found=r});
+    if(found){found.s=Math.round(ar*100)/100} /* re-import : surface actualisee ; le type/conception/gaine deja saisis restent */
+    else{var g=vmcGuess(nm);VMC[(g.pu?"pu":"ex")].push({ty:g.ty,det:nm,s:Math.round(ar*100)/100,c:0,L:0,fl:(Rm.fl||0)});if(g.pu)npu++;else nex++}
+    nb++;
+  });
+  if(!nb){alert("Aucune pièce fermée dans le plan : fermez d'abord les contours (✅ Fermer).");return}
+  alert("Import VMC : "+nb+" pièce"+(nb>1?"s":"")+" ("+npu+" pulsion, "+nex+" extraction).\n\nVérifiez le type de chaque bouche (Cuisine : ouverte ou fermée), corrigez avec ⏩/⏪ si besoin.");
+  vmcRender();
+}
 function vmcMet(){ /* répartition métré forfaitaire, mêmes formules que l'Excel */
   var lt=VMC.met.auto?vmcLen():(VMC.met.lt||0),mx=VMC.met.max||0;
   var p160=(mx===200)?0.1:((mx===160)?0.5:0.2);
@@ -6609,7 +6656,7 @@ function vmcRender(){
         "<td style='font-weight:700;color:#16324f'>"+(e?fmt(e,0):"-")+"</td>"+
         "<td><input type='text' value='"+((r.c||"")===0?"":r.c)+"' data-sd='"+sd+"' data-i='"+i+"' data-k='c' onchange='vmcCell(this)' style='width:56px'></td>"+
         "<td><input type='text' value='"+((r.L||"")===0?"":r.L)+"' data-sd='"+sd+"' data-i='"+i+"' data-k='L' onchange='vmcCell(this)' style='width:56px' title=\"Toncçon complet (ex. 15) ou juste le piquage (ex. 2) — la somme se fait en bas\"></td>"+
-        "<td><button class='minor' style='margin:0;padding:2px 8px;color:#c0392b' onclick='vmcDel(\""+sd+"\","+i+")'>✕</button></td></tr>";
+        "<td style='white-space:nowrap'><button class='minor' style='margin:0;padding:2px 8px' title='"+(sd==="pu"?"Basculer cette bouche en EXTRACTION":"Basculer cette bouche en PULSION")+"' onclick='vmcFlip(\""+sd+"\","+i+")'>>"+(sd==="pu"?"⏩":"⏪")+"</button> <button class='minor' style='margin:0;padding:2px 8px;color:#c0392b' onclick='vmcDel(\""+sd+"\","+i+")'>>✕</button></td></tr>"; /* v196 : bascule pulsion <-> extraction */
     });
     h+="<tr style='background:#f5f7f9;font-weight:700'><td colspan='3' style='padding:4px 8px'>TOTAL</td><td>"+(totE?fmt(totE,0):"-")+"</td><td>"+(totC?fmt(totC,0):"-")+"</td><td>"+(totL?fmt(totL,1):"-")+"</td><td></td></tr>";
     h+="</tbody></table></div><div style='margin-top:4px'><button class='minor' onclick='vmcAdd(\""+sd+"\")'>➕ Ligne "+((sd==="pu")?"pulsion":"extraction")+"</button></div>";
