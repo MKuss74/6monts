@@ -1193,6 +1193,7 @@ del{opacity:.55}
         <button class="minor" style="margin:0;padding:6px 11px" onclick="plZoom(0.77)">－</button>
         <button class="minor" style="margin:0;padding:6px 9px" onclick="plFit()">⤢</button>
       </div>
+      <div id="pl-pipeqty" class="noprint" style="margin-top:8px"></div><!-- v194 : quantitatifs tuyauterie de l'étage courant, sous la zone de dessin -->
       <div id="pl-tools">
         <div class="row3 noprint pl-tools-grid" style="margin-top:10px;grid-template-columns:repeat(10,1fr)">
           <div><button class="pl-mode" id="pl-m-sel" style="width:100%;font-size:1.5em">👉</button></div>
@@ -1571,7 +1572,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v193 · 17/12/2026 (Plans : surlignage du mur sélectionné réparé, bouton ✓ sous les champs, traits ✏️ par étage, symboles tuyauterie à taille écran ; Thermique : détail du K par poste)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v194 · 17/12/2026 (Plans : quantitatif tuyauterie à l'écran sous le plan ; chauffage = quantités aller/retour, accessoires compris)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -4644,6 +4645,9 @@ function plObjListRefresh(){var el=$("pl-objlist");if(!el)return;
   var objsF=PL.objs.filter(function(o){return (o.fl||0)===(PL.floor||0)});
   if(!objsF.length){el.innerHTML="";return}
   el.innerHTML="<div style='font-weight:600;margin-bottom:4px'>📦 Objets de "+plEsc((PL.floors[PL.floor||0]||{}).name||"l'étage")+"</div>"+plObjTableHTML(objsF)}
+function plPipeQtyRefresh(){var el=$("pl-pipeqty");if(!el)return; /* v194 : quantitatifs de l'étage courant, sous la zone de dessin — mêmes valeurs que l'impression MEP (chauffage A/R) */
+  var t=plPipeQtyHTML(PL.floor||0);
+  el.innerHTML=t?"<div style='font-weight:600;margin-bottom:4px'>🚰 Quantitatifs tuyauterie — "+plEsc((PL.floors[PL.floor||0]||{}).name||"l'étage")+"</div>"+t:""}
 function plSyncAllTwins(){ // resynchronise toutes les jumelles (après déplacement de pièce ou cotation)
   PL.rooms.forEach(function(Rm){Rm.ops=(Rm.ops||[]).filter(function(o){return !o.twid})});
   PL.rooms.forEach(function(Rm,ri){(Rm.ops||[]).forEach(function(op){if(op.id)plSyncTwin(ri,op,false)})});
@@ -5343,6 +5347,7 @@ function plRender(){
   }
   s.innerHTML=h;
   if(!PL.printAll)plObjListRefresh();
+  if(!PL.printAll)plPipeQtyRefresh(); /* v194 : quantitatifs tuyauterie sous la zone de dessin */
   // KPI + info de la pièce active
   var per=plRoomPer(R),area=plRoomArea(R);
   $("pl-area").textContent=area?fmt(area,2)+" m²":"-";
@@ -7257,15 +7262,17 @@ function plPipeQty(pipes){ // v97 : quantitatifs par réseau/Ø (longueurs réel
   order.sort(function(a,b){var A=rows[a],B=rows[b];return A.net<B.net?-1:A.net>B.net?1:A.d-B.d});
   return order.map(function(k){return rows[k]});
 }
-function plPipeQtyHTML(fi){ // v97 : table de quantitatifs de l'étage fi (null si vide)
+function plPipeQtyHTML(fi){ // v97 : table de quantitatifs de l'étage fi (null si vide) — v194 : chauffage = quantités ALLER/RETOUR (le plan ne dessine que l'aller ; on considère un nombre identique au retour)
   var pf=(PL.pipes||[]).filter(function(pp){return pp&&pp.pts&&pp.pts.length>=2&&(pp.fl||0)===fi});
   if(!pf.length)return "";
   var q=plPipeQty(pf);if(!q.length)return "";
-  var r="";q.forEach(function(x){
-    var acc="";if(x.van)acc+=x.van+" vanne"+(x.van>1?"s":"");if(x.cpt)acc+=(acc?", ":"")+x.cpt+" compteur"+(x.cpt>1?"s":"");
-    r+="<tr><td>"+((PL_NETS[x.net]||{}).n||x.net)+"</td><td>"+x.d+" mm</td><td>"+fmt(x.len,1)+" m</td><td>"+x.elb+"</td><td>"+x.tee+"</td>"
-      +"<td>"+(x.up?(x.up+" ("+fmt(x.uph,1)+" m)"):"-")+"</td><td>"+(x.fl||"")+"</td><td>"+(acc||"-")+"</td></tr>"});
-  return "<table><tr><th>Réseau</th><th>Ø</th><th>Longueur</th><th>Coudes</th><th>Tés</th><th>Montées (hauteur)</th><th>⊕ étage</th><th>Accessoires</th></tr>"+r+"</table>";
+  var hasCh=false,r="";q.forEach(function(x){
+    var ch=(x.net==="ch"),m=ch?2:1;if(ch)hasCh=true; // v194 : longueurs, montées, coudes, tés et accessoires ×2 pour le chauffage (départ = retour) ; ⊕ étage = passage physique, pas doublé
+    var acc="";if(x.van)acc+=(x.van*m)+" vanne"+(x.van*m>1?"s":"");if(x.cpt)acc+=(acc?", ":"")+(x.cpt*m)+" compteur"+(x.cpt*m>1?"s":"");
+    r+="<tr><td>"+((PL_NETS[x.net]||{}).n||x.net)+(ch?" (A/R)":"")+"</td><td>"+x.d+" mm</td><td>"+fmt(x.len*m,1)+" m</td><td>"+(x.elb*m)+"</td><td>"+(x.tee*m)+"</td>"
+      +"<td>"+(x.up?((x.up*m)+" ("+fmt(x.uph*m,1)+" m)"):"-")+"</td><td>"+(x.fl||"")+"</td><td>"+(acc||"-")+"</td></tr>"});
+  return "<table><tr><th>Réseau</th><th>Ø</th><th>Longueur</th><th>Coudes</th><th>Tés</th><th>Montées (hauteur)</th><th>⊕ étage</th><th>Accessoires</th></tr>"+r+"</table>"
+    +(hasCh?"<p class='hint' style='margin:4px 0 0'>Chauffage : quantités aller/retour (départ = retour), montées incluses — le plan ne dessine que l'aller.</p>":"");
 }
 function plSelWall(w){ // v108 : sélection d'un mur (mode 👉) → panneau longueur/épaisseur/hauteur + élévation
   var R=plR(),g=plSegs()[w];if(!g)return;
