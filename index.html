@@ -1197,7 +1197,9 @@ del{opacity:.55}
       <span class="pl-kpi">↕ HsP <b id="pl-hkpi">-</b></span>
     </div>
     <div class="row noprint" style="margin-top:10px;grid-template-columns:2fr 1fr 1fr 1fr">
+      <div><label>Plan</label><select id="pl-varsel" onchange="plVarGo(this.value)"></select></div>
       <div><label>Étage</label><select id="pl-floorsel"></select></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%;display:none" id="pl-vardup" title="Dupliquer TOUT l'existant (pièces, ouvertures, objets, traits, tuyaux, étages, échelle, fond de plan) dans un plan « Projet » modifiable indépendamment" onclick="plVarDup()">➕ Projet</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plAddFloor()">+ Étage</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plRenFloor()">✎ Nom</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Insérer un étage VIDE en dessous de l'étage courant (le contenu dessiné monte d'un niveau)" onclick="plInsFloorBelow()">+ Dessous</button></div>
@@ -1547,7 +1549,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v187 · 17/12/2026 (Plans : ✂️ scission d'une pièce le long d'un trait, murs « ∅ Sans mur » invisibles — cuisines ouvertes)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v188 · 17/12/2026 (Plans : états Existant/Projet dupliqués, impression indépendante, choix du plan à l'import étude thermique et CLIM)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -2392,11 +2394,17 @@ function ppAddFloor(){ // v148 : nouvel étage créé depuis le module thermique
 }
 function ppDel(i){PP.rows.splice(i,1);ppRender()}
 function ppSrcChg(v){PP.src=v;$("pp-fromplan").style.display=v==="plan"?"inline-block":"none";if(v==="plan")ppRender()}
-function ppModalClose(){$("pp-modal").style.display="none"}
+function ppVarSel(v){if(parseInt(v)===PLVAR.cur)return;plVarGo(parseInt(v));ppPlanModal()} /* v188 : la modale relit les pièces du plan choisi */
+function ppModalClose(){$("pp-modal").style.display="none";if(PLVAR._ppFrom!=null){if(PLVAR.cur!==PLVAR._ppFrom)plVarGo(PLVAR._ppFrom);PLVAR._ppFrom=null} /* v188 : retour au plan de travail */}
 function ppPlanModal(){
+  if(PLVAR._ppFrom==null)PLVAR._ppFrom=PLVAR.cur; /* v188 : mémorise le plan de travail, restauré à la fermeture */
   var rms=PL.rooms.map(function(R,i){return {R:R,i:i}}).filter(function(o){return o.R.closed&&o.R.pts.length>2&&!o.R.nc}); // v144 : pièces « non comptées » exclues
   if(!rms.length){alert("Aucune pièce fermée dans le module 📐 Plans : dessinez d'abord les pièces.");return}
   var h="<div style='font-weight:700;font-size:1.05rem'>🔄 Importer / mettre à jour depuis le plan</div>";
+  if(PLVAR.data.length>1){ /* v188 : choisir l'état Existant ou Projet */
+    h+="<div style='margin:6px 0'><label style='font-size:.85rem'>Plan : </label><select id='pp-varsel' style='padding:4px' onchange='ppVarSel(this.value)'>";
+    for(var vi=0;vi<PLVAR.data.length;vi++)h+="<option value='"+vi+"'"+(vi===PLVAR.cur?" selected":"")+">"+ppEsc(PLVAR.nam[vi]||("Plan "+(vi+1)))+"</option>";
+    h+="</select></div>"}
   if(!(PL.scale>0))h+="<p class='hint' style='color:var(--warn)'>⚠️ Échelle du plan non définie : les surfaces importées vaudront 0. Définissez l'échelle dans Plans (mode 👉) ou corrigez les surfaces après import.</p>";
   h+="<p class='hint' style='margin:4px 0 8px'>Cochez les pièces à ajouter ou mettre à jour. Les lignes non cochées (et vos modifications) ne seront PAS touchées.</p>";
   rms.forEach(function(o){
@@ -3244,7 +3252,7 @@ function prjReset(){ // v71 : bouton « Nouveau projet » : backup auto PUIS eff
   var bk=prjBackupAuto();
   if(!confirm("Créer un NOUVEAU projet ?\n\n"+(bk?("✔ Backup automatique créé : « "+bk+" »"):"(aucune donnée à backuper)")+"\n\nLes saisies en cours seront effacées (besoin thermique, boiler, plans, clim).\nToutes les sauvegardes et backups sont conservés."))return;
   document.querySelectorAll("input,select,textarea").forEach(function(el){
-    if(!el.id||el.type==="file"||el.id==="imp-prj"||el.id==="prj-name"||el.id==="prj-search"||el.id==="pl-ghost"||el.id==="pl-floorsel")return;
+    if(!el.id||el.type==="file"||el.id==="imp-prj"||el.id==="prj-name"||el.id==="prj-search"||el.id==="pl-ghost"||el.id==="pl-floorsel"||el.id==="pl-varsel")return; /* v188 : le sélecteur de plan ne se restaure pas tout seul (PLVAR via applyPlanData) */
     var def=DEFV[el.id];
     if(el.tagName==="TEXTAREA"){el.value="";return}
     if(el.type==="checkbox"){el.checked=!!def;return}
@@ -4011,6 +4019,7 @@ function emailFicheBois(){
 ["ep-pn","ep-pn-old","ep-tampon","ep-cir1-th","ep-cir2-th","ep-cir3-type","ep-ecs","ep-dech","ep-cit","ep-date"].forEach(function(id){var el=$(id);if(el){el.addEventListener("input",pelCalc);el.addEventListener("change",pelCalc)}});
 loadBoisList();loadPelList();
 // --- Module Plans (dessin de pièce à l'échelle) ---
+var PLVAR={nam:["Existant","Projet"],data:[null],cur:0,_ppFrom:null}; /* v188 : plans Existant/Projet — data[i] = instantané du variant i (le variant COURANT vit dans PL, son slot = null) */
 var PL={rooms:[],active:0,scale:0,mode:"sel",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,meas:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeD:20,pipeH:0.5,net:"ef",pipeMat:"mc",pipeOnly:false,penP:null,hoverP:null,curPipe:-1,fits:[],pipeFit:null,fitSel:-1,printAll:0,printMEP:0,cotes:0,hoverP0:null,elevs:[],elevRC:0.5,bg:null,bgA:null,bgDrag:null};
 var plPtrs={};
 function plNewRoom(name){var fl=(PL.floor||0);var n=1;PL.rooms.forEach(function(r){if((r.fl||0)===fl)n++});return{name:name||("Pièce "+n),pts:[],closed:false,locks:[],ops:[],h:null,fl:fl}}
@@ -6149,7 +6158,13 @@ function climApplyData(d){ /* v184 : migration hsp (anciens projets : hsp dédui
   ((d&&d.rows)||[]).forEach(function(r){if(typeof r.hsp!=="number"){r.hsp=(r.vol>0&&r.area>0)?Math.round(r.vol/r.area*100)/100:2.5}});
   CLIM={rows:(d&&d.rows)||[],grp:(d&&d.grp&&d.grp.length===2)?[{ue:d.grp[0].ue||"",pos:d.grp[0].pos||""},{ue:d.grp[1].ue||"",pos:d.grp[1].pos||""}]:[{ue:"",pos:""},{ue:"",pos:""}]};climTable()}
 function climClear(){if(!CLIM.rows.length)return;if(!confirm("Vider la liste CLIM ?"))return;CLIM.rows=[];climTable()}
-function climFromPlan(){
+function climFromPlan(){ /* v188 : choix du plan Existant/Projet si le Projet existe, puis retour au plan de travail */
+  var back=(PLVAR.data.length>1)?PLVAR.cur:null;
+  if(back!=null){var useP=confirm("Importer les pièces depuis le plan « Projet » ?\n\nOK = Projet · Annuler = État existant.");var want=useP?1:0;if(want!==PLVAR.cur)plVarGo(want)}
+  climFromPlanDo();
+  if(back!=null&&PLVAR.cur!==back)plVarGo(back);
+}
+function climFromPlanDo(){
   if(!(PL.rooms||[]).length){alert("Aucun plan : dessinez d'abord les pièces dans le module 📐 Plans.");return}
   if(!(PL.scale>0)){alert("Définissez d'abord l'échelle du plan (mode 👉 : touchez un mur, tapez sa longueur réelle) : les surfaces en dépendent.");return}
   var nb=0;
@@ -7301,7 +7316,30 @@ function plDebugExport(){ // v127 : diagnostic affichage plan — télécharge E
 function plClear(ask){ // v93 : confirmation avant de tout effacer (pièce + traits + tuyauterie de l'étage)
   if(ask!==false&&!confirm("Tout effacer sur CET étage (pièce active, traits, tuyauterie) ?\nRécupérable ensuite par Ctrl+Z ou ↺ Annuler."))return;
   plPush();var R=plR();R.pts=[];R.closed=false;R.locks=[];R.ops=[];PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.hover=null;PL.lines=[];PL.lineSel=-1;PL.penL=null;PL.hoverL=null;PL.pipes=(PL.pipes||[]).filter(function(pp){return (pp.fl||0)!==(PL.floor||0)});PL.fits=(PL.fits||[]).filter(function(fq){return plFitPipe(fq)});PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;PL.fitSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}
-function plData(){return{name:(PRJ.name||""),rooms:PL.rooms.map(function(R){var o={};Object.keys(R).forEach(function(k){if(k.charAt(0)!=="_")o[k]=R[k]});return o}),objs:PL.objs,lines:PL.lines,pipes:PL.pipes,fits:PL.fits,scale:PL.scale,active:PL.active,wt:PL.wt,margin:PL.margin,floors:PL.floors,floor:PL.floor,elevs:PL.elevs,elevRC:PL.elevRC,bg:PL.bg||null}}
+function plVarUi(){ /* v188 : sélecteur Existant/Projet + bouton ➕ */
+  var sel=$("pl-varsel");if(sel){sel.innerHTML="";
+    for(var i=0;i<PLVAR.data.length;i++){var o=document.createElement("option");o.value=i;o.textContent=PLVAR.nam[i]||("Plan "+(i+1));if(i===PLVAR.cur)o.selected=true;sel.appendChild(o)}}
+  var b=$("pl-vardup");if(b)b.style.display=(PLVAR.data.length<2)?"block":"none";
+}
+function plVarGo(v){ /* v188 : bascule de plan (l'état courant est stocké dans son slot, le nouveau est chargé) */
+  v=parseInt(v);if(isNaN(v)||v===PLVAR.cur||!PLVAR.data[v])return;
+  var s=plData();delete s.vars;delete s.varCur; /* instantané SANS variants imbriqués */
+  PLVAR.data[PLVAR.cur]=s;
+  var d=JSON.parse(JSON.stringify(PLVAR.data[v]));
+  PLVAR.cur=v;PLVAR.data[v]=null;
+  applyPlanData(d); /* pas de champ vars → PLVAR intact */
+  plMode("sel");plVarUi();
+}
+function plVarDup(){ /* v188 : ➕ Projet = dupliquer TOUT l'existant (pièces, ouvertures, objets, traits, tuyaux, étages, échelle, fond) */
+  if(PLVAR.data.length>=2)return;
+  var s=plData();delete s.vars;delete s.varCur;
+  PLVAR.data[PLVAR.cur]=s;
+  PLVAR.data.push(JSON.parse(JSON.stringify(s)));
+  PLVAR.cur=PLVAR.data.length-1;
+  plVarUi();
+  alert("Projet créé : tout l'existant est dupliqué. Modifiez ici votre projet ; l'état existant est conservé (sélecteur Plan).")
+}
+function plData(){return{name:(PRJ.name||""),rooms:PL.rooms.map(function(R){var o={};Object.keys(R).forEach(function(k){if(k.charAt(0)!=="_")o[k]=R[k]});return o}),objs:PL.objs,lines:PL.lines,pipes:PL.pipes,fits:PL.fits,scale:PL.scale,active:PL.active,wt:PL.wt,margin:PL.margin,floors:PL.floors,floor:PL.floor,elevs:PL.elevs,elevRC:PL.elevRC,bg:PL.bg||null,vars:PLVAR.data.map(function(d,i){return i===PLVAR.cur?null:(d||null)}),varCur:PLVAR.cur}} /* v188 : variants Existant/Projet (slot courant = null = vit dans PL) */
 function applyPlanData(d){
   if(d.rooms){PL.rooms=d.rooms}
   else PL.rooms=[{name:"Pièce 1",pts:d.pts||[],closed:!!d.closed,locks:d.locks||[]}]; // anciens plans mono-pièce
@@ -7317,7 +7355,11 @@ function applyPlanData(d){
   PL.active=Math.min(d.active||0,PL.rooms.length-1);
   PL.rooms.forEach(function(Rm){Rm.pts=Rm.pts||[];Rm.closed=!!Rm.closed;Rm.locks=Rm.locks||[];Rm.ops=Rm.ops||[];Rm.h=(typeof Rm.h==="number")?Rm.h:null;Rm.wt=(typeof Rm.wt==="number"&&Rm.wt>0)?Rm.wt:undefined;Rm.wts=(Rm.wts&&typeof Rm.wts==="object")?Rm.wts:undefined;Rm.nww=(Rm.nww&&typeof Rm.nww==="object")?Rm.nww:undefined;if(!Rm.name)Rm.name="Pièce"}); /* v187 : + nww (murs sans mur) */
   PL.sel=-1;PL.drag=-1;PL.pen=-1;PL.opSel=-1;PL.history=[];
-  $("pl-lenbox").style.display="none";plRefreshRooms();plFit();
+  if(d&&d.vars&&d.vars.length){ /* v188 : plans Existant/Projet embarqués */
+    PLVAR.data=d.vars.map(function(x){return x||null});if(!PLVAR.data.length)PLVAR.data=[null];
+    PLVAR.cur=Math.max(0,Math.min((typeof d.varCur==="number")?d.varCur:0,PLVAR.data.length-1));
+    PLVAR.data[PLVAR.cur]=null}
+  $("pl-lenbox").style.display="none";plRefreshRooms();plFit();plVarUi();
 }
 function savePlan(){
   var empty=true;PL.rooms.forEach(function(Rm){if(Rm.pts.length)empty=false});
@@ -7740,7 +7782,7 @@ function plPrint(mep){ // v102 : mep=1 → plan MEP (tuyauterie + quantitatifs, 
     closed.forEach(function(R){if(R.nc)return;var a=plRoomArea(R); // v144 : pièces non comptées pas dans la table (murs toujours dessinés)
       rows+="<tr><td>"+plEsc(R.name)+"</td><td>"+fmt(a,2)+" m²</td><td>"+(R.h?fmt(R.h,2)+" m":"-")+"</td><td>"+(a&&R.h?fmt(a*R.h,2)+" m³":"-")+"</td></tr>";
     });
-    html+='<div class="pg"><div class="phead">'+LOGO_INLINE+'<h1>'+plEsc(nom)+'</h1></div><p class="pinfo"><b>'+plEsc(F.name)+'</b></p>';
+    html+='<div class="pg"><div class="phead">'+LOGO_INLINE+'<h1>'+plEsc(nom)+'</h1></div><p class="pinfo"><b>'+plEsc(F.name)+'</b>'+((PLVAR.data.length>1)?" — "+plEsc(PLVAR.nam[PLVAR.cur]||""):"")+'</p>'; /* v188 : bandeau Existant/Projet */
     if(rows&&!mep)html+='<table><tr><th>Pièce</th><th>Surface</th><th>HsP</th><th>Volume</th></tr>'+rows+'</table>';
     var qT=mep?plPipeQtyHTML(fi):null;if(qT)html+='<div style="margin-top:8px"><b>Quantitatifs tuyauterie</b>'+qT+'</div>';
     var roomsF=PL.rooms.filter(function(R){return (R.fl||0)===fi});
@@ -7754,7 +7796,7 @@ function plPrint(mep){ // v102 : mep=1 → plan MEP (tuyauterie + quantitatifs, 
       snap=plSnapShot([R],0,false,{x:(bb.x0+bb.x1)/2-com.w/2,y:(bb.y0+bb.y1)/2-h/2,w:com.w,h:h},com.N)}
     else snap=plSnapShot([R],0,false,null);
     var mg2=(PL.scale>0?PL.margin/PL.scale:8),bbR=plBBox([R]),objsR=PL.objs.filter(function(o){return (o.fl||0)===(R.fl||0)&&!(bbR&&(o.x<bbR.x0-mg2||o.x>bbR.x1+mg2||o.y<bbR.y0-mg2||o.y>bbR.y1+mg2))});
-    html+='<div class="pg"><div class="phead">'+LOGO_INLINE+'<h2>'+plEsc(R.name)+'</h2></div>'
+    html+='<div class="pg"><div class="phead">'+LOGO_INLINE+'<h2>'+plEsc(R.name)+((PLVAR.data.length>1)?' <span style="font-weight:400;font-size:.7em">· '+plEsc(PLVAR.nam[PLVAR.cur]||'')+'</span>':'')+'</h2></div>' /* v188 : bandeau Existant/Projet */
       +'<p class="pinfo">Surface : <b>'+fmt(a,2)+' m²</b> · HsP : <b>'+(R.h?fmt(R.h,2)+" m":"non saisie")+'</b> · Volume : <b>'+((a&&R.h)?fmt(a*R.h,2)+" m³":"-")+'</b> · Périmètre murs : <b>'+fmt(plRoomPer(R),2)+' m</b></p>'
       +'<div class="psvg">'+snap+'</div>'+((objsR.length&&prObjs)?'<div style="margin-top:8px">'+plObjTableHTML(objsR)+'</div>':'')
       +(((R.ops||[]).length&&prOps)?'<div style="margin-top:8px">'+plOpTableHTML(R)+'</div>':'')+'</div>';
@@ -7868,7 +7910,7 @@ function plHelpToggle(){ // v111 : aide du module plan repliée par défaut, bou
   var h=$("pl-help");if(!h)return;var on=h.style.display!=="none";
   h.style.display=on?"none":"block";$("pl-helpbtn").classList.toggle("on",!on);
   try{localStorage.setItem("pl-help",on?"0":"1")}catch(e){}}
-plMode("sel");plRefreshFloors();plRefreshRooms();loadPlList();plLineBtnHi();
+plMode("sel");plRefreshFloors();plRefreshRooms();loadPlList();plLineBtnHi();plVarUi(); /* v188 */
 try{if(localStorage.getItem("pl-help")==="1")plHelpToggle()}catch(e){}
 // --- PDF de la fiche boiler (générateur minimal, sans dépendance) ---
 function pdfEsc(s){return s.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)")}
