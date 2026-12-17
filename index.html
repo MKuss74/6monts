@@ -1221,6 +1221,7 @@ del{opacity:.55}
             <div><button class="pl-mode" id="pl-lb-0" style="width:100%" onclick="plLineType(0)">─<span> Trait plein</span></button></div>
             <div><button class="pl-mode" id="pl-lb-1" style="width:100%" onclick="plLineType(1)">┄<span> Trait pointillé</span></button></div>
           </div>
+          <div style="margin-top:8px"><button class="minor" style="width:100%" onclick="plSplitPick()">✂️ Scinder une pièce avec un trait</button></div>
         </div>
     <div id="pl-bgbar" class="noprint" style="display:none;margin-top:8px">
           <div class="row3 noprint" style="grid-template-columns:repeat(4,1fr)">
@@ -1322,6 +1323,7 @@ del{opacity:.55}
       <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plApplyLen()">✓ Appliquer</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%;display:none" id="pl-unlock" onclick="plUnlock()">🔓 Libérer</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plElevSelView()">🧱 Élévation</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-ww-nw" title="Mur absent (cuisine ouverte, pièces communiquantes) : invisible, épaisseur 0, exclu des ouvertures et de l'IFC" onclick="plNwToggle()">∅ Sans mur</button></div>
       <div><label>&nbsp;</label><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.85rem;margin:14px 0 0"><input type="checkbox" id="pl-elevchk" style="width:auto;margin:0" onchange="plElevChk(this)"> Imprimer l'élévation</label></div>
     </div>
     <div id="pl-rampbox" class="row3 noprint" style="display:none;margin-top:10px">
@@ -1545,7 +1547,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v186 · 17/12/2026 (Plans : bouton ∑/∅ en texte, petites pièces dessinées au-dessus des grandes, mur mitoyen reprend l'épaisseur du mur existant à la création)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v187 · 17/12/2026 (Plans : ✂️ scission d'une pièce le long d'un trait, murs « ∅ Sans mur » invisibles — cuisines ouvertes)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -4030,13 +4032,14 @@ function plSnap(p,ref){ // aimantation axes + 45° ; renvoie {x,y,s}
 function plSegsOf(R){var n=R.pts.length,out=[],i;for(i=0;i<n-1;i++)out.push([i,i+1]);if(R.closed&&n>2)out.push([n-1,0]);return out}
 function plSegs(){return plSegsOf(plR())}
 function plAreaRaw(R){var n=(R&&R.pts&&R.pts.length)||0,a=0,i;if(n<3)return 0;for(i=0;i<n;i++){var p1=R.pts[i],p2=R.pts[(i+1)%n];a+=p1.x*p2.y-p2.x*p1.y}return Math.abs(a/2)} /* v186 : aire brute du polygone (tri du rendu uniquement) */
-function plWtEff(R,w){return (R.wts&&typeof R.wts[w]==="number"&&R.wts[w]>0)?R.wts[w]:((typeof R.wt==="number"&&R.wt>0)?R.wt:(PL.wt>0?PL.wt:0.2))} /* v186 : épaisseur effective d'un mur */
+function plWtEff(R,w){if(R.nww&&R.nww[w])return 0;return (R.wts&&typeof R.wts[w]==="number"&&R.wts[w]>0)?R.wts[w]:((typeof R.wt==="number"&&R.wt>0)?R.wt:(PL.wt>0?PL.wt:0.2))} /* v186 : épaisseur effective d'un mur */
 function plWtAdopt(ri){ /* v186 : à la fermeture d'une pièce, chaque mur mitoyen REPREND l'épaisseur du mur déjà dessiné (une seule valeur partagée) */
   var R=PL.rooms[ri];if(!R||!R.closed)return;
   var sg=plSegsOf(R);
   for(var w=0;w<sg.length;w++){
     var sh=plSharedWall(ri,w);if(!sh)continue;
     var B=PL.rooms[sh.rj];if(!B||sh.rj===ri)continue;
+    if(B.nww&&B.nww[sh.wj]){if(!R.nww)R.nww={};R.nww[w]=1;continue} // v187 : le mur existant est « sans mur » : la nouvelle pièce l'adopte
     var src=(B.wts&&typeof B.wts[sh.wj]==="number"&&B.wts[sh.wj]>0)?B.wts[sh.wj]:((typeof B.wt==="number"&&B.wt>0)?B.wt:null);
     if(src==null)continue; // la voisine suit l'épaisseur globale : rien à faire
     if(Math.abs(plWtEff(R,w)-src)<5e-5)continue;
@@ -4723,6 +4726,7 @@ function pl3DData(){ // géométrie PURE (testable sans Three.js) : étage coura
     var h=(R.h&&R.h>0)?R.h:2.5;
     out.slabs.push({pts:R.pts.map(function(p){return {x:p.x*PL.scale,y:p.y*PL.scale}}),h:h,holes:R._3dholes||[]});
     plSegsOf(R).forEach(function(g,w){
+      if(R.nww&&R.nww[w])return; // v187 : mur « sans mur » : rien en 3D/IFC (pièces ouvertes)
       var A=R.pts[g[0]],B=R.pts[g[1]];
       var ax=A.x*PL.scale,ay=A.y*PL.scale,bx=B.x*PL.scale,by=B.y*PL.scale;
       var L=Math.hypot(bx-ax,by-ay);if(L<0.01)return;
@@ -4984,6 +4988,7 @@ function plRender(){
       }else{ // épaisseurs par mur : fond blanc + un trait par mur (prolongés d'une demi-épaisseur aux angles)
         if(Rm.closed&&m>2){var dp2="M"+Rm.pts[0].x+" "+Rm.pts[0].y;for(i=1;i<m;i++)dp2+="L"+Rm.pts[i].x+" "+Rm.pts[i].y;dp2+="Z";h+="<path d='"+dp2+"' fill='"+rmFill+"' stroke='none'/>"}
         segs.forEach(function(g,idx3){
+          if(Rm.nww&&Rm.nww[idx3])return; // v187 : mur « sans mur » : aucun trait
           var a=Rm.pts[g[0]],b=Rm.pts[g[1]],w2=bb[idx3]||1.5,lu2=plDist(a,b)||1;
           var ux2=(b.x-a.x)/lu2,uy2=(b.y-a.y)/lu2,e2=w2/2;
           var x1=a.x-ux2*e2,y1=a.y-uy2*e2,x2=b.x+ux2*e2,y2=b.y+uy2*e2;
@@ -5339,6 +5344,71 @@ function plOrthoBtn(){var b=$("pl-m-ortho");b.classList.toggle("on",PL.ortho);b.
   b.style.background=PL.ortho?"#f5b800":"";b.style.borderColor=PL.ortho?"#c78f00":"";b.style.color=PL.ortho?"#16324f":"";b.style.fontWeight=PL.ortho?"700":""} // v102 : l'état ortho se voit d'un coup d'œil (bouton jaune vif)
 $("pl-m-ortho").addEventListener("click",plToggleOrtho);
 // gestion des étages et des pièces
+function plSplitPick(){ /* v187 : ✂️ scinder une pièce — après avoir dessiné un trait ✏️ à travers, toucher le trait DANS la pièce */
+  if(!(PL.lines||[]).length){alert("Dessinez d'abord un trait ✏️ à travers la pièce à scinder (mode Trait), puis touchez-le à l'intérieur de la pièce.");return}
+  PL.mode="split";PL.penL=null;PL.hoverL=null;PL.sel=-1;PL.opSel=-1;PL.lineSel=-1;
+  ["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",false)});
+  alert("Touchez le trait de séparation, à l'intérieur de la pièce à scinder.");plRender();
+}
+function plSplitChain(R,cut){ /* v187 : construit les 2 pièces le long de la coupe — renvoie [A,B] ou null */
+  var n=R.pts.length,e1=cut.e1,e2=cut.e2,I1=cut.I1,I2=cut.I2;
+  var pA=[I1],pB=[I2],k;
+  for(k=e1+1;k<=e2;k++)pA.push(R.pts[k]);
+  pA.push(I2);
+  for(k=e2+1;k<n;k++)pB.push(R.pts[k]);
+  for(k=0;k<=e1;k++)pB.push(R.pts[k]);
+  pB.push(I1);
+  if(pA.length<3||pB.length<3)return null;
+  var A={name:(R.name||"Pièce")+" A",pts:pA,closed:true,locks:[],ops:[],h:(typeof R.h==="number")?R.h:null,fl:(R.fl||0),wt:(typeof R.wt==="number")?R.wt:undefined,wts:{},nww:{}};
+  var B={name:(R.name||"Pièce")+" B",pts:pB,closed:true,locks:[],ops:[],h:(typeof R.h==="number")?R.h:null,fl:(R.fl||0),wt:(typeof R.wt==="number")?R.wt:undefined,wts:{},nww:{}};
+  if(R.nc){A.nc=1;B.nc=1}
+  A.nww[pA.length-1]=1;B.nww[pB.length-1]=1; // mur commun « sans mur »
+  for(k=1;k<pA.length-2;k++){var oe=e1+k;A.locks[k]=(R.locks&&R.locks[oe])||false;if(R.wts&&typeof R.wts[oe]==="number")A.wts[k]=R.wts[oe];if(R.nww&&R.nww[oe])A.nww[k]=1} /* murs préservés de A */
+  for(k=1;k<pB.length-2;k++){var oe2=(e2+k<n)?(e2+k):(e2+k-n);B.locks[k]=(R.locks&&R.locks[oe2])||false;if(R.wts&&typeof R.wts[oe2]==="number")B.wts[k]=R.wts[oe2];if(R.nww&&R.nww[oe2])B.nww[k]=1} /* murs préservés de B */
+  (R.ops||[]).forEach(function(op){if(!op)return;
+    if(op.w>e1&&op.w<e2)A.ops.push(Object.assign({},op,{w:op.w-e1}));
+    else if(op.w!==e1&&op.w!==e2){var nw2=(op.w>e2)?(op.w-e2):(n-e2+op.w);B.ops.push(Object.assign({},op,{w:nw2}))}});
+  return [A,B];
+}
+function plSplitAt(p){ /* v187 : exécute la scission de la pièce sous le doigt le long du trait touché (prolongé jusqu'aux murs) */
+  var li=-1,lb=plRad(12);
+  (PL.lines||[]).forEach(function(ln,li2){if(!ln||!ln.a)return;var dd=plPtSegDist(p,ln.a,ln.b);if(dd<lb){lb=dd;li=li2}});
+  if(li<0){alert("Touchez un TRAIT ✏️, à l'intérieur de la pièce à scinder.");return}
+  var ln=PL.lines[li];
+  var tgt=null,tA=Infinity,ri=-1;
+  PL.rooms.forEach(function(R,ri2){if(!R||!R.closed||R.pts.length<3||(R.fl||0)!==(PL.floor||0))return;if(!plInside(R,p))return;var a=Math.abs(plRoomArea(R));if(a<tA){tA=a;tgt=R;ri=ri2}});
+  if(!tgt){alert("Le doigt doit être DANS la pièce à scinder.");return}
+  var R=tgt,n=R.pts.length;
+  var dx=ln.b.x-ln.a.x,dy=ln.b.y-ln.a.y,LL=Math.hypot(dx,dy);
+  if(LL<0.01){alert("Trait trop court.");return}
+  var ux=dx/LL,uy=dy/LL,ips=[];
+  for(var e=0;e<n;e++){
+    var P1=R.pts[e],P2=R.pts[(e+1)%n];
+    var ex=P2.x-P1.x,ey=P2.y-P1.y,det=ex*uy-ey*ux;
+    if(Math.abs(det)<1e-9)continue;
+    var t=(ex*(P1.y-ln.a.y)-ey*(P1.x-ln.a.x))/det;
+    var sv=(ux*(P1.y-ln.a.y)-uy*(P1.x-ln.a.x))/det;
+    if(sv<=0.002||sv>=0.998)continue; // traverse exactement un coin : refus (le trait doit traverser 2 MURS)
+    ips.push({t:t,e:e});
+  }
+  ips.sort(function(a,b){return a.t-b.t});
+  var mid=LL/2,i1=null,i2=null;
+  for(var q=0;q<ips.length;q++){if(ips[q].t<mid)i1=ips[q];else{i2=ips[q];break}}
+  if(!i1||!i2){alert("Le trait ne traverse pas la pièce : dessinez-le à travers, d'un mur à l'autre.");return}
+  if(i1.e===i2.e){alert("Le trait doit traverser DEUX murs différents.");return}
+  if((R.ops||[]).some(function(op){return op&&op.w===i1.e})||(R.ops||[]).some(function(op){return op&&op.w===i2.e})){alert("Un mur traversé porte une ouverture : déplacez-la d'abord (mode 🚪).");return}
+  var I1={x:ln.a.x+ux*i1.t,y:ln.a.y+uy*i1.t},I2={x:ln.a.x+ux*i2.t,y:ln.a.y+uy*i2.t};
+  for(var f=1;f<=5;f++){var q2=f/6;if(!plInside(R,{x:I1.x+(I2.x-I1.x)*q2,y:I1.y+(I2.y-I1.y)*q2})){alert("La ligne de coupe sort de la pièce (forme en L ?) : dessinez un seul trait droit d'un mur à l'autre.");return}}
+  if(i1.e>i2.e){var tmp=i1;i1=i2;i2=tmp;var tp=I1;I1=I2;I2=tp}
+  var AB=plSplitChain(R,{e1:i1.e,e2:i2.e,I1:I1,I2:I2});
+  if(!AB){alert("Découpe impossible : le trait doit traverser deux murs non adjacents à ce point.");return}
+  plPush();
+  PL.rooms.splice(ri,1,AB[0],AB[1]);
+  PL.lines.splice(li,1);PL.lineSel=-1;
+  PL.elevs=(PL.elevs||[]).filter(function(el){return el.ri!==ri}).map(function(el){return (el.ri>ri)?Object.assign({},el,{ri:el.ri+1}):el}); /* v187 : élévations de la pièce scindée perdues, indices décalés */
+  PL.active=ri;plRefreshRooms();plMode("sel");
+  alert("Pièce scindée : « "+AB[0].name+" » et « "+AB[1].name+" » — renommez-les dans la liste des pièces.");
+}
 function plNcRoom(){ // v144 : ∑ bascule « comptée / non comptée » de la pièce active — une pièce non comptée (ex. contour du bâtiment fermé comme une pièce) garde murs, cotes, ouvertures et épaisseurs, mais est EXCLUE des tables de surfaces (impression), de CLIM et du chauffage par pièces
   var R=plR();if(!R)return;
   plPush();
@@ -5657,6 +5727,7 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     return;
   }
   var segs=plSegs(),w=-1,wb=plRad(15);
+  if(PL.mode==="split"){plSplitAt(p);return} /* v187 : ✂️ scission : toucher le trait dans la pièce */
   if(PL.mode==="cut"&&(PL.pipes||[]).length){ // ✂️ touche un tuyau : supprime le TRONÇON entier
     var piC=-1,pbC=plRad(10);PL.pipes.forEach(function(pp,pi){if(!pp||!pp.pts||(pp.fl||0)!==(PL.floor||0))return;for(var ic=0;ic<pp.pts.length-1;ic++){var dc=plPtSegDist(p,pp.pts[ic],pp.pts[ic+1]);if(dc<pbC){pbC=dc;piC=pi}}});
     if(piC>=0){ // v93 : avertissement — pour COUPER EN 2, utiliser ✂ Diviser (barre 🚰)
@@ -6609,7 +6680,8 @@ function plHspShow(){var R=plR();if(R.h)return;$("pl-hsp-n").textContent=R.name;
 function plHspHide(){$("pl-hsp").style.display="none"}
 function plHspOk(){var R=plR(),v=parseFloat(String($("pl-hsp-in").value).replace(",","."));if(!isNaN(v)&&v>0){if(v>10)v=v/100;if(v<10)R.h=v}plHspHide();plRender()} // v113 : cm par défaut
 function plSetWt(){var v=parseFloat($("pl-wt").value);PL.wt=(isNaN(v)||v<5||v>60)?0.2:v/100;$("pl-wt").value=Math.round(PL.wt*100);plRender()}
-function plWt(R,i){ // épaisseur effective du mur i (m) : mur > pièce > globale
+function plWt(R,i){ // épaisseur effective du mur i (m) : mur > pièce > globale ; v187 : mur « sans mur » = 0
+  if(R.nww&&R.nww[i])return 0;
   var w=(R.wts&&typeof R.wts[i]==="number"&&R.wts[i]>0)?R.wts[i]:((typeof R.wt==="number"&&R.wt>0)?R.wt:(PL.wt>0?PL.wt:0));
   return w}
 function plWtIn(R,i){ // retranché à l'axe pour la longueur INTÉRIEURE du mur i : moitiés des 2 murs d'angle
@@ -6659,6 +6731,7 @@ function plApplyWtw(){var R=plR();if(PL.sel<0)return;var w=PL.sel,v=$("pl-wtw").
   var old=plWt(R,w),nw=null,keepL=null;
   if(v===""){if(R.wts&&R.wts[w]!=null){plPush();delete R.wts[w];plWtSync(ri,w,null);nw=plWt(R,w)}}
   else{var c=parseFloat(v.replace(",","."));if(isNaN(c)||c<3||c>100){alert("Épaisseur invalide (3 à 100 cm).");return}
+    if(R.nww&&R.nww[w]){delete R.nww[w];var shw=plSharedWall(ri,w);if(shw&&PL.rooms[shw.rj]&&PL.rooms[shw.rj].nww)delete PL.rooms[shw.rj].nww[shw.wj]} /* v187 : une épaisseur saisie rend son mur au mur */
     if(R.wts&&Math.abs(R.wts[w]-c/100)<5e-5)return;
     nw=c/100;plPush();if(!R.wts)R.wts={};R.wts[w]=c/100;plWtSync(ri,w,c/100)}
   if(nw!=null&&Math.abs(nw-old)>1e-4){
@@ -7060,7 +7133,18 @@ function plSelWall(w){ // v108 : sélection d'un mur (mode 👉) → panneau lon
   $("pl-wh").value=(R.whs&&typeof R.whs[w]==="number"&&R.whs[w]>0)?Math.round(R.whs[w]*100):"";
   $("pl-wh").placeholder="HsP de la pièce"+((R.h>0)?" ("+Math.round(R.h*100)+")":"");
   $("pl-elevchk").checked=PL.elevs.some(function(e){return e.ri===PL.active&&e.w===w});
+  var nwb=$("pl-ww-nw");if(nwb)nwb.textContent=((R.nww||{})[w])?"∅ Sans mur ✓":"∅ Sans mur"; /* v187 */
   $("pl-lenbox").style.display="grid";$("pl-unlock").style.display=R.locks[w]?"block":"none";$("pl-len").focus();plRender();
+}
+function plNwToggle(){ /* v187 : bascule « ∅ Sans mur » du mur sélectionné (mur mitoyen propagé) — cuisine ouverte, pièces communiquantes */
+  var R=plR();if(!R||PL.sel<0)return;var w=PL.sel,ri=PL.active;
+  plPush();
+  if(!R.nww)R.nww={};
+  if(R.nww[w])delete R.nww[w];else{R.nww[w]=1;if(R.wts)delete R.wts[w];}
+  var sh=plSharedWall(ri,w);
+  if(sh&&PL.rooms[sh.rj]){var B=PL.rooms[sh.rj];if(!B.nww)B.nww={};
+    if(R.nww[w]){B.nww[sh.wj]=1;if(B.wts)delete B.wts[sh.wj]}else if(B.nww)delete B.nww[sh.wj]}
+  plSelWall(w);plRender();
 }
 function plApplyWh(){ // v108 : hauteur propre à CE mur (cm) ; vide → retombe sur la HsP de la pièce
   var R=plR();if(PL.sel<0)return;var w=PL.sel,v=$("pl-wh").value.trim();
@@ -7231,7 +7315,7 @@ function applyPlanData(d){
   PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;PL.fitSel=-1;
   PL.wt=d.wt||0.2;$("pl-wt").value=Math.round(PL.wt*100);PL.margin=(typeof d.margin==="number")?d.margin:0.5;$("pl-margin").value=Math.round(PL.margin*100);
   PL.active=Math.min(d.active||0,PL.rooms.length-1);
-  PL.rooms.forEach(function(Rm){Rm.pts=Rm.pts||[];Rm.closed=!!Rm.closed;Rm.locks=Rm.locks||[];Rm.ops=Rm.ops||[];Rm.h=(typeof Rm.h==="number")?Rm.h:null;Rm.wt=(typeof Rm.wt==="number"&&Rm.wt>0)?Rm.wt:undefined;Rm.wts=(Rm.wts&&typeof Rm.wts==="object")?Rm.wts:undefined;if(!Rm.name)Rm.name="Pièce"});
+  PL.rooms.forEach(function(Rm){Rm.pts=Rm.pts||[];Rm.closed=!!Rm.closed;Rm.locks=Rm.locks||[];Rm.ops=Rm.ops||[];Rm.h=(typeof Rm.h==="number")?Rm.h:null;Rm.wt=(typeof Rm.wt==="number"&&Rm.wt>0)?Rm.wt:undefined;Rm.wts=(Rm.wts&&typeof Rm.wts==="object")?Rm.wts:undefined;Rm.nww=(Rm.nww&&typeof Rm.nww==="object")?Rm.nww:undefined;if(!Rm.name)Rm.name="Pièce"}); /* v187 : + nww (murs sans mur) */
   PL.sel=-1;PL.drag=-1;PL.pen=-1;PL.opSel=-1;PL.history=[];
   $("pl-lenbox").style.display="none";plRefreshRooms();plFit();
 }
