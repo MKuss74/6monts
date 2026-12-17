@@ -14,6 +14,7 @@
 
 
 
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -1237,9 +1238,10 @@ del{opacity:.55}
       <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-ncroom" title="Pièce comptée / non comptée : une pièce NON comptée (ex. contour du bâtiment, murs porteurs) garde ses murs, cotes, ouvertures et épaisseurs, mais sa surface/volume sont exclus des tables, de CLIM et du chauffage par pièces" onclick="plNcRoom()">∑ Comptée</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plDelRoom()">🗑️</button></div>
     </div>
-    <div class="row3 noprint" style="grid-template-columns:1fr 1fr">
+    <div class="row3 noprint" style="grid-template-columns:1fr 1fr 1fr">
       <div><label>HsP pièce (cm)</label><input type="number" id="pl-h" min="0" max="1000" step="1" placeholder="250" onchange="plSetH()"></div>
       <div><label>Épaisseur pièce (cm)</label><input type="number" id="pl-wt" min="3" max="100" step="1" value="20" onchange="plSetWtRoom()" title="S'applique à TOUS les murs de la PIÈCE sélectionnée (les autres pièces ne bougent pas ; une nouvelle pièce hérite de la précédente)"></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plSplitPick()" title="Scinder la pièce en 2 le long d'un trait ✏️ dessiné d'un mur à l'autre (mode ➖), puis toucher le trait DANS la pièce. Le mur créé est « sans mur » (cuisine ouverte)">✂️ Scinder</button></div>
     </div>
     <div class="pl-kpirow noprint">
       <span class="pl-kpi">📐 <b id="pl-area">-</b></span>
@@ -1568,7 +1570,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v191 · 17/12/2026 (Plans : ouvertures ajustées aux murs courts, ⧉ duplication d'une ouverture sur un autre mur)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v192 · 17/12/2026 (Plans : ✂️ Scinder dans le cadre Pièce, découpe possible à côté d'une ouverture (contrôle géométrique) et ouverture conservée)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -5415,7 +5417,14 @@ function plSplitChain(R,cut){ /* v187 : construit les 2 pièces le long de la co
   for(k=1;k<pB.length-2;k++){var oe2=(e2+k<n)?(e2+k):(e2+k-n);B.locks[k]=(R.locks&&R.locks[oe2])||false;if(R.wts&&typeof R.wts[oe2]==="number")B.wts[k]=R.wts[oe2];if(R.nww&&R.nww[oe2])B.nww[k]=1} /* murs préservés de B */
   (R.ops||[]).forEach(function(op){if(!op)return;
     if(op.w>e1&&op.w<e2)A.ops.push(Object.assign({},op,{w:op.w-e1}));
-    else if(op.w!==e1&&op.w!==e2){var nw2=(op.w>e2)?(op.w-e2):(n-e2+op.w);B.ops.push(Object.assign({},op,{w:nw2}))}});
+    else if(op.w>e2)B.ops.push(Object.assign({},op,{w:op.w-e2}));
+    else if(op.w<e1)B.ops.push(Object.assign({},op,{w:n-e2+op.w}));
+    else if(op.w===e1){ /* v192 : mur traversé e1 — ouverture HORS du point de coupe : conservée sur son sous-segment (coupé à cut.d1 m) */
+      if((op.a||0)+(op.l||0)<=cut.d1)B.ops.push(Object.assign({},op,{w:pB.length-2,a:op.a}));
+      else A.ops.push(Object.assign({},op,{w:0,a:(op.a||0)-cut.d1})) }
+    else{ /* op.w===e2 — coupé à cut.d2 m */
+      if((op.a||0)+(op.l||0)<=cut.d2)A.ops.push(Object.assign({},op,{w:e2-e1,a:op.a}));
+      else B.ops.push(Object.assign({},op,{w:0,a:(op.a||0)-cut.d2})) }});
   return [A,B];
 }
 function plSplitAt(p){ /* v187 : exécute la scission de la pièce sous le doigt le long du trait touché (prolongé jusqu'aux murs) */
@@ -5437,18 +5446,24 @@ function plSplitAt(p){ /* v187 : exécute la scission de la pièce sous le doigt
     var t=(ex*(P1.y-ln.a.y)-ey*(P1.x-ln.a.x))/det;
     var sv=(ux*(P1.y-ln.a.y)-uy*(P1.x-ln.a.x))/det;
     if(sv<=0.002||sv>=0.998)continue; // traverse exactement un coin : refus (le trait doit traverser 2 MURS)
-    ips.push({t:t,e:e});
+    ips.push({t:t,e:e,sv:sv}); /* v192 : sv = position du point de coupe sur le mur (0..1) */
   }
   ips.sort(function(a,b){return a.t-b.t});
   var mid=LL/2,i1=null,i2=null;
   for(var q=0;q<ips.length;q++){if(ips[q].t<mid)i1=ips[q];else{i2=ips[q];break}}
   if(!i1||!i2){alert("Le trait ne traverse pas la pièce : dessinez-le à travers, d'un mur à l'autre.");return}
   if(i1.e===i2.e){alert("Le trait doit traverser DEUX murs différents.");return}
-  if((R.ops||[]).some(function(op){return op&&op.w===i1.e})||(R.ops||[]).some(function(op){return op&&op.w===i2.e})){alert("Un mur traversé porte une ouverture : déplacez-la d'abord (mode 🚪).");return}
   var I1={x:ln.a.x+ux*i1.t,y:ln.a.y+uy*i1.t},I2={x:ln.a.x+ux*i2.t,y:ln.a.y+uy*i2.t};
   for(var f=1;f<=5;f++){var q2=f/6;if(!plInside(R,{x:I1.x+(I2.x-I1.x)*q2,y:I1.y+(I2.y-I1.y)*q2})){alert("La ligne de coupe sort de la pièce (forme en L ?) : dessinez un seul trait droit d'un mur à l'autre.");return}}
   if(i1.e>i2.e){var tmp=i1;i1=i2;i2=tmp;var tp=I1;I1=I2;I2=tp}
-  var AB=plSplitChain(R,{e1:i1.e,e2:i2.e,I1:I1,I2:I2});
+  var eL=function(ee){var g=plSegsOf(R)[ee];return plDist(R.pts[g[0]],R.pts[g[1]])*PL.scale};
+  var d1=i1.sv*eL(i1.e),d2=i2.sv*eL(i2.e); /* v192 : positions de coupe (m) le long de chaque mur traversé */
+  var bloq=false;
+  (R.ops||[]).forEach(function(op){if(!op)return;
+    if(op.w===i1.e&&d1>(op.a||0)-0.15&&d1<(op.a||0)+(op.l||0)+0.15)bloq=true;
+    if(op.w===i2.e&&d2>(op.a||0)-0.15&&d2<(op.a||0)+(op.l||0)+0.15)bloq=true});
+  if(bloq){alert("La découpe traverse une ouverture (porte/fenêtre) : décalez le trait ou déplacez l'ouverture d'abord (mode 🚪).");return} /* v192 : refus GÉOMÉTRIQUE — une ouverture ailleurs sur le mur traversé ne bloque plus la découpe */
+  var AB=plSplitChain(R,{e1:i1.e,e2:i2.e,I1:I1,I2:I2,d1:d1,d2:d2});
   if(!AB){alert("Découpe impossible : le trait doit traverser deux murs non adjacents à ce point.");return}
   plPush();
   PL.rooms.splice(ri,1,AB[0],AB[1]);
