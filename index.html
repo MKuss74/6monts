@@ -10,6 +10,7 @@
 
 
 
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -132,6 +133,12 @@ td input,td select{padding:6px;font-size:.85rem}
 .pl-kpirow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .pl-kpi{font-size:.72rem;background:#f0f7f8;border:1px solid #dce8ee;border-radius:14px;padding:3px 10px;color:#456;white-space:nowrap}
 .pl-kpi b{color:var(--accent)}
+.pl-frame{border:1px solid #d7e3ec;border-radius:10px;padding:4px 8px 8px;margin-top:10px;background:#fff} /* v189 : volet droit regroupé par champ d'action */
+.pl-frame-t{font-size:.74rem;font-weight:700;color:#16324f;margin:-4px -8px 6px;padding:5px 10px 4px;background:#eaf2f8;border-radius:9px 9px 0 0}
+.pl-frame .row,.pl-frame .row3{margin-top:6px!important}
+.pl-frame .pl-kpirow{margin-top:8px!important}
+#pl-side input,#pl-side select{padding:4px 6px!important;font-size:.82rem!important}
+#pl-side button{padding:5px 4px!important}
 @media(min-width:900px){ /* v111 : paysage PC/tablette — dessin à gauche, volet latéral contextuel à droite (style Magicplan) */
   #pl-wrap{display:grid;grid-template-columns:minmax(0,1fr) 328px;gap:10px;align-items:start;margin-top:8px}
   #pl-main{min-width:0}
@@ -1191,12 +1198,8 @@ del{opacity:.55}
     <div id="pl-info" class="hint" style="margin-top:6px"></div>
     </div>
     <div id="pl-side">
-    <div class="pl-kpirow noprint">
-      <span class="pl-kpi">📐 <b id="pl-area">-</b></span>
-      <span class="pl-kpi">📦 <b id="pl-per">-</b></span>
-      <span class="pl-kpi">↕ HsP <b id="pl-hkpi">-</b></span>
-    </div>
-    <div class="row noprint" style="margin-top:10px;grid-template-columns:2fr 1fr 1fr 1fr">
+    <div class="pl-frame noprint"><div class="pl-frame-t">🏢 Étage &amp; plan</div>
+    <div class="row noprint" style="margin-top:0;grid-template-columns:2fr 1fr 1fr 1fr">
       <div><label>Plan</label><select id="pl-varsel" onchange="plVarGo(this.value)"></select></div>
       <div><label>Étage</label><select id="pl-floorsel"></select></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%;display:none" id="pl-vardup" title="Dupliquer TOUT l'existant (pièces, ouvertures, objets, traits, tuyaux, étages, échelle, fond de plan) dans un plan « Projet » modifiable indépendamment" onclick="plVarDup()">➕ Projet</button></div>
@@ -1208,15 +1211,29 @@ del{opacity:.55}
       <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Déplacer l'étage courant d'un niveau vers le bas" onclick="plMoveFloor(-1)">▼</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plDelFloor()">🗑️</button></div>
     </div>
-    <div class="row noprint" style="margin-top:8px;grid-template-columns:2fr 1fr 1fr 1fr 1fr">
+    <div class="row3 noprint" style="grid-template-columns:1fr 1fr 1fr">
+      <div><label>HsP étage (cm)</label><input type="text" id="pl-hfloor" inputmode="decimal" placeholder="250" onchange="plSetHfloor()" title="Saisir une valeur = l'appliquer à TOUTES les pièces de l'étage (les nouvelles pièces l'héritent). « variable » = au moins une pièce diffère ; ressaisir une valeur réécrit tout l'étage."></div>
+      <div><label>Transparence</label><select id="pl-ghost"><option value="0">Aucune</option><option value="1">Étage au-dessus</option><option value="-1">Étage en dessous</option></select></div>
+      <div><label>Marge ext. objets (cm)</label><input type="number" id="pl-margin" min="0" max="300" step="10" value="50" onchange="plSetMargin()"></div>
+    </div>
+    </div>
+    <div class="pl-frame noprint"><div class="pl-frame-t">🚪 Pièce</div>
+    <div class="row noprint" style="margin-top:0;grid-template-columns:2fr 1fr 1fr 1fr 1fr">
       <div><label>Pièce</label><select id="pl-roomsel"></select></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plAddRoom()">+ Pièce</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plRenRoom()">✎ Nom</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-ncroom" title="Pièce comptée / non comptée : une pièce NON comptée (ex. contour du bâtiment, murs porteurs) garde ses murs, cotes, ouvertures et épaisseurs, mais sa surface/volume sont exclus des tables, de CLIM et du chauffage par pièces" onclick="plNcRoom()">∑ Comptée</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plDelRoom()">🗑️</button></div>
     </div>
-    <div class="row noprint" style="margin-top:8px;grid-template-columns:2fr 1fr 1fr 1fr">
-      <div><label>Transparence (étage voisin)</label><select id="pl-ghost"><option value="0">Aucune</option><option value="1">Étage au-dessus</option><option value="-1">Étage en dessous</option></select></div>
+    <div class="row3 noprint" style="grid-template-columns:1fr 1fr">
+      <div><label>HsP pièce (cm)</label><input type="number" id="pl-h" min="0" max="1000" step="1" placeholder="250" onchange="plSetH()"></div>
+      <div><label>Épaisseur pièce (cm)</label><input type="number" id="pl-wt" min="3" max="100" step="1" value="20" onchange="plSetWtRoom()" title="S'applique à TOUS les murs de la PIÈCE sélectionnée (les autres pièces ne bougent pas ; une nouvelle pièce hérite de la précédente)"></div>
+    </div>
+    <div class="pl-kpirow noprint">
+      <span class="pl-kpi">📐 <b id="pl-area">-</b></span>
+      <span class="pl-kpi">📦 <b id="pl-per">-</b></span>
+      <span class="pl-kpi">↕ HsP <b id="pl-hkpi">-</b></span>
+    </div>
     </div>
         <div id="pl-linebar" class="noprint" style="display:none;margin-top:8px">
           <div class="row3 noprint" style="grid-template-columns:repeat(2,1fr)">
@@ -1305,23 +1322,11 @@ del{opacity:.55}
       <div id="pl-custbar" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div>
     </div>
     </div>
-    <div class="row3 noprint" style="margin-top:10px;grid-template-columns:1fr 1fr 1fr">
-      <div><label>Épaisseur murs (cm)</label><input type="number" id="pl-wt" min="5" max="60" step="1" value="20" onchange="plSetWt()"></div>
-      <div><label>Hauteur sous plafond (cm)</label><input type="number" id="pl-h" min="0" max="1000" step="1" placeholder="250" onchange="plSetH()"></div>
-      <div><label>Marge ext. objets (cm)</label><input type="number" id="pl-margin" min="0" max="300" step="10" value="50" onchange="plSetMargin()"></div>
-    </div>
-    <div id="pl-hsp" class="hint noprint" style="display:none;margin-top:10px;padding:10px;border:1px solid #f5b800;border-radius:10px;background:#fdf3d3">
-      <b>Pièce fermée :</b> n'oubliez pas de saisir la hauteur sous plafond (HsP, en cm : 250 = 2,50 m) de <span id="pl-hsp-n"></span>.
-      <div style="display:flex;gap:6px;margin-top:6px;align-items:center">
-        <input type="number" id="pl-hsp-in" min="0" max="1000" step="1" placeholder="250" style="max-width:100px">
-        <button class="primary" onclick="plHspOk()" style="padding:6px 14px">✓ HsP</button>
-        <button class="minor" onclick="plHspHide()" style="padding:6px 10px">Plus tard</button>
-      </div>
-    </div>
-    <div id="pl-lenbox" class="row3 noprint" style="display:none;margin-top:10px">
+    <div class="pl-frame noprint"><div class="pl-frame-t">🎯 Sélection — touchez un mur, une ouverture ou un objet pour l'éditer</div>
+    <div id="pl-lenbox" class="row3 noprint" style="display:none;margin-top:0">
       <div><label>Longueur réelle</label><div style="display:flex;gap:6px"><input type="text" id="pl-len" inputmode="decimal" style="flex:1"><button class="minor" id="pl-lenu" style="min-width:44px" onclick="plLenUnit()">cm</button></div></div>
       <div><label>Épaisseur mur (cm)</label><input type="text" id="pl-wtw" inputmode="decimal" placeholder="globale"></div>
-      <div><label>Hauteur mur (cm)</label><input type="text" id="pl-wh" inputmode="decimal" placeholder="HsP de la pièce"></div>
+      <div><label>Hauteur mur · élévations (cm)</label><input type="text" id="pl-wh" inputmode="decimal" placeholder="HsP de la pièce"></div>
       <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plApplyLen()">✓ Appliquer</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%;display:none" id="pl-unlock" onclick="plUnlock()">🔓 Libérer</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plElevSelView()">🧱 Élévation</button></div>
@@ -1371,6 +1376,7 @@ del{opacity:.55}
       <div style="grid-column:span 3"><label>Remarque</label><input type="text" id="pl-obj-rem"></div>
       <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plObjApply()">✓ Appliquer</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plObjDel()">🗑️ Supprimer</button></div>
+    </div>
     </div>
     <div class="row noprint" style="margin-top:10px;grid-template-columns:repeat(6,1fr)">
       <div><button class="pl-mode on" id="pl-m-ortho" style="width:100%">🧲 90° ON</button></div>
@@ -1549,7 +1555,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v188 · 17/12/2026 (Plans : états Existant/Projet dupliqués, impression indépendante, choix du plan à l'import étude thermique et CLIM)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v189 · 17/12/2026 (Plans : HsP étage + HsP/épaisseur pièce dans le volet regroupé en cadres, mur mitoyen de la couleur de l'active, fin de l'épaisseur globale toutes pièces)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -4022,7 +4028,7 @@ loadBoisList();loadPelList();
 var PLVAR={nam:["Existant","Projet"],data:[null],cur:0,_ppFrom:null}; /* v188 : plans Existant/Projet — data[i] = instantané du variant i (le variant COURANT vit dans PL, son slot = null) */
 var PL={rooms:[],active:0,scale:0,mode:"sel",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,meas:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeD:20,pipeH:0.5,net:"ef",pipeMat:"mc",pipeOnly:false,penP:null,hoverP:null,curPipe:-1,fits:[],pipeFit:null,fitSel:-1,printAll:0,printMEP:0,cotes:0,hoverP0:null,elevs:[],elevRC:0.5,bg:null,bgA:null,bgDrag:null};
 var plPtrs={};
-function plNewRoom(name){var fl=(PL.floor||0);var n=1;PL.rooms.forEach(function(r){if((r.fl||0)===fl)n++});return{name:name||("Pièce "+n),pts:[],closed:false,locks:[],ops:[],h:null,fl:fl}}
+function plNewRoom(name){var fl=(PL.floor||0);var n=1;PL.rooms.forEach(function(r){if((r.fl||0)===fl)n++});return{name:name||("Pièce "+n),pts:[],closed:false,locks:[],ops:[],h:((PL.floors[fl]||{}).hsp)||null,fl:fl}} /* v189 : hérite la HsP de l'étage */
 function plRoomsOf(fl){return PL.rooms.filter(function(r){return (r.fl||0)===fl})}
 function plR(){return PL.rooms[PL.active]}
 function plXY(x,y){var s=$("pl-svg"),r=s.getBoundingClientRect(),vb=PL.vb;
@@ -4040,6 +4046,25 @@ function plSnap(p,ref){ // aimantation axes + 45° ; renvoie {x,y,s}
 }
 function plSegsOf(R){var n=R.pts.length,out=[],i;for(i=0;i<n-1;i++)out.push([i,i+1]);if(R.closed&&n>2)out.push([n-1,0]);return out}
 function plSegs(){return plSegsOf(plR())}
+function plSharedAct(ri,w){ /* v189 : le mur w de la pièce ri est-il mitoyen avec la pièce ACTIVE ? (le mur partagé prend la couleur de l'active des deux) */
+  if(ri===PL.active)return true;
+  var A=PL.rooms[ri],B=PL.rooms[PL.active];
+  if(!A||!B||!A.closed||!B.closed||(A.fl||0)!==(B.fl||0))return false;
+  var sa=plSegsOf(A)[w];if(!sa)return false;
+  var A0=A.pts[sa[0]],A1=A.pts[sa[1]],la=plDist(A0,A1);if(la<0.01)return false;
+  var ux=(A1.x-A0.x)/la,uy=(A1.y-A0.y)/la,sb=plSegsOf(B);
+  for(var k=0;k<sb.length;k++){
+    var B0=B.pts[sb[k][0]],B1=B.pts[sb[k][1]],lb=plDist(B0,B1);if(lb<0.01)continue;
+    var vx=(B1.x-B0.x)/lb,vy=(B1.y-B0.y)/lb,dot=ux*vx+uy*vy;
+    if(Math.abs(dot)<0.99)continue;
+    var mx=(B0.x+B1.x)/2-A0.x,my=(B0.y+B1.y)/2-A0.y;
+    if(Math.abs(mx*uy-my*ux)>0.5)continue;
+    var a0=(A0.x-B0.x)*vx+(A0.y-B0.y)*vy,a1=a0+la*dot;
+    if(Math.min(Math.max(a0,a1),lb)-Math.max(Math.min(a0,a1),0)<=0.05)continue;
+    return true;
+  }
+  return false;
+}
 function plAreaRaw(R){var n=(R&&R.pts&&R.pts.length)||0,a=0,i;if(n<3)return 0;for(i=0;i<n;i++){var p1=R.pts[i],p2=R.pts[(i+1)%n];a+=p1.x*p2.y-p2.x*p1.y}return Math.abs(a/2)} /* v186 : aire brute du polygone (tri du rendu uniquement) */
 function plWtEff(R,w){if(R.nww&&R.nww[w])return 0;return (R.wts&&typeof R.wts[w]==="number"&&R.wts[w]>0)?R.wts[w]:((typeof R.wt==="number"&&R.wt>0)?R.wt:(PL.wt>0?PL.wt:0.2))} /* v186 : épaisseur effective d'un mur */
 function plWtAdopt(ri){ /* v186 : à la fermeture d'une pièce, chaque mur mitoyen REPREND l'épaisseur du mur déjà dessiné (une seule valeur partagée) */
@@ -4899,7 +4924,6 @@ document.addEventListener("keydown",function(e){ // Entrée dans un champ de sai
   else if(/^pl-op(w|a|-hy|-al|-rem)/.test(id))fn=plOpApply;
   else if(/^pl-(obj|rad|pv)/.test(id))fn=plObjApply;
   else if(/^pl-ramp-/.test(id))fn=plRampCalc;
-  else if(id==="pl-hsp-in")fn=plHspOk;
   else if(id==="pl-pipe-d")fn=plPipeDApply;
   else if(id==="pl-pose")fn=plPipePoseApply;
   if(!fn)return;
@@ -4990,7 +5014,8 @@ function plRender(){
     if(Rm.closed&&m>2)segs.push([m-1,0]);
     if(bandG>0&&m>1){
       var bb=[],uni=true,k2;for(k2=0;k2<segs.length;k2++){bb.push(plBand(Rm,k2));if(Math.abs(bb[k2]-bandG)>0.01)uni=false}
-      if(uni){
+      var shAny=false;if(!act){for(var wq=0;wq<segs.length;wq++){if(plSharedAct(ri,wq)){shAny=true;break}}} /* v189 : au moins un mur mitoyen avec la pièce active → couleurs par mur */
+      if(uni&&!shAny){
         var dpath="M"+Rm.pts[0].x+" "+Rm.pts[0].y;for(i=1;i<m;i++)dpath+="L"+Rm.pts[i].x+" "+Rm.pts[i].y;if(Rm.closed&&m>2)dpath+="Z";
         h+="<path d='"+dpath+"' fill='"+(Rm.closed&&m>2?rmFill:"none")+"' stroke='"+(act?"#16324f":"#b6c4cc")+"' stroke-width='"+bandG+"' stroke-linejoin='miter' stroke-linecap='butt'/>";
         if(act&&PL.sel>=0&&PL.mode!=="draw"&&PL.mode!=="door"&&segs[PL.sel]){var sgv=segs[PL.sel];h+="<line x1='"+Rm.pts[sgv[0]].x+"' y1='"+Rm.pts[sgv[0]].y+"' x2='"+Rm.pts[sgv[1]].x+"' y2='"+Rm.pts[sgv[1]].y+"' stroke='#f5b800' stroke-width='"+bandG+"' stroke-linecap='butt'/>";}
@@ -5002,7 +5027,7 @@ function plRender(){
           var ux2=(b.x-a.x)/lu2,uy2=(b.y-a.y)/lu2,e2=w2/2;
           var x1=a.x-ux2*e2,y1=a.y-uy2*e2,x2=b.x+ux2*e2,y2=b.y+uy2*e2;
           var selW=act&&PL.sel===idx3&&PL.mode!=="draw"&&PL.mode!=="door";
-          h+="<line x1='"+x1+"' y1='"+y1+"' x2='"+x2+"' y2='"+y2+"' stroke='"+(selW?"#f5b800":(act?"#16324f":"#b6c4cc"))+"' stroke-width='"+w2+"' stroke-linecap='butt'/>";
+          h+="<line x1='"+x1+"' y1='"+y1+"' x2='"+x2+"' y2='"+y2+"' stroke='"+(selW?"#f5b800":((act||plSharedAct(ri,idx3))?"#16324f":"#b6c4cc"))+"' stroke-width='"+w2+"' stroke-linecap='butt'/>"; /* v189 : mur mitoyen = couleur de l'active des deux pièces */
         });
       }
     }else{
@@ -5288,6 +5313,7 @@ function plRender(){
   if(R.nc)$("pl-area").textContent=(area?fmt(area,2)+" m²":"-")+" (non comptée)"; // v144
   $("pl-hkpi").textContent=R.h?fmt(R.h,2)+" m":"-";
   $("pl-h").value=R.h?Math.round(R.h*100):""; // v113 : saisie HsP en cm (2,5 m → 250)
+  plWtRoomShow();plHfloorShow(); /* v189 : épaisseur de la pièce active + HsP de l'étage affichées dans le volet droit */
   $("pl-info").textContent=n?R.name+(R.nc?" (non comptée)":"")+" · "+PL.rooms.length+(PL.rooms.length>1?" pièces":" pièce")+" · "+(R.closed?"contour fermé":"contour ouvert")+" · HsP "+(R.h?fmt(R.h,2)+" m":"non saisie")+" · "+(PL.scale>0?"échelle définie ✓":"échelle non définie : mode 👉, touchez un mur, tapez sa longueur réelle."):"";
   $("pl-close").style.display=(n>=3&&!R.closed)?"block":"none";
 }
@@ -5434,6 +5460,7 @@ function plRefreshRooms(){var sel=$("pl-roomsel");sel.innerHTML="";
   rs.forEach(function(Rm){var ri=PL.rooms.indexOf(Rm);var o=document.createElement("option");o.value=ri;
     o.textContent=Rm.name+(Rm.nc?" (non comptée)":(Rm.closed?"":" (ouverte)"));if(ri===PL.active)o.selected=true;sel.appendChild(o)});
   var nb=$("pl-ncroom");if(nb)nb.textContent=((PL.rooms[PL.active]||{}).nc)?"∅ Non comptée":"∑ Comptée"; // v186 : état du bouton en texte
+  plHfloorShow(); /* v189 */
   plElevListRefresh()} // v107 : liste des élévations à imprimer sous les boutons
 function plSelFloor(){var v=parseInt($("pl-floorsel").value);if(isNaN(v))return;
   PL.floor=v;PL.pen=-1;PL.penL=null;PL.hoverL=null;PL.sel=-1;PL.drag=-1;PL.opSel=-1;PL.lineSel=-1;PL.objSel=-1;PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;
@@ -5516,7 +5543,7 @@ function plSelRoom(){var v=parseInt($("pl-roomsel").value);if(!isNaN(v)){PL.acti
 $("pl-roomsel").addEventListener("change",plSelRoom);
 $("pl-floorsel").addEventListener("change",plSelFloor);
 $("pl-ghost").addEventListener("change",function(){plSetGhost(false)});
-function plAddRoom(){plPush();PL.rooms.push(plNewRoom());PL.active=PL.rooms.length-1;PL.pen=-1;PL.sel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRefreshRooms();plRender()}
+function plAddRoom(){plPush();var pv=plR(),nr=plNewRoom();if(pv&&pv!==nr){var e=(typeof pv.wt==="number"&&pv.wt>0)?pv.wt:PL.wt;if(Math.abs(e-PL.wt)>1e-6)nr.wt=e}PL.rooms.push(nr);PL.active=PL.rooms.length-1;PL.pen=-1;PL.sel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRefreshRooms();plRender()} /* v189 : la nouvelle pièce hérite l'épaisseur de la pièce précédente */
 function plRenRoom(){var v=prompt("Nom de la pièce :",plR().name);if(v){plR().name=v;plRefreshRooms();plRender()}}
 function plDelRoom(){
   if(PL.rooms.length<=1){plClear(false);plRefreshRooms();return}
@@ -5624,12 +5651,12 @@ $("pl-svg").addEventListener("pointerdown",function(e){
       $("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";
       plRefreshRooms();R=plR();n=R.pts.length;
     }
-    if(!R.closed&&n>=3&&plDist(p,R.pts[0])<plRad(24)){plPush();R.closed=true;plWtAdopt(PL.active);PL.pen=-1;PL.hover=null;plHspShow();plRender();return}
+    if(!R.closed&&n>=3&&plDist(p,R.pts[0])<plRad(24)){plPush();R.closed=true;plWtAdopt(PL.active);PL.pen=-1;PL.hover=null;plRender();return}
     var v=plVertSnap(p,-1,-1);
     if(v){
       if(v.ri===PL.active){PL.pen=v.idx;PL.hover=null;plRender();return} // sommet de la pièce active : départ du tracé
       if(!R.closed&&n>=3&&plVertWall0(v,R.pts[0])){ // tâche Magicplan : le sommet touché et le 1er point sont sur le même mur voisin (coins de la pièce existante) → il devient le dernier sommet ET ferme la pièce
-        plPush();R.pts.push({x:v.x,y:v.y});(R.locks=R.locks||[]).push(false);R.closed=true;plWtAdopt(PL.active);PL.pen=-1;PL.hover=null;plHspShow();plRender();return
+        plPush();R.pts.push({x:v.x,y:v.y});(R.locks=R.locks||[]).push(false);R.closed=true;plWtAdopt(PL.active);PL.pen=-1;PL.hover=null;plRender();return
       }
       p={x:v.x,y:v.y}; // sommet d'une autre pièce : simple aimantation, sans changer de pièce active
     }
@@ -5637,7 +5664,7 @@ $("pl-svg").addEventListener("pointerdown",function(e){
       var wv=plWallSnap(p);
       if(wv){
         if(!R.closed&&n>=3&&plWallHas(wv.wr,wv.wg,R.pts[0])){ // tâche Magicplan : le tap retombe sur le mur qui porte le 1er point → il devient le dernier sommet ET ferme la pièce (le mur mitoyen complète le contour)
-          plPush();R.pts.push({x:wv.x,y:wv.y});(R.locks=R.locks||[]).push(false);R.closed=true;plWtAdopt(PL.active);PL.pen=-1;PL.hover=null;plHspShow();plRender();return
+          plPush();R.pts.push({x:wv.x,y:wv.y});(R.locks=R.locks||[]).push(false);R.closed=true;plWtAdopt(PL.active);PL.pen=-1;PL.hover=null;plRender();return
         }
         p={x:wv.x,y:wv.y}
       } // aimant mur voisin : s'appuyer sur un mur existant n'importe où
@@ -6690,11 +6717,31 @@ function plRestoreShared(sh){ // re-colle la pièce active sur le coin partagé 
   if(Math.abs(dx)<0.01&&Math.abs(dy)<0.01)return;
   R.pts=R.pts.map(function(pp){return{x:pp.x+dx,y:pp.y+dy}});
 }
-function plSetH(){var R=plR(),v=parseFloat(String($("pl-h").value).replace(",","."));if(!isNaN(v)&&v>0){if(v>10)v=v/100}R.h=(!isNaN(v)&&v>0&&v<10)?v:null;plHspHide();plRender()} // v113 : saisie en cm par défaut (250 = 2,5 m) ; <10 = mètres
-function plHspShow(){var R=plR();if(R.h)return;$("pl-hsp-n").textContent=R.name;$("pl-hsp-in").value="";$("pl-hsp").style.display="block"}
-function plHspHide(){$("pl-hsp").style.display="none"}
-function plHspOk(){var R=plR(),v=parseFloat(String($("pl-hsp-in").value).replace(",","."));if(!isNaN(v)&&v>0){if(v>10)v=v/100;if(v<10)R.h=v}plHspHide();plRender()} // v113 : cm par défaut
-function plSetWt(){var v=parseFloat($("pl-wt").value);PL.wt=(isNaN(v)||v<5||v>60)?0.2:v/100;$("pl-wt").value=Math.round(PL.wt*100);plRender()}
+function plSetH(){var R=plR(),v=parseFloat(String($("pl-h").value).replace(",","."));if(!isNaN(v)&&v>0){if(v>10)v=v/100}R.h=(!isNaN(v)&&v>0&&v<10)?v:null;plRender()} // v113 : saisie en cm par défaut (250 = 2,5 m) ; <10 = mètres — v189 : SEUL endroit de saisie HsP pièce
+function plHfloorShow(){ /* v189 : champ HsP étage — la valeur tant que TOUTES les pièces de l'étage la suivent, « variable » sinon */
+  var F=(PL.floors||[])[PL.floor]||{},el=$("pl-hfloor");if(!el)return;
+  if(typeof F.hsp!=="number"||!(F.hsp>0)){el.value="";el.placeholder="250";return}
+  var v=true;
+  plRoomsOf(PL.floor).forEach(function(R){if(Math.abs((typeof R.h==="number"?R.h:-1)-F.hsp)>0.005)v=false});
+  el.value=v?Math.round(F.hsp*100):"variable";
+}
+function plSetHfloor(){ /* v189 : saisir une valeur = l'appliquer à TOUTES les pièces de l'étage (HsP individuelles écrasées) ; les NOUVELLES pièces l'héritent ; « variable » ressaisi = sans effet */
+  var v=parseFloat(String($("pl-hfloor").value).replace(",","."));
+  if(isNaN(v)||v<=0){plHfloorShow();return}
+  if(v>10)v=v/100;
+  if(!(v>0&&v<10)){alert("Hauteur invalide (saisissez des cm, ex 250).");plHfloorShow();return}
+  var F=PL.floors[PL.floor]||(PL.floors[PL.floor]={name:"Étage "+PL.floor});
+  plPush();F.hsp=v;
+  plRoomsOf(PL.floor).forEach(function(R){R.h=v});
+  plRender();
+}
+function plWtRoomShow(){var R=plR();if(R)$("pl-wt").value=Math.round(((typeof R.wt==="number"&&R.wt>0)?R.wt:PL.wt)*100)} /* v189 : le champ affiche l'épaisseur de la PIÈCE active (PL.wt = valeur par défaut des nouvelles pièces) */
+function plSetWtRoom(){ /* v189 : « Épaisseur pièce » s'applique à TOUS les murs de la pièce ACTIVE uniquement (épaisseurs ponctuelles de la pièce effacées ; murs « ∅ sans mur » inchangés) */
+  var R=plR();if(!R)return;
+  var v=parseFloat(String($("pl-wt").value).replace(",","."));
+  if(isNaN(v)||v<3||v>100){alert("Épaisseur invalide (3 à 100 cm).");plWtRoomShow();return}
+  plPush();R.wt=v/100;R.wts={};plRender();
+}
 function plWt(R,i){ // épaisseur effective du mur i (m) : mur > pièce > globale ; v187 : mur « sans mur » = 0
   if(R.nww&&R.nww[i])return 0;
   var w=(R.wts&&typeof R.wts[i]==="number"&&R.wts[i]>0)?R.wts[i]:((typeof R.wt==="number"&&R.wt>0)?R.wt:(PL.wt>0?PL.wt:0));
@@ -7295,7 +7342,7 @@ function plDelWall(idx){ // supprime le mur de la pièce active
   }
   PL.sel=-1;$("pl-lenbox").style.display="none";plRender();
 }
-function plClose(){var R=plR();if(R.pts.length>=3){plPush();R.closed=true;plWtAdopt(PL.active);PL.pen=-1;PL.hover=null;plHspShow();plRender()}}
+function plClose(){var R=plR();if(R.pts.length>=3){plPush();R.closed=true;plWtAdopt(PL.active);PL.pen=-1;PL.hover=null;plRender()}}
 function plDebugExport(){ // v127 : diagnostic affichage plan — télécharge EXACTEMENT ce que le navigateur affiche (SVG innerHTML réel) + état complet
   try{
     var s=$("pl-svg"),real=(s&&s.innerHTML)||"";
@@ -7351,7 +7398,7 @@ function applyPlanData(d){
   PL.pipes=(d.pipes||[]).filter(function(pp){return pp&&PL_NETS[pp.net]&&pp.pts&&pp.pts.length>1}).map(function(pp){return{net:pp.net,mat:(pp.mat||undefined),hyd:(typeof pp.hyd==="number")?pp.hyd:undefined,d:(typeof pp.d==="number")?pp.d:20,h:(typeof pp.h==="number")?pp.h:0.5,fl:(typeof pp.fl==="number")?pp.fl:0,toFl:(typeof pp.toFl==="number")?pp.toFl:undefined,toPt:(pp.toPt&&isFinite(pp.toPt.x)&&isFinite(pp.toPt.y))?{x:pp.toPt.x,y:pp.toPt.y}:undefined,pts:(pp.pts||[]).filter(function(q){return q&&isFinite(q.x)&&isFinite(q.y)}).map(function(q){return{x:q.x,y:q.y,z:(typeof q.z==="number")?q.z:undefined,up:q.up===1?1:0}}),_id:(typeof pp._id==="number")?pp._id:plPipeId()}}).filter(function(pp){return pp.pts.length>1});
   PL.fits=(d.fits||[]).filter(function(fq){return fq&&["van","cpt"].indexOf(fq.t)>=0&&typeof fq.fid==="number"&&plFitPipe({fid:fq.fid})}).map(function(fq){return{t:fq.t,fid:fq.fid,si:fq.si||0,s:(typeof fq.s==="number")?fq.s:0.5}});
   PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;PL.fitSel=-1;
-  PL.wt=d.wt||0.2;$("pl-wt").value=Math.round(PL.wt*100);PL.margin=(typeof d.margin==="number")?d.margin:0.5;$("pl-margin").value=Math.round(PL.margin*100);
+  PL.wt=d.wt||0.2;plWtRoomShow();PL.margin=(typeof d.margin==="number")?d.margin:0.5;$("pl-margin").value=Math.round(PL.margin*100);
   PL.active=Math.min(d.active||0,PL.rooms.length-1);
   PL.rooms.forEach(function(Rm){Rm.pts=Rm.pts||[];Rm.closed=!!Rm.closed;Rm.locks=Rm.locks||[];Rm.ops=Rm.ops||[];Rm.h=(typeof Rm.h==="number")?Rm.h:null;Rm.wt=(typeof Rm.wt==="number"&&Rm.wt>0)?Rm.wt:undefined;Rm.wts=(Rm.wts&&typeof Rm.wts==="object")?Rm.wts:undefined;Rm.nww=(Rm.nww&&typeof Rm.nww==="object")?Rm.nww:undefined;if(!Rm.name)Rm.name="Pièce"}); /* v187 : + nww (murs sans mur) */
   PL.sel=-1;PL.drag=-1;PL.pen=-1;PL.opSel=-1;PL.history=[];
