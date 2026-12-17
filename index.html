@@ -12,6 +12,7 @@
 
 
 
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -182,6 +183,7 @@ del{opacity:.55}
 #pl-svg .wlab{font-size:11px;fill:#16324f;font-family:inherit;font-weight:600;pointer-events:none}
 .pl-mode{border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:10px;padding:10px 8px;font-weight:600;font-size:.85rem;cursor:pointer}
 .pl-mode.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.minor.on{background:var(--accent);color:#fff;border-color:var(--accent)} /* v190 : état actif visible des boutons de bascule (Diviser, L auto, Vanne, Compteur…) */
 #pl-print{display:none}
 #pl-print .pg{page-break-after:always;padding:6px 2px}
 #pl-print .pg:last-child{page-break-after:auto}
@@ -1564,7 +1566,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v189b · 17/12/2026 (Plans : volet droit compacté — libellés vides masqués, espacements réduits, 4 colonnes)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v190 · 17/12/2026 (Plans : tuyauterie — multicouche Ø 25 Uponor, état actif visible des boutons, largeur de trait en mm corrigée)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -6872,15 +6874,16 @@ function plPipeChMats(){ /* v159m : matériaux du réseau Chauffage = ceux de l'
   return m;
 }
 var PL_PIPEDATA={ /* v159m : matériaux + Ø usuels par réseau */
-  ef:{mats:{mc:{n:"Multicouche",ds:[[16,"Ø 16"],[20,"Ø 20"],[26,"Ø 26"],[32,"Ø 32"]]},cu:{n:"Cuivre",ds:[[15,"Ø 15"],[18,"Ø 18"],[22,"Ø 22"],[28,"Ø 28"],[35,"Ø 35"],[42,"Ø 42"]]}},def:"mc"},
-  ec:{mats:{mc:{n:"Multicouche",ds:[[16,"Ø 16"],[20,"Ø 20"],[26,"Ø 26"],[32,"Ø 32"]]},cu:{n:"Cuivre",ds:[[15,"Ø 15"],[18,"Ø 18"],[22,"Ø 22"],[28,"Ø 28"],[35,"Ø 35"],[42,"Ø 42"]]}},def:"cu"},
+  ef:{mats:{mc:{n:"Multicouche",ds:[[16,"Ø 16"],[20,"Ø 20"],[25,"Ø 25"],[32,"Ø 32"]]} /* v190 : Uponor = 16/20/25/32 */,cu:{n:"Cuivre",ds:[[15,"Ø 15"],[18,"Ø 18"],[22,"Ø 22"],[28,"Ø 28"],[35,"Ø 35"],[42,"Ø 42"]]}},def:"mc"},
+  ec:{mats:{mc:{n:"Multicouche",ds:[[16,"Ø 16"],[20,"Ø 20"],[25,"Ø 25"],[32,"Ø 32"]]} /* v190 : Uponor = 16/20/25/32 */,cu:{n:"Cuivre",ds:[[15,"Ø 15"],[18,"Ø 18"],[22,"Ø 22"],[28,"Ø 28"],[35,"Ø 35"],[42,"Ø 42"]]}},def:"cu"},
   ch:{mats:null,def:"ez"},
   eu:{mats:{pp:{n:"PP",ds:[[32,"Ø 32"],[40,"Ø 40"],[50,"Ø 50"],[90,"Ø 90"],[110,"Ø 110"]]},pvc:{n:"PVC",ds:[[32,"Ø 32"],[40,"Ø 40"],[50,"Ø 50"],[90,"Ø 90"],[110,"Ø 110"]]}},def:"pp"},
   vmc:{mats:{galva:{n:"Galva",ds:[[100,"Ø 100"],[125,"Ø 125"],[160,"Ø 160"],[180,"Ø 180"],[200,"Ø 200"],[250,"Ø 250"]]},isdf:{n:"ISDF (Ubbink)",ds:[[155,"125/155"],[180,"160/180"],[210,"180/210"],[230,"200/230"]]}},def:"galva"},
   fu:{mats:{si:{n:"Inox simple paroi",ds:[[80,"Ø 80"],[100,"Ø 100"],[130,"Ø 130"],[150,"Ø 150"],[180,"Ø 180"]]},dp:{n:"Inox double paroi",ds:[[80,"Ø 80"],[100,"Ø 100"],[130,"Ø 130"],[150,"Ø 150"],[180,"Ø 180"]]},cc:{n:"Concentrique (condensation)",ds:[[100,"60/100"],[125,"80/125"]]}},def:"dp"}
 };
-function plPipeW(d){ // largeur du trait à l'échelle (unités plan), avec minimum lisible
-  return PL.scale>0?Math.max(2,((d||20)/1000)/PL.scale):Math.max(2,(d||20)/40);
+function plPipeW(d){ /* v190 : largeur à l'échelle (unités plan) — plancher LISIBLE À L'ÉCRAN (k = vb.w/400, même convention que plRender/plRad). L'ancien plancher « 2 » était en UNITÉS PLAN (= 2 m à l'échelle 1) : un Ø 26 rendait énorme en vue rapprochée */
+  var kf=(PL.vb.w/400)*2;
+  return PL.scale>0?Math.max(kf,((d||20)/1000)/PL.scale):Math.max(kf,(d||20)/40);
 }
 function plPipeArc(pts,d){ // v93 : coudes COURBÉS R=1,5×Ø — renvoie {index: rayon} pour chaque angle arrondissable (unités plan)
   var r=(PL.scale>0)?(1.5*(d||20)/1000)/PL.scale:0; // R réel 1,5×Ø converti en unités plan ; sans échelle : pas de courbe
@@ -7088,7 +7091,7 @@ function plPipeSnap(p,excl){ // aimantation sur un tuyau existant (n'importe où
   return best;
 }
 function plPipeHost(p,excl){ // le point touche-t-il un AUTRE tronçon ? (pour dessiner le Té)
-  var best=null,bd=Math.max(0.06,plPipeW(20)*0.4);
+  var best=null,bd=Math.max(plRad(10)*0.5,plPipeW(20)*0.4); /* v190 : tolérance zoom-dépendante (l'ancienne valeur dérivait du plancher 2-unités) */
   (PL.pipes||[]).forEach(function(pp,pi){
     if(pi===excl||(pp.fl||0)!==(PL.floor||0))return;
     for(var i=0;i<pp.pts.length-1;i++){var a=pp.pts[i],b=pp.pts[i+1],dd=plPtSegDist(p,a,b);
