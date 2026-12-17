@@ -13,6 +13,7 @@
 
 
 
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -1364,6 +1365,7 @@ del{opacity:.55}
       <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plOpApply()">✓ Appliquer</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plOpPosOn()">📍 Position précise</button></div>
       <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plOpDel()">🗑️ Supprimer</button></div>
+      <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-op-dup" title="Copier cette ouverture (type, largeur, hauteur, allège, sens) sur un autre mur : toucher le mur de destination" onclick="plOpDupPick()">⧉ Dupliquer</button></div>
     </div>
     <div id="pl-objedit" class="row3 noprint" style="display:none;margin-top:10px">
       <div><label>Objet</label><button class="minor" id="pl-objt" style="width:100%">📦</button></div>
@@ -1566,7 +1568,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v190 · 17/12/2026 (Plans : tuyauterie — multicouche Ø 25 Uponor, état actif visible des boutons, largeur de trait en mm corrigée)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v191 · 17/12/2026 (Plans : ouvertures ajustées aux murs courts, ⧉ duplication d'une ouverture sur un autre mur)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -5383,7 +5385,7 @@ function plBgTap(p){ // 2 taps sur le fond = calibrage : longueur réelle → l'
   var f=L/(d*PL.scale); // v156a : BUG CORRIGÉ — avant : f=(L*100)/d supposait 1 px = 1 cm SANS tenir compte de PL.scale → fond faux dès que l'échelle venait d'un mur (décalage de quelques %)
   PL.bg={src:PL.bg.src,x:A.x+(PL.bg.x-A.x)*f,y:A.y+(PL.bg.y-A.y)*f,w:PL.bg.w*f,h:PL.bg.h*f,op:PL.bg.op}; // nouvel objet : l'historique garde l'ancien intact
 }
-function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;if(m!=="len")PL.meas=null;PL.posOp=null;PL.panning=null;PL.pinch=null;PL.roomDrag=null;PL.objDrag=null;PL.lineDrag=null;PL._lex=-1;PL.hoverP0=null;PL.bgA=null;if(PL.drag>=0)PL.drag=-1;PL.snapped=false;plPtrs={};if(m!=="line"){PL.penL=null;PL.hoverL=null}if(m!=="pipe"){PL.penP=null;PL.hoverP=null;PL.hoverP0=null;PL.curPipe=-1;PL.pipeSplit=false;PL.pipeFit=null;PL.fitSel=-1}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plRampHide();$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");$("pl-pipebar").style.display=(m==="pipe"?"block":"none");$("pl-bgbar").style.display=(m==="bg"&&PL.bg)?"block":"none";["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();if(m==="pipe"){plPipeNetUi();plPipeHi();plPipeHydUi();plPipeSplitHi();plPipeLautoHi();plPipeFitHi()}if(m==="bg"&&!PL.bg)plBgImport();plRender()}
+function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;PL.dupOp=null;plOpDupHi(); /* v191 */if(m!=="len")PL.meas=null;PL.posOp=null;PL.panning=null;PL.pinch=null;PL.roomDrag=null;PL.objDrag=null;PL.lineDrag=null;PL._lex=-1;PL.hoverP0=null;PL.bgA=null;if(PL.drag>=0)PL.drag=-1;PL.snapped=false;plPtrs={};if(m!=="line"){PL.penL=null;PL.hoverL=null}if(m!=="pipe"){PL.penP=null;PL.hoverP=null;PL.hoverP0=null;PL.curPipe=-1;PL.pipeSplit=false;PL.pipeFit=null;PL.fitSel=-1}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plRampHide();$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");$("pl-pipebar").style.display=(m==="pipe"?"block":"none");$("pl-bgbar").style.display=(m==="bg"&&PL.bg)?"block":"none";["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();if(m==="pipe"){plPipeNetUi();plPipeHi();plPipeHydUi();plPipeSplitHi();plPipeLautoHi();plPipeFitHi()}if(m==="bg"&&!PL.bg)plBgImport();plRender()}
 ["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.addEventListener("click",function(){plMode(k)})});
 function plToggleOrtho(){PL.ortho=!PL.ortho;plOrthoBtn();plRender()}
 function plOrthoBtn(){var b=$("pl-m-ortho");b.classList.toggle("on",PL.ortho);b.textContent=PL.ortho?"🧲 90° ON":"🧲 90° OFF";
@@ -5605,6 +5607,7 @@ $("pl-svg").addEventListener("pointerdown",function(e){
   e.preventDefault();var p=plXY(e.clientX,e.clientY),R=plR(),n=R.pts.length,i;
   if(PL.posObj){plObjPosPick(p);return} // tâche C : saisie position précise objet prioritaire
   if(PL.posOp){plOpPosPick(p);return} // tâche D : saisie position précise ouverture prioritaire
+  if(PL.dupOp){plOpDupPlace(p);return} /* v191 : ⧉ duplication d'ouverture ARMÉE : le tap désigne le mur de destination, quel que soit le mode */
   if(PL.mode==="pan"){ // déplacement de la vue
     PL.panning={x0:e.clientX,y0:e.clientY,vb:{x:PL.vb.x,y:PL.vb.y,w:PL.vb.w,h:PL.vb.h}};return;
   }
@@ -5798,7 +5801,8 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     R.ops.forEach(function(op,k){if(op.w===w&&am>=op.a-0.15&&am<=op.a+op.l+0.15)oSel=k});
     if(oSel>=0){PL.opSel=oSel}
     else{
-      var l0=0.9;if(l0>lmD-0.12){alert("Mur trop court pour une porte ("+Math.round(lmD*100)+" cm).");return}
+      if(lmD<0.42){alert("Mur trop court pour une porte ("+Math.round(lmD*100)+" cm).");return} /* v191 : refus seulement sous 42 cm */
+      var l0=Math.min(0.9,Math.max(0.3,lmD-0.12)); /* v191 : mur trop court pour le 90 cm par défaut → porte AJUSTÉE au mur (−12 cm), panneau ouvert pour corriger la largeur */
       plPush();
       var nop={w:w,a:Math.max(0.05,Math.min(lmD-l0-0.05,am)),l:l0,t:"door",id:PL.opid++};
       R.ops.push(nop);plSyncTwin(PL.active,nop,false);
@@ -6821,6 +6825,35 @@ function plApplyWtw(){var R=plR();if(PL.sel<0)return;var w=PL.sel,v=$("pl-wtw").
 }
 function plSetMargin(){var v=parseFloat($("pl-margin").value);PL.margin=(isNaN(v)||v<0)?0.5:v/100;$("pl-margin").value=Math.round(PL.margin*100);plRender()}
 function plOpName(t){return t==="door"?"🚪 Porte":(t==="win"?"🪟 Fenêtre":"⧉ Ouverture")}
+function plOpDupHi(){var b=$("pl-op-dup");if(b){b.classList.toggle("on",!!PL.dupOp);b.textContent=PL.dupOp?"⧉ Annuler":"⧉ Dupliquer"}} /* v191 */
+function plOpDupPick(){ /* v191 : ⧉ Dupliquer : mémorise l'ouverture sélectionnée, puis toucher le mur de destination (re-tap = annuler) */
+  var R=plR(),op=(R.ops||[])[PL.opSel];if(!op)return;
+  PL.dupOp={t:op.t,l:op.l,hy:op.hy,al:op.al,dim:op.dim,rem:op.rem,swing:op.swing};
+  plOpDupHi();alert("Touchez le mur de destination (re-tapez ⧉ pour annuler).");
+}
+function plOpDupPlace(p){ /* v191 : pose la copie sur le mur touché — n'importe quelle pièce de l'étage courante, ajustée si le mur est trop court */
+  if(!(PL.scale>0)){alert("Définissez d'abord l'échelle : mode 👉, touchez un mur, tapez sa longueur réelle.");PL.dupOp=null;plOpDupHi();return}
+  var best=null,bd=plRad(15);
+  PL.rooms.forEach(function(R2,ri2){if(!R2||!R2.closed||R2.pts.length<3||(R2.fl||0)!==(PL.floor||0))return;
+    var sg2=plSegsOf(R2);
+    for(var k2=0;k2<sg2.length;k2++){var dd=plPtSegDist(p,R2.pts[sg2[k2][0]],R2.pts[sg2[k2][1]]);if(dd<bd){bd=dd;best={ri:ri2,w:k2}}}});
+  if(!best){PL.dupOp=null;plOpDupHi();return} // tap hors de tout mur = annulation
+  var R2=PL.rooms[best.ri],g2=plSegsOf(R2)[best.w],Ad=R2.pts[g2[0]],Bd=R2.pts[g2[1]],Ld=plDist(Ad,Bd);
+  if(Ld<0.01){PL.dupOp=null;plOpDupHi();return}
+  var lmD=Ld*PL.scale;
+  if(lmD<0.42){alert("Mur trop court ("+Math.round(lmD*100)+" cm).");return} /* reste armée : essayer un autre mur */
+  var src=PL.dupOp,l=Math.min(src.l||0.9,lmD-0.12);
+  var tD=((p.x-Ad.x)*(Bd.x-Ad.x)+(p.y-Ad.y)*(Bd.y-Ad.y))/(Ld*Ld);tD=Math.max(0,Math.min(1,tD));
+  var a=Math.max(0.05,Math.min(lmD-l-0.05,tD*lmD-l/2));
+  plPush();
+  var nop={w:best.w,a:a,l:l,t:src.t,id:PL.opid++,hy:src.hy,al:src.al,dim:src.dim,rem:src.rem,swing:src.swing};
+  R2.ops=R2.ops||[];R2.ops.push(nop);
+  plSyncTwin(best.ri,nop,false);
+  PL.dupOp=null;
+  PL.active=best.ri;plRefreshRooms();
+  PL.opSel=R2.ops.length-1;
+  plOpDupHi();plShowOp();$("pl-opbox").style.display="grid";plRender();
+}
 function plShowOp(){var R=plR();if(PL.opSel<0||!(R.ops||[])[PL.opSel]){$("pl-opbox").style.display="none";return}
 var op=R.ops[PL.opSel];
 $("pl-opt").textContent=plOpName(op.t);
