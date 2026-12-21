@@ -1290,8 +1290,8 @@ del{opacity:.55}
             <div><label>Diamètre</label><select id="pl-pipe-d" onchange="plPipeDApply()"></select></div>
             <div><label>Hauteur de pose (m)</label><input type="number" id="pl-pose" min="0" max="10" step="0.05" value="0.5" onchange="plPipePoseApply()"></div>
             <div><label>Monter à (m)</label><input type="number" id="pl-pipe-z" min="0" max="10" step="0.05" value="2.5"></div>
-            <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Monter le réseau à la hauteur « Monter à (m) »" onclick="plPipeVert(1)">⬆</button></div>
-            <div><label>&nbsp;</label><button class="minor" style="width:100%" title="Descendre le réseau à la hauteur de pose" onclick="plPipeVert(-1)">⬇</button></div>
+            <div><label>&nbsp;</label><button class="minor" style="width:100%;padding:5px 0;background:#385CAD;border-color:#2f4d8f" title="Monter le réseau à la hauteur « Monter à (m) »" onclick="plPipeVert(1)"><svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:middle"><path d="M12 20 L12 5 M5.5 11.5 L12 5 L18.5 11.5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+            <div><label>&nbsp;</label><button class="minor" style="width:100%;padding:5px 0;background:#385CAD;border-color:#2f4d8f" title="Descendre le réseau à la hauteur de pose" onclick="plPipeVert(-1)"><svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:middle"><path d="M12 4 L12 19 M5.5 12.5 L12 19 L18.5 12.5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
             <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plPipeEnd()">✓ Terminer</button></div>
             <div id="pl-pipe-hydbox" style="display:none"><label>Tronçon hydraulique</label><select id="pl-pipe-hyd" onchange="plPipeHydApply()"></select></div>
           </div>
@@ -1470,6 +1470,7 @@ del{opacity:.55}
       <div style="position:absolute;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none">
         <button class="primary" style="pointer-events:auto" onclick="pl3DClose()">✕ Fermer</button>
         <button class="minor" style="pointer-events:auto" onclick="pl3DReset()">↺ Vue initiale</button>
+        <button class="minor" style="pointer-events:auto" id="pl-3d-inv" onclick="pl3DInvToggle()">🔄 Sens drag</button>
         <span class="hint" id="pl-3d-info" style="background:#fff;padding:3px 10px;border-radius:10px;pointer-events:auto">1 doigt : pivoter · 2 doigts : déplacer · pincer / molette : zoom</span>
       </div>
     </div>
@@ -1573,7 +1574,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v201 · 21/12/2026 (Plans : flèches montée/descente et ⊕ réduites de 30 %, pointe resserrée à 60° — plus effilées, choix de Marc)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v202 · 21/12/2026 (Plans : pointes de flèches −20 %, drag 3D réglable 🔄, coudes verticaux courbés 3D, réducteurs coniques 2D+3D, boutons ⬆/⬇ bleu/blanc)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -4696,6 +4697,7 @@ function plVertWall0(v,p0){ // le sommet voisin v et p0 sont-ils sur un MÊME mu
   });
 }
 var P3={}; // vue 3D (Three.js CDN, chargé au 1er usage)
+try{P3.invFlip=(localStorage.getItem("pl3dinv")==="1")}catch(e){P3.invFlip=false} /* v202 : sens du drag 3D mémorisé (bouton 🔄 de la vue 3D) */
 function pl3DLoad(cb){ // charge three.js une seule fois (internet requis au 1er affichage uniquement)
   if(window.THREE)return cb(true);
   var s=document.createElement("script");
@@ -4703,8 +4705,14 @@ function pl3DLoad(cb){ // charge three.js une seule fois (internet requis au 1er
   s.onload=function(){cb(true)};s.onerror=function(){cb(false)};
   document.head.appendChild(s);
 }
+function pl3DEndZ(pp,first){ /* v202 : hauteur (m) au point de DEPART ou d'ARRIVEE d'un tronçon (pour poser les réducteurs coniques 3D) */
+  var defH=(pp.h!=null)?pp.h:0.5,i,z=defH;
+  if(first)return (typeof pp.pts[0].z==="number")?pp.pts[0].z:defH;
+  for(i=0;i<pp.pts.length;i++){if(typeof pp.pts[i].z==="number")z=pp.pts[i].z}
+  return z;
+}
 function pl3DData(){ // géométrie PURE (testable sans Three.js) : étage courant, unités = MÈTRES. Murs = boîtes découpées par les ouvertures (même logique que le futur export IFC)
-  var out={boxes:[],slabs:[],objs:[],stairs:[],glass:[],pipes:[],ok:false}; // glass = vitrages ; pipes = tuyauterie unifilaire (mètres)
+  var out={boxes:[],slabs:[],objs:[],stairs:[],glass:[],pipes:[],cones:[],ok:false}; // glass = vitrages ; pipes = tuyauterie unifilaire (mètres) ; cones = réducteurs v202
   if(!(PL.scale>0))return out;
   PL.rooms.forEach(function(R){R._3dholes=null}); // réinitialisé à chaque construction
   // escaliers réels + trous de trémie (l'empreinte de l'escalier découpe la dalle de la pièce qui le contient)
@@ -4757,13 +4765,41 @@ function pl3DData(){ // géométrie PURE (testable sans Three.js) : étage coura
     var segs=[],defH=(pp.h!=null?pp.h:0.5),cur=(typeof pp.pts[0].z==="number")?pp.pts[0].z:defH;
     for(var ps=0;ps<pp.pts.length-1;ps++){
       var a=pp.pts[ps],b=pp.pts[ps+1];
-      if(typeof b.z==="number"){ // v93 FIX : le tronçon horizontal JUSQU'AU point de montée était absent de la 3D
-        if(Math.hypot((b.x-a.x)*PL.scale,(b.y-a.y)*PL.scale)>0.005)segs.push({x1:a.x*PL.scale,y1:a.y*PL.scale,x2:b.x*PL.scale,y2:b.y*PL.scale,z:cur});
-        segs.push({v:1,x:b.x*PL.scale,y:b.y*PL.scale,z0:cur,z1:b.z});cur=b.z}
+      if(typeof b.z==="number"){ // v93 FIX : le tronçon horizontal JUSQU'AU point de montée était absent de la 3D — v202 : coude vertical COURBÉ R=1,5×Ø (même règle que les coudes horizontaux, choix de Marc)
+        var pH=Math.hypot((b.x-a.x)*PL.scale,(b.y-a.y)*PL.scale)>0.005,hIdx=-1;
+        if(pH){segs.push({x1:a.x*PL.scale,y1:a.y*PL.scale,x2:b.x*PL.scale,y2:b.y*PL.scale,z:cur});hIdx=segs.length-1}
+        var hsg=(hIdx>=0)?segs[hIdx]:null,sgn=(b.z>cur)?1:-1;
+        if(!hsg){var pv0=segs.length?segs[segs.length-1]:null;if(pv0&&!pv0.v&&!pv0.g&&Math.abs(pv0.x2-b.x*PL.scale)<1e-6&&Math.abs(pv0.y2-b.y*PL.scale)<1e-6)hsg=pv0} /* v202b : dans les données réelles la montée est un POINT SÉPARÉ à la même position → l'horizontal à raccourcir est la PRÉCÉDENTE */
+        var rv=(hsg&&!hsg.v&&!hsg.g)?Math.min(1.5*(pp.d||20)/1000,0.45*Math.abs(b.z-cur),0.45*Math.hypot(hsg.x2-hsg.x1,hsg.y2-hsg.y1)):0;
+        if(rv>0.005){
+          var hux=hsg.x2-hsg.x1,huy=hsg.y2-hsg.y1,hul=Math.hypot(hux,huy)||1;hux/=hul;huy/=hul;
+          hsg.x2-=hux*rv;hsg.y2-=huy*rv; // fin de l'horizontal raccourcie
+          var Cx=hsg.x2,Cy=hsg.y2,Cz=cur+sgn*rv,Sx=hsg.x2,Sy=hsg.y2,Sz=cur,Ex=b.x*PL.scale,Ey=b.y*PL.scale,Ez=cur+sgn*rv;
+          var KA=6,ax=Sx,ay=Sy,az=Sz,k3; // quart de cercle tangent aux 2 segments, 6 petits cylindres (v202)
+          for(k3=1;k3<=KA;k3++){var tt=k3/KA,ct=Math.cos(tt*Math.PI/2),st=Math.sin(tt*Math.PI/2);
+            var px2=Cx+(Sx-Cx)*ct+(Ex-Cx)*st,py2=Cy+(Sy-Cy)*ct+(Ey-Cy)*st,pz2=Cz+(Sz-Cz)*ct+(Ez-Cz)*st;
+            segs.push({g:1,x1:ax,y1:ay,z1:az,x2:px2,y2:py2,z2:pz2});ax=px2;ay=py2;az=pz2}
+          segs.push({v:1,x:b.x*PL.scale,y:b.y*PL.scale,z0:cur+sgn*rv,z1:b.z}); // verticale raccourcie d'autant
+        }else segs.push({v:1,x:b.x*PL.scale,y:b.y*PL.scale,z0:cur,z1:b.z});
+        cur=b.z}
       else{
         var x1=a.x*PL.scale,y1=a.y*PL.scale,x2=b.x*PL.scale,y2=b.y*PL.scale;
         // v93 : coude COURBÉ R=1,5×Ø entre 2 segments horizontaux consécutifs (mêmes règles qu'en 2D)
         var pv=segs.length?segs[segs.length-1]:null;
+        if(pv&&pv.v&&typeof a.z==="number"){ /* v202 : coude vertical COURBÉ vertical->horizontal (R=1,5×Ø, même règle) */
+          var sgn2=(pv.z1>pv.z0)?1:-1;
+          var u2x=x2-x1,u2y=y2-y1,u2l=Math.hypot(u2x,u2y)||1;u2x/=u2l;u2y/=u2l;
+          var rv2=Math.min(1.5*(pp.d||20)/1000,0.45*Math.abs(pv.z1-pv.z0),0.45*u2l);
+          if(rv2>0.005){
+            pv.z1-=sgn2*rv2; // extrémité de la verticale raccourcie
+            var Cx2=x1+u2x*rv2,Cy2=y1+u2y*rv2,Cz2=cur-sgn2*rv2,Sx2=x1,Sy2=y1,Sz2=cur-sgn2*rv2,Ex2=x1+u2x*rv2,Ey2=y1+u2y*rv2,Ez2=cur;
+            var KA2=6,bx2=Sx2,by2=Sy2,bz2=Sz2,k4;
+            for(k4=1;k4<=KA2;k4++){var tt2=k4/KA2,ct2=Math.cos(tt2*Math.PI/2),st2=Math.sin(tt2*Math.PI/2);
+              var px3=Cx2+(Sx2-Cx2)*ct2+(Ex2-Cx2)*st2,py3=Cy2+(Sy2-Cy2)*ct2+(Ey2-Cy2)*st2,pz3=Cz2+(Sz2-Cz2)*ct2+(Ez2-Cz2)*st2;
+              segs.push({g:1,x1:bx2,y1:by2,z1:bz2,x2:px3,y2:py3,z2:pz3});bx2=px3;by2=py3;bz2=pz3}
+            x1+=u2x*rv2;y1+=u2y*rv2; // debut de l'horizontal raccourci
+          }
+        }
         if(pv&&!pv.v&&typeof a.z!=="number"&&Math.abs(pv.x2-x1)<1e-6&&Math.abs(pv.y2-y1)<1e-6){
           var lpx=pv.x2-pv.x1,lpy=pv.y2-pv.y1,lpl=Math.hypot(lpx,lpy);
           var dx=x2-x1,dy=y2-y1,lcl=Math.hypot(dx,dy);
@@ -4794,6 +4830,28 @@ function pl3DData(){ // géométrie PURE (testable sans Three.js) : étage coura
       segs.push({v:1,x:pp.toPt.x*PL.scale,y:pp.toPt.y*PL.scale,z0:cur,z1:top});
     }
     out.pipes.push({segs:segs,col:(PL_NETS[pp.net]||PL_NETS.ef).c3,d:(pp.d||20)/1000});
+  });
+  var pJ=[]; /* v202 : réducteurs coniques 3D aux jonctions de Ø différents (bout à bout + Té) — le tronçon PETIT porte le cône (base = Ø du GROS, à la jonction, rétrécissant vers son Ø) */
+  (PL.pipes||[]).forEach(function(pp){if(pp&&pp.pts&&pp.pts.length>1&&(pp.fl||0)===(PL.floor||0))pJ.push(pp)});
+  pJ.forEach(function(pp){
+    var dS=(pp.d||20)/1000;
+    [0,pp.pts.length-1].forEach(function(ei){
+      var J=pp.pts[ei];if(!J||typeof J.z==="number")return;
+      var big=null;
+      pJ.forEach(function(q){
+        if(q===pp||!q.pts)return;
+        var dq=(q.d||20)/1000;if(dq<=dS+0.0005)return;
+        var k2,j2;
+        for(k2=0;k2<q.pts.length;k2++){j2=q.pts[k2];if(typeof j2.z==="number")continue;if(Math.hypot(j2.x-J.x,j2.y-J.y)*PL.scale<Math.max(0.03,dq*0.6)){if(!big||dq>big.d)big=q;return}}
+        for(k2=0;k2<q.pts.length-1;k2++){var a2=q.pts[k2],b2=q.pts[k2+1];if(typeof b2.z==="number")continue;if(plPtSegDist(J,a2,b2)*PL.scale<Math.max(0.03,dq*0.6)){if(!big||dq>big.d)big=q;break}}
+      });
+      if(!big)return;
+      var nb=pp.pts[ei===0?1:pp.pts.length-2];if(!nb)return;
+      var ux=(J.x-nb.x)*PL.scale,uy=(J.y-nb.y)*PL.scale,ul=Math.hypot(ux,uy);if(ul<0.02)return;ux/=ul;uy/=ul;
+      var dB=(big.d||20)/1000,lc=Math.min(1.5*dB,ul*0.45);if(lc<0.02)return;
+      var zJ=pl3DEndZ(pp,ei===0);
+      out.cones.push({x1:J.x*PL.scale,y1:J.y*PL.scale,z1:zJ,x2:J.x*PL.scale-ux*lc,y2:J.y*PL.scale-uy*lc,z2:zJ,r1:Math.max(0.02,dB/2),r2:Math.max(0.02,dS/2),col:(PL_NETS[pp.net]||PL_NETS.ef).c3});
+    });
   });
   PL.rooms.forEach(function(R,ri){
     if((R.fl||0)!==(PL.floor||0)||!R.closed||R.pts.length<3)return;
@@ -4838,11 +4896,13 @@ function pl3DOpen(){
   if(!cl.length){alert("Dessinez d'abord une pièce fermée sur cet étage.");return}
   pl3DLoad(function(ok){
     if(!ok){alert("Vue 3D indisponible : Three.js n'a pas pu être chargé (connexion internet requise au premier affichage uniquement).");return}
-    $("pl-3d").style.display="block";P3.t=null;pl3DRender();
+    $("pl-3d").style.display="block";P3.t=null;pl3DInvHi();pl3DRender();
   });
 }
 function pl3DClose(){$("pl-3d").style.display="none";if(P3.raf){cancelAnimationFrame(P3.raf);P3.raf=null}}
 function pl3DReset(){P3.t=null;pl3DRender()}
+function pl3DInvToggle(){P3.invFlip=!P3.invFlip;try{localStorage.setItem("pl3dinv",P3.invFlip?"1":"0")}catch(e){}pl3DInvHi()} /* v202 : bascule le sens du drag 3D (mémorisée) — certains appareils annoncent un type de pointeur trompeur, le bouton règle ça une fois pour toutes */
+function pl3DInvHi(){var b=$("pl-3d-inv");if(!b)return;b.style.background=P3.invFlip?"#1e9e50":"";b.style.color=P3.invFlip?"#fff":"";b.title=P3.invFlip?"Drag INVERSÉ — toucher pour revenir au sens normal":"Inverser le sens du drag (si le plan part au mauvais endroit au doigt)"}
 function pl3DRender(){
   var T=window.THREE;if(!T)return;
   var dat=pl3DData();if(!dat.ok)return;
@@ -4883,12 +4943,24 @@ function pl3DRender(){
     pq.segs.forEach(function(sg){
       var m;
       if(sg.v){m=new T.Mesh(new T.CylinderGeometry(rad,rad,Math.max(0.02,Math.abs(sg.z1-sg.z0)),10),mat);m.position.set(sg.x,(sg.z0+sg.z1)/2,sg.y)}
+      else if(sg.g){ /* v202 : segment 3D GENERAL (coudes verticaux courbés) : cylindre orienté entre 2 points quelconques */
+        var gx=sg.x2-sg.x1,gy=sg.y2-sg.y1,gz=sg.z2-sg.z1,gl=Math.hypot(gx,gy,gz)||0.01;
+        m=new T.Mesh(new T.CylinderGeometry(rad,rad,gl,10),mat);
+        m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(gx/gl,gz/gl,gy/gl));
+        m.position.set((sg.x1+sg.x2)/2,(sg.z1+sg.z2)/2,(sg.y1+sg.y2)/2)}
       else{var dx=sg.x2-sg.x1,dy=sg.y2-sg.y1,ln=Math.hypot(dx,dy)||0.01;
         m=new T.Mesh(new T.CylinderGeometry(rad,rad,ln,10),mat);
         m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(dx/ln,0,dy/ln));
         m.position.set((sg.x1+sg.x2)/2,sg.z,(sg.y1+sg.y2)/2)}
       sc.add(m);
     });
+  });
+  (dat.cones||[]).forEach(function(cn){ /* v202 : réducteurs coniques entre Ø différents (tronqué : gros Ø à la jonction -> petit Ø) */
+    var gx2=cn.x2-cn.x1,gy2=cn.y2-cn.y1,gz2=cn.z2-cn.z1,gl2=Math.hypot(gx2,gy2,gz2)||0.01;
+    var gm=new T.Mesh(new T.CylinderGeometry(cn.r2,cn.r1,gl2,12),new T.MeshLambertMaterial({color:cn.col}));
+    gm.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(gx2/gl2,gz2/gl2,gy2/gl2));
+    gm.position.set((cn.x1+cn.x2)/2,(cn.z1+cn.z2)/2,(cn.y1+cn.y2)/2);
+    sc.add(gm);
   });
   dat.stairs.forEach(function(st){ // escalier : marches pleines le long de la profondeur ; « up » = part de cet étage (0 → H), « down » = arrive de dessous (−H → 0)
     var n=Math.max(2,Math.min(18,Math.round(st.H/0.18))),dz=st.H/n,dd=st.d/n;
@@ -4936,7 +5008,7 @@ function pl3DDown(e){e.preventDefault();var cv=e.target;if(!cv._ptr)cv._ptr={};c
 function pl3DMove(e){
   var cv=e.target,pt=cv._ptr&&cv._ptr[e.pointerId];if(!pt)return;
   var ids=Object.keys(cv._ptr);
-  var inv=(e.pointerType==="touch"||e.pointerType==="pen")?-1:1; /* v197 : au doigt/stylo le geste « j'attrape le plan » est le sens INVERSE du geste souris (retour terrain v93 : drag 3D tactile inversé) */
+  var inv=((e.pointerType==="mouse")?1:-1)*(P3.invFlip?-1:1); /* v197 : au doigt/stylo le geste « j'attrape le plan » est INVERSÉ vs souris — v202 : tout pointeur NON « mouse » = tactile (certains appareils/stylos annoncent « mouse » ou rien → l'inversion v197 ne s'appliquait plus) + bouton 🔄 de bascule mémorisée (pl3DInvToggle) */
   if(ids.length===1){P3.t.th+=inv*(e.clientX-pt.x)*0.008;P3.t.ph=Math.max(0.12,Math.min(1.52,P3.t.ph-inv*(e.clientY-pt.y)*0.008))}
   else if(ids.length===2){ // 2 doigts : pincer = zoom, déplacer le centre = pan
     var a=cv._ptr[ids[0]],b=cv._ptr[ids[1]];
@@ -5173,6 +5245,7 @@ function plRender(){
       h+="<circle cx='"+q3.x+"' cy='"+q3.y+"' r='"+(2.8*k)+"' fill='#fff' stroke='#f5b800' stroke-width='"+(1.4*k)+"'/>";
     });
   });
+  h+=plPipeConesSVG(); /* v202 : réducteurs coniques — passe FINALE (dessinés au-dessus des polylignes, quel que soit l'ordre des tronçons) */
   (PL.pipes||[]).forEach(function(pp){ // ⊕ arrivées des colonnes montantes venant de l'étage INFÉRIEUR
     if(!pp||!pp.toPt||typeof pp.toFl!=="number"||pp.toFl!==(PL.floor||0))return; /* v198 : typeof, pas ||-1 — l'étage 0 est FALSY : le ⊕ d'arrivée ne s'affichait JAMAIS à l'étage 0 (le cas le plus courant en descente !) */
     if(PL.printAll&&!PL.printMEP)return; // v102 : impression classique → pas de symboles ⊕ non plus
@@ -7191,7 +7264,7 @@ function plPipeArrowSVG(x,y,col,w,dir){ // v103 : montée/descente = flèche sim
   var dx=dir===-1?1:1,dy=dir===-1?1:-1; // montée : haut-droite ; descente : bas-droite
   var tx=x+dx*L*c,ty=y+dy*L*c; // pointe
   var a=sr*Math.max(2.6*kA2,(w||2)*1.1+1.4*kA2); // échelle de la pointe (v201 : −30 %)
-  var wl=a*1.41421356,wx=wl*Math.cos(aw),wy=wl*Math.sin(aw); // wl : longueur des traits de pointe (IDENTIQUE à v200) ; wx/wy : composantes axiale/latérale des ailes
+  var wlr=0.80,wl=a*1.41421356*wlr,wx=wl*Math.cos(aw),wy=wl*Math.sin(aw); // v202 : traits de pointe -20 % (choix Marc) ; wx/wy : composantes axiale/latérale des ailes
   var ux=dx*c,uy=dy*c; // vecteur unitaire du fût
   var vx=-uy,vy=ux; // perpendiculaire au fût (unitaire)
   var b=wy; // demi-largeur de la barre = base de la pointe (cohérente avec les ailes)
@@ -7206,7 +7279,7 @@ function plPipeRiserSVG(q,col,w,dir){ /* v200 : passage d'étage ⊕ — flèche
   var dx=1,dy=(dir===-1)?1:-1; // montée : haut-droite ; descente : bas-droite (miroir complet)
   var tx=q.x+dx*L*c,ty=q.y+dy*L*c; // pointe
   var a=sr*Math.max(2.6*kA2,(w||2)*1.1+1.4*kA2); // échelle de la pointe (v201 : −30 %)
-  var wl=a*1.41421356,wx=wl*Math.cos(aw),wy=wl*Math.sin(aw); // traits de pointe : même longueur, ailes à 30° de l'axe
+  var wlr=0.80,wl=a*1.41421356*wlr,wx=wl*Math.cos(aw),wy=wl*Math.sin(aw); // v202 : traits de pointe -20 % (choix Marc), ailes à 30° de l'axe
   var ux=dx*c,uy=dy*c,vx=-uy,vy=ux;
   var b=wy; // demi-largeur de la barre = base de la pointe
   var mx=q.x+dx*L*c*0.5,my=q.y+dy*L*c*0.5; // milieu du fût
@@ -7262,6 +7335,34 @@ function plPipeHost(p,excl){ // le point touche-t-il un AUTRE tronçon ? (pour d
         best={nx:-dy/l,ny:dx/l,w:plPipeW(pp.d||20)}}}
   });
   return best;
+}
+function plPipeConesSVG(){ /* v202 : réducteurs coniques AUTOMATIQUES en 2D aux jonctions de Ø différents (bout à bout + Té) — appelé en PASSE FINALE de plRender, au-dessus des 2 polylignes : le tronçon PETIT dessine le cône (base = largeur du GROS Ø à la jonction, rétrécissant vers sa propre largeur, longueur 1,5×Ø comme les coudes) */
+  if(PL.printAll&&!PL.printMEP)return "";
+  var k=Math.max(0.02,PL.vb.w/400),out="";
+  (PL.pipes||[]).forEach(function(pp,pi){
+    if(!pp||!pp.pts||pp.pts.length<2||(pp.fl||0)!==(PL.floor||0))return;
+    var w=plPipeW(pp.d||20),col=(PL_NETS[pp.net]||PL_NETS.ef).c;
+    [0,pp.pts.length-1].forEach(function(ei){
+      var J=pp.pts[ei];if(!J||typeof J.z==="number")return;
+      var big=null;
+      (PL.pipes||[]).forEach(function(q,qi){
+        if(qi===pi||!q||!q.pts||(q.fl||0)!==(PL.floor||0))return;
+        var wq=plPipeW(q.d||20);if(wq<=w+0.01)return;
+        var k2,j2,tol=Math.max(2.2*k,wq*0.4);
+        for(k2=0;k2<q.pts.length;k2++){j2=q.pts[k2];if(typeof j2.z==="number")continue;if(Math.hypot(j2.x-J.x,j2.y-J.y)<tol){if(!big||wq>big.w)big={w:wq,d:q.d||20};return}}
+        for(k2=0;k2<q.pts.length-1;k2++){var a2=q.pts[k2],b2=q.pts[k2+1];if(typeof b2.z==="number")continue;if(plPtSegDist(J,a2,b2)<tol){if(!big||wq>big.w)big={w:wq,d:q.d||20};break}}
+      });
+      if(!big)return;
+      var nb=pp.pts[ei===0?1:pp.pts.length-2];if(!nb)return;
+      var ux=J.x-nb.x,uy=J.y-nb.y,ul=Math.hypot(ux,uy);if(ul<0.01)return;ux/=ul;uy/=ul;
+      var lc=(PL.scale>0)?(1.5*big.d/1000)/PL.scale:1.2*big.w;
+      lc=Math.min(Math.max(lc,2.5*k),ul*0.45);
+      if(lc<=w*0.6)return;
+      var px=-uy,py=ux,hb=big.w/2,hs2=w/2;
+      out+="<path d='M"+(J.x+px*hb)+" "+(J.y+py*hb)+" L"+(J.x-px*hb)+" "+(J.y-py*hb)+" L"+(J.x-ux*lc-px*hs2)+" "+(J.y-uy*lc-py*hs2)+" L"+(J.x-ux*lc+px*hs2)+" "+(J.y-uy*lc+py*hs2)+" Z' fill='"+col+"' stroke='"+col+"' stroke-width='"+(Math.round(0.9*k*100)/100)+"'/>";
+    });
+  });
+  return out;
 }
 function plPipeLen(pp){ /* v159n : longueur réelle d'un tuyau (m) — segments horizontaux + montées */
   if(!pp||!pp.pts||pp.pts.length<2)return 0;
