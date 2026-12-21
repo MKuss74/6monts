@@ -1573,7 +1573,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v196 · 17/12/2026 (VMC : import des pièces du plan — bouches avec nom + surface, pulsion/extraction deviné par le nom, bascule ⏩/⏪)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v197 · 21/12/2026 (Plans : vue 3D — geste tactile/stylo inversé corrigé, la souris est inchangée)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -4936,7 +4936,8 @@ function pl3DDown(e){e.preventDefault();var cv=e.target;if(!cv._ptr)cv._ptr={};c
 function pl3DMove(e){
   var cv=e.target,pt=cv._ptr&&cv._ptr[e.pointerId];if(!pt)return;
   var ids=Object.keys(cv._ptr);
-  if(ids.length===1){P3.t.th+=(e.clientX-pt.x)*0.008;P3.t.ph=Math.max(0.12,Math.min(1.52,P3.t.ph-(e.clientY-pt.y)*0.008))}
+  var inv=(e.pointerType==="touch"||e.pointerType==="pen")?-1:1; /* v197 : au doigt/stylo le geste « j'attrape le plan » est le sens INVERSE du geste souris (retour terrain v93 : drag 3D tactile inversé) */
+  if(ids.length===1){P3.t.th+=inv*(e.clientX-pt.x)*0.008;P3.t.ph=Math.max(0.12,Math.min(1.52,P3.t.ph-inv*(e.clientY-pt.y)*0.008))}
   else if(ids.length===2){ // 2 doigts : pincer = zoom, déplacer le centre = pan
     var a=cv._ptr[ids[0]],b=cv._ptr[ids[1]];
     var d0=Math.hypot(a.x-b.x,a.y-b.y),d1;
@@ -4947,7 +4948,7 @@ function pl3DMove(e){
     var T=window.THREE,s=Math.sin;
     var fwd={x:Math.cos(P3.t.th),z:Math.sin(P3.t.th)};
     var rt={x:-Math.sin(P3.t.th),z:Math.cos(P3.t.th)};
-    P3.t.cx-=(rt.x*dx+fwd.x*dy)*P3.t.r*0.001;P3.t.cz-=(rt.z*dx+fwd.z*dy)*P3.t.r*0.001;
+    P3.t.cx-=inv*(rt.x*dx+fwd.x*dy)*P3.t.r*0.001;P3.t.cz-=inv*(rt.z*dx+fwd.z*dy)*P3.t.r*0.001;
     return;
   }else return;
   pt.x=e.clientX;pt.y=e.clientY;
