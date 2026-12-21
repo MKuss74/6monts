@@ -1288,8 +1288,8 @@ del{opacity:.55}
           <div class="row3 noprint" style="grid-template-columns:repeat(7,1fr);margin-top:6px">
             <div><label>Matériau</label><select id="pl-pipe-m" onchange="plPipeMatApply()"></select></div>
             <div><label>Diamètre</label><select id="pl-pipe-d" onchange="plPipeDApply()"></select></div>
-            <div><label>Hauteur de pose (m)</label><input type="number" id="pl-pose" min="0" max="10" step="0.05" value="0.5" onchange="plPipePoseApply()"></div>
-            <div><label>Monter à (m)</label><input type="number" id="pl-pipe-z" min="0" max="10" step="0.05" value="2.5"></div>
+            <div><label>Hauteur actuelle (m)</label><input type="number" id="pl-pose" min="0" max="10" step="0.05" value="0.5" onchange="plPipePoseApply()"></div>
+            <div><label>Prochaine hauteur (m)</label><input type="number" id="pl-pipe-z" min="0" max="10" step="0.05" value="2.5"></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%;padding:5px 0;background:#385CAD;border-color:#2f4d8f" title="Monter le réseau à la hauteur « Monter à (m) »" onclick="plPipeVert(1)"><svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:middle"><path d="M12 20 L12 5 M5.5 11.5 L12 5 L18.5 11.5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%;padding:5px 0;background:#385CAD;border-color:#2f4d8f" title="Descendre le réseau à la hauteur de pose" onclick="plPipeVert(-1)"><svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:middle"><path d="M12 4 L12 19 M5.5 12.5 L12 19 L18.5 12.5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
             <div><label>&nbsp;</label><button class="primary" style="width:100%" onclick="plPipeEnd()">✓ Terminer</button></div>
@@ -1574,7 +1574,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v205 · 21/12/2026 (Plans : le cône de réduction remplace les marqueurs de jonction, hauteur héritée aussi lors du changement de Ø en cours de tracé)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v206 · 21/12/2026 (Plans : zone de suppression autour des cônes (plus aucun cercle parasite), champs Hauteur actuelle / Prochaine hauteur avec échange automatique aux ⬆/⬇)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -5232,6 +5232,7 @@ function plRender(){
     });
     [pp.pts[0],pp.pts[pp.pts.length-1]].forEach(function(qe){ // v99 : connecteur — le bout du tuyau touche un symbole raccordable
       if(!qe||typeof qe.z==="number")return;
+      if(plConeJAt(qe.x,qe.y))return; /* v206 : jonction à cône — pas de cercle de connecteur non plus */
       var cE=plObjConnHit(qe);
       if(cE)h+="<circle cx='"+cE.x+"' cy='"+cE.y+"' r='"+Math.max(1.8*k,w*0.6)+"' fill='#fff' stroke='"+col+"' stroke-width='"+(0.9*k)+"'/>"; /* v193 : plancher écran */
     });
@@ -5836,7 +5837,7 @@ $("pl-svg").addEventListener("pointerdown",function(e){
   }
   if(PL.mode==="sel"){ // 👉 : sélectionner un élément ou un objet sans rien créer
     var piS=-1,pbS=plRad(10);(PL.pipes||[]).forEach(function(pp,pi){if(!pp||!pp.pts)return;if((pp.fl||0)!==(PL.floor||0))return;for(var i2=0;i2<pp.pts.length-1;i2++){var dp=plPtSegDist(p,pp.pts[i2],pp.pts[i2+1]);if(dp<pbS){pbS=dp;piS=pi}}});
-    if(piS>=0){PL.pipeSel=piS;PL.lineSel=-1;PL.objSel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";PL.mode="pipe";PL.net=PL.pipes[piS].net||PL.net;PL.pipeHyd=(PL.pipes[piS].net==="ch"&&typeof PL.pipes[piS].hyd==="number")?PL.pipes[piS].hyd:PL.pipeHyd;PL.pipeMat=PL.pipes[piS].mat||((PL_PIPEDATA[PL.net]||PL_PIPEDATA.ef).def);PL.pipeD=PL.pipes[piS].d||20;plMode("pipe");plPipeNetUi(PL.pipeD);$("pl-pose").value=(PL.pipes[piS].h!=null?PL.pipes[piS].h:0.5);plRender();return}
+    if(piS>=0){PL.pipeSel=piS;PL.lineSel=-1;PL.objSel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";PL.mode="pipe";PL.net=PL.pipes[piS].net||PL.net;PL.pipeHyd=(PL.pipes[piS].net==="ch"&&typeof PL.pipes[piS].hyd==="number")?PL.pipes[piS].hyd:PL.pipeHyd;PL.pipeMat=PL.pipes[piS].mat||((PL_PIPEDATA[PL.net]||PL_PIPEDATA.ef).def);PL.pipeD=PL.pipes[piS].d||20;plMode("pipe");plPipeNetUi(PL.pipeD);$("pl-pose").value=(PL.pipes[piS].h!=null?PL.pipes[piS].h:0.5);PL.pipeH=(PL.pipes[piS].h!=null?PL.pipes[piS].h:0.5); /* v206 : la hauteur de travail suit le tronçon sélectionné */plRender();return}
     PL.pipeSel=-1;
     var liS=-1,lbS=plRad(12);(PL.lines||[]).forEach(function(ln,li){if(!ln||!ln.a)return;if((ln.fl||0)!==(PL.floor||0))return;var dd=plPtSegDist(p,ln.a,ln.b);if(dd<lbS){lbS=dd;liS=li}});
     if(liS>=0){PL.lineSel=liS;PL.opSel=-1;PL.objSel=-1;$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plShowLineLen();plRender();return}
@@ -7182,7 +7183,9 @@ function plPipeTap(p){ // v98 : le TAP pose un point du tronçon (mêmes aimanta
   if(vP){p={x:vP.x,y:vP.y,z:(typeof vP.z==="number")?vP.z:undefined}} // v204 : aimanté sur un tuyau existant → Té + la HAUTEUR du point d'accroche est conservée
   else if(PL.penP&&PL.ortho){var qP=plSnap(p,PL.penP);p={x:qP.x,y:qP.y}}
   p={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,z:(typeof p.z==="number")?p.z:undefined}; /* v204 : la hauteur d'accroche traverse l'arrondi */
-  if(!PL.penP){PL.penP=p;PL.hoverP=null;plRender();return} // 1er tap : départ du tronçon
+  if(!PL.penP){PL.penP=p;PL.hoverP=null;
+    if(typeof p.z==="number"){var eH=$("pl-pose");if(eH)eH.value=p.z;PL.pipeH=p.z} /* v206 : départ accroché sur un réseau existant → « Hauteur actuelle » suit (choix de Marc) */
+    plRender();return} // 1er tap : départ du tronçon
   if(plDist(p,PL.penP)<0.05){PL.penP=null;PL.hoverP=null;PL.curPipe=-1;plRender();return} // re-tap : annule le départ
   plPush();
   var addPts=[p];
@@ -7200,6 +7203,7 @@ function plPipeTap(p){ // v98 : le TAP pose un point du tronçon (mêmes aimanta
     }
     PL.pipes.push({net:PL.net,mat:PL.pipeMat,d:PL.pipeD||20,h:(zStart!=null)?zStart:((PL.pipeH!=null)?PL.pipeH:0.5), /* v204/v205 : hauteur héritée (aimantée OU tronçon existant au départ) — le changement de Ø en partie haute continue à la hauteur courante */fl:PL.floor||0,pts:[{x:PL.penP.x,y:PL.penP.y}].concat(addPts),_id:plPipeId(),hyd:(PL.net==="ch"&&PL.pipeHyd)?PL.pipeHyd:undefined}); /* v159m : + matériau ; v159n : + tronçon hydraulique */
     PL.curPipe=PL.pipes.length-1;PL.pipeSel=PL.curPipe;
+    var eC=$("pl-pose");if(eC)eC.value=PL.pipes[PL.curPipe].h;PL.pipeH=PL.pipes[PL.curPipe].h; /* v206 : le nouveau tronçon (hérité ou pas) est sélectionné → « actuelle » affiche SA hauteur */
   }else addPts.forEach(function(q){PL.pipes[PL.curPipe].pts.push({x:q.x,y:q.y})});
   PL.penP={x:p.x,y:p.y,z:(typeof p.z==="number")?p.z:undefined}; /* v204 : mémorise aussi la hauteur (pour l'éventuel tronçon suivant) */
   plRender();
@@ -7211,18 +7215,22 @@ function plPipePoseApply(){ // hauteur de pose du prochain tronçon, ou du tron�
   if(PL.pipeSel>=0&&PL.pipes[PL.pipeSel]){plPush();PL.pipes[PL.pipeSel].h=v}
   plRender();
 }
-function plPipeVert(dir){ // v199 : ⬆ = monter à la hauteur « Monter à (m) » ; ⬇ = redescendre à la HAUTEUR DE POSE. La hauteur COURANTE = la dernière verticale du tronçon (avant : perdue dès qu'on continuait à tracer → la descente croyait partir de la pose et redessinait une montée)
+function plPipeVert(dir){ /* v206 : ⬆ et ⬇ = passer à « Prochaine hauteur » (les DEUX boutons : c'est la cible qui décide, plus le bouton), puis ÉCHANGE automatique — la hauteur atteinte devient « actuelle », l'ancienne hauteur passe en « prochaine » (choix de Marc : commencer à 1 m en actuelle / 2 m en prochaine, monter, retaper 1,5 m en prochaine, etc., c'est fluide) */
   var pp=PL.curPipe>=0?PL.pipes[PL.curPipe]:null;
   if(!PL.penP||!pp||pp.pts.length<2){alert("Commencez d'abord un tronçon (au moins 2 points), puis touchez ⬆/⬇ à l'endroit voulu.");return}
-  var z=(dir===-1)?((PL.pipeH!=null)?PL.pipeH:0.5):parseFloat($("pl-pipe-z").value); /* v199 : ⬇ = la pose — v204 : la POSE du champ (avec l'héritage, pp.h peut être la hauteur héritée d'un raccord : la descente reste celle qu'on attend) */
+  var z=parseFloat($("pl-pipe-z").value); /* v206 : la cible est TOUJOURS le champ « Prochaine hauteur » */
   if(isNaN(z)||z<0||z>10){alert("Hauteur invalide (0 à 10 m).");return}
   var last=pp.pts[pp.pts.length-1];
   var z0=null;for(var i=pp.pts.length-1;i>=0;i--){if(typeof pp.pts[i].z==="number"){z0=pp.pts[i].z;break}}
-  if(z0==null)z0=(pp.h!=null)?pp.h:0.5; /* hauteur courante : dernière verticale, sinon la pose */
-  if(Math.abs(z-z0)<0.01){alert("Le réseau est déjà à "+z0.toFixed(2).replace(".",",")+" m — aucune "+((dir===-1)?"descente":"montée")+" ajoutée.");return}
+  if(z0==null)z0=(pp.h!=null)?pp.h:0.5; /* hauteur courante : dernière verticale, sinon la hauteur du tronçon */
+  if(Math.abs(z-z0)<0.01){alert("Le réseau est déjà à "+z0.toFixed(2).replace(".",",")+" m — la prochaine hauteur est identique.");return}
   plPush();
   pp.pts.push({x:last.x,y:last.y,z:z,up:z>z0?1:0});
-  PL.penP={x:last.x,y:last.y,z:z}; /* v204 : la hauteur courante suit (héritage si un nouveau tronçon part de là) */
+  PL.penP={x:last.x,y:last.y,z:z};
+  var e0=$("pl-pose"),e1=$("pl-pipe-z"); /* v206 : ÉCHANGE des deux champs */
+  if(e0)e0.value=z;
+  if(e1)e1.value=z0;
+  PL.pipeH=z;
   plRender();
 }
 function plPipeFloor(dir){ // ⊕ : la tuyauterie poursuit à l'étage SUPÉRIEUR (dir=1) ou INFÉRIEUR (dir=-1) — re-tap pour annuler
@@ -7353,9 +7361,9 @@ function plPipeHost(p,excl){ // le point touche-t-il un AUTRE tronçon ? (pour d
   });
   return best;
 }
-function plConeJAt(x,y){ /* v205 : ce point est-il une jonction à cône de réduction ? (les marqueurs Té/coude ne s'y dessinent pas) */
+function plConeJAt(x,y){ /* v205/v206 : ce point est-il dans la ZONE d'une jonction à cône de réduction ? — le cône est l'UNIQUE symbole de la jonction : tous les marqueurs (Té, coude, connecteur), même décalés de quelques unités, y sont supprimés */
   var l=PL._coneJ;if(!l||!l.length)return false;
-  for(var i=0;i<l.length;i++){if(Math.abs(l[i].x-x)<0.02&&Math.abs(l[i].y-y)<0.02)return true}
+  for(var i=0;i<l.length;i++){if(Math.hypot(l[i].x-x,l[i].y-y)<=((l[i].r!=null)?l[i].r:0.02))return true}
   return false;
 }
 function plPipeConesSVG(){ /* v202 : réducteurs coniques AUTOMATIQUES en 2D aux jonctions de Ø différents (bout à bout + Té) — v204 : (1) dessinés seulement si les 2 tuyaux sont à la MÊME hauteur (±1 cm : une vraie connexion physique, pas un simple croisement en plan vue de dessus — demande Marc, cohérent avec le futur calcul de vitesses/pertes de charge), (2) style du réseau : plein ≤ 55 mm, CREUX > 55 mm (trapèze couleur + cœur blanc 62 %, les 2 traits extérieurs) */
@@ -7382,7 +7390,7 @@ function plPipeConesSVG(){ /* v202 : réducteurs coniques AUTOMATIQUES en 2D aux
       var lc=(PL.scale>0)?(1.5*big.d/1000)/PL.scale:1.2*big.w;
       lc=Math.min(Math.max(lc,2.5*k),ul*0.45);
       if(lc<=w*0.6)return;
-      var px=-uy,py=ux,hb=big.w/2,hs2=w/2;PL._coneJ.push({x:J.x,y:J.y});
+      var px=-uy,py=ux,hb=big.w/2,hs2=w/2;PL._coneJ.push({x:J.x,y:J.y,r:Math.max(2.5*k,big.w*0.55,w*0.6)+0.6*k}); /* v206 : RAYON de suppression — tous les marqueurs (Té, coude, connecteur), même légèrement DÉCALÉS de la jonction, disparaissent autour du cône (retour terrain : petit cercle décalé qui subsistait) */
       out+="<path d='M"+(J.x+px*hb)+" "+(J.y+py*hb)+" L"+(J.x-px*hb)+" "+(J.y-py*hb)+" L"+(J.x-ux*lc-px*hs2)+" "+(J.y-uy*lc-py*hs2)+" L"+(J.x-ux*lc+px*hs2)+" "+(J.y-uy*lc+py*hs2)+" Z' fill='"+col+"' stroke='"+col+"' stroke-width='"+(Math.round(0.9*k*100)/100)+"'/>";
       if(big.d>55){ /* v204 : creux comme le réseau — cœur blanc 62 % du gros côté, se referme vers le petit Ø plein */
         var cb=0.62*hb,cs=((pp.d||20)>55)?0.62*hs2:0;
