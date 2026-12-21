@@ -1573,7 +1573,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v197 · 21/12/2026 (Plans : vue 3D — geste tactile/stylo inversé corrigé, la souris est inchangée)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v198 · 21/12/2026 (Plans : ⊕ passage d'étage corrigé dans les 2 sens ; VMC : réseau par tronçon, air neuf & rejet généraux)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -5168,13 +5168,13 @@ function plRender(){
       }
       h+="</g>";
     });
-    if(pp.toPt&&pp.toFl===(pp.fl||0)+1)h+=plPipeRiserSVG(pp.toPt,col,w,(pp.toFl>(pp.fl||0))?1:-1); // ⊕ : le tronçon poursuit à l'étage voisin (flèche 45°)
+    if(pp.toPt&&typeof pp.toFl==="number")h+=plPipeRiserSVG(pp.toPt,col,w,(pp.toFl>(pp.fl||0))?1:-1); // ⊕ : le tronçon poursuit à l'étage voisin (flèche 45°) — v198 : dans les DEUX sens (avant : uniquement toFl=fl+1, jamais en descente)
     if(selP)pp.pts.forEach(function(q3){ // poignées des points (édition : supprimer / insérer)
       h+="<circle cx='"+q3.x+"' cy='"+q3.y+"' r='"+(2.8*k)+"' fill='#fff' stroke='#f5b800' stroke-width='"+(1.4*k)+"'/>";
     });
   });
   (PL.pipes||[]).forEach(function(pp){ // ⊕ arrivées des colonnes montantes venant de l'étage INFÉRIEUR
-    if(!pp||!pp.toPt||(pp.toFl||-1)!==(PL.floor||0))return;
+    if(!pp||!pp.toPt||typeof pp.toFl!=="number"||pp.toFl!==(PL.floor||0))return; /* v198 : typeof, pas ||-1 — l'étage 0 est FALSY : le ⊕ d'arrivée ne s'affichait JAMAIS à l'étage 0 (le cas le plus courant en descente !) */
     if(PL.printAll&&!PL.printMEP)return; // v102 : impression classique → pas de symboles ⊕ non plus
     h+=plPipeRiserSVG(pp.toPt,(PL_NETS[pp.net]||PL_NETS.ef).c,plPipeW(pp.d||20),(pp.fl>(pp.toFl||0))?-1:1);
   });
@@ -6548,15 +6548,15 @@ function sanPrint(){ /* fiche d'implantation chantier : 1 page par collecteur, 3
    3) métré forfaitaire : longueur totale (auto = somme des bouches,
       modifiable), Ø Max, répartition % et distances (mêmes formules Excel).
    ============================================================ */
-var VMC={pu:[],ex:[],tr:[],met:{auto:true,lt:0,max:0}};
+var VMC={pu:[],ex:[],tr:[],met:{auto:true,lt:0,max:0},an:{g:"",v:3.5},rj:{g:"",v:3.5}}; /* v198 : an = prise d air neuf general (reseau pulsion), rj = rejet air vicie (reseau extraction) */
 var VMC_PU=[["Séjour",75,150],["Chambre",25,72],["Salle de jeu",25,72],["Bureau",25,72],["Couloir, hall,…",0,0],["Autre",0,0]]; /* PEB pulsion : min/max m³/h par type */
 var VMC_EX=[["Cuisine ouverte",75],["Cuisine fermée",50],["WC",25],["SdB",50],["Buanderie",50],["Couloir, hall,…",0],["Autre",0]]; /* PEB extraction : min par type */
 function vmcExigPu(ty,s){for(var i=0;i<VMC_PU.length;i++){if(VMC_PU[i][0]===ty){var mn=VMC_PU[i][1],mx=VMC_PU[i][2],b=3.6*(parseFloat(s)||0);return (mn>0)?((b<mn)?mn:((b>mx)?mx:b)):0}}return 0}
 function vmcExigEx(ty,s){for(var i=0;i<VMC_EX.length;i++){if(VMC_EX[i][0]===ty){var mn=VMC_EX[i][1],b=3.6*(parseFloat(s)||0);return (mn>0)?Math.max(mn,b):0}}return 0}
 function vmcData(){function R(r){return{ty:r.ty||"",det:r.det||"",s:(typeof r.s==="number")?r.s:((parseFloat(r.s)||0)),c:(typeof r.c==="number")?r.c:((parseFloat(r.c)||0)),L:(typeof r.L==="number")?r.L:((parseFloat(r.L)||0)),fl:(typeof r.fl==="number")?r.fl:0}} /* v196 : + fl (bouche liée à une pièce du plan) */
-  return{pu:VMC.pu.map(R),ex:VMC.ex.map(R),tr:VMC.tr.map(function(t){return{n:t.n||"",q:(typeof t.q==="number")?t.q:((parseFloat(t.q)||0)),v:(typeof t.v==="number")?t.v:3.5,g:String(t.g||"")}}),met:{auto:VMC.met.auto!==false,lt:(typeof VMC.met.lt==="number")?VMC.met.lt:0,max:(typeof VMC.met.max==="number")?VMC.met.max:0}}}
+  return{pu:VMC.pu.map(R),ex:VMC.ex.map(R),tr:VMC.tr.map(function(t){return{n:t.n||"",q:(typeof t.q==="number")?t.q:((parseFloat(t.q)||0)),v:(typeof t.v==="number")?t.v:3.5,g:String(t.g||""),rn:(t.rn==="pu"||t.rn==="ex")?t.rn:""}}),met:{auto:VMC.met.auto!==false,lt:(typeof VMC.met.lt==="number")?VMC.met.lt:0,max:(typeof VMC.met.max==="number")?VMC.met.max:0},an:{g:String((VMC.an||{}).g||""),v:((VMC.an||{}).v!=null&&typeof(VMC.an||{}).v==="number")?VMC.an.v:3.5},rj:{g:String((VMC.rj||{}).g||""),v:((VMC.rj||{}).v!=null&&typeof(VMC.rj||{}).v==="number")?VMC.rj.v:3.5}}}
 function vmcApplyData(d){d=d||{};function R(r){return{ty:r.ty||"",det:r.det||"",s:(typeof r.s==="number")?r.s:((parseFloat(r.s)||0)),c:(typeof r.c==="number")?r.c:((parseFloat(r.c)||0)),L:(typeof r.L==="number")?r.L:((parseFloat(r.L)||0)),fl:(typeof r.fl==="number")?r.fl:0}}
-  VMC={pu:(d.pu||[]).map(R),ex:(d.ex||[]).map(R),tr:(d.tr||[]).map(function(t){return{n:t.n||"",q:(typeof t.q==="number")?t.q:((parseFloat(t.q)||0)),v:(typeof t.v==="number")?t.v:3.5,g:String(t.g||"")}}),met:{auto:d.met?d.met.auto!==false:true,lt:(d.met&&typeof d.met.lt==="number")?d.met.lt:0,max:(d.met&&typeof d.met.max==="number")?d.met.max:0}};vmcRender()}
+  VMC={pu:(d.pu||[]).map(R),ex:(d.ex||[]).map(R),tr:(d.tr||[]).map(function(t){return{n:t.n||"",q:(typeof t.q==="number")?t.q:((parseFloat(t.q)||0)),v:(typeof t.v==="number")?t.v:3.5,g:String(t.g||""),rn:(t.rn==="pu"||t.rn==="ex")?t.rn:""}}),met:{auto:d.met?d.met.auto!==false:true,lt:(d.met&&typeof d.met.lt==="number")?d.met.lt:0,max:(d.met&&typeof d.met.max==="number")?d.met.max:0},an:(d.an?{g:String(d.an.g||""),v:(typeof d.an.v==="number")?d.an.v:3.5}:{g:"",v:3.5}),rj:(d.rj?{g:String(d.rj.g||""),v:(typeof d.rj.v==="number")?d.rj.v:3.5}:{g:"",v:3.5})};vmcRender()}
 function vmcLen(){var L=0;VMC.pu.forEach(function(r){L+=(parseFloat(r.L)||0)});VMC.ex.forEach(function(r){L+=(parseFloat(r.L)||0)});return L}
 function vmcSec(g){ /* gaine : Ø mm (nombre ou chaine) ou rectangulaire "55x110" -> {area m², label} ou null */
   var s=String(g==null?"":g).trim();
@@ -6579,6 +6579,11 @@ function vmcCell(inp){var k=inp.dataset.k,i=parseInt(inp.dataset.i),sd=inp.datas
   else if(k==="q")r.q=num(v);
   else if(k==="v")r.v=num(v);
   else if(k==="g")r.g=String(v).trim();
+  else if(k==="rn")r.rn=(v==="pu"||v==="ex")?v:""; /* v198 : reseau du troncon */
+  vmcRender()}
+function vmcGenCell(inp){var w=inp.dataset.w,k=inp.dataset.k,o=(w==="an")?(VMC.an||(VMC.an={g:"",v:3.5})):(VMC.rj||(VMC.rj={g:"",v:3.5})); /* v198 : prise d air neuf / rejet d air vicie (generaux) */
+  if(k==="g")o.g=String(inp.value).trim();
+  else{var n=parseFloat(String(inp.value).replace(",","."));o.v=isFinite(n)?n:3.5}
   vmcRender()}
 function vmcMetCell(inp){var k=inp.dataset.k,v=inp.value;
   function num(x){var n=parseFloat(String(x).replace(",","."));return isFinite(n)?n:0}
@@ -6667,12 +6672,13 @@ function vmcRender(){
   /* tronçons */
   var th="<h3 style='margin:14px 0 4px;font-size:.95rem;color:#16324f'>🧵 Tronçons</h3>"+
     "<div style='overflow-x:auto'><table style='width:100%;min-width:720px;border-collapse:collapse;font-size:.82rem'><thead><tr style='background:#16324f;color:#fff;text-align:left'>"+
-    "<th style='padding:4px 8px'>Tronçon</th><th>Débit m³/h</th><th>Vmax m/s</th><th>Gaine (Ø mm ou 55x110)</th><th title='Ø rond équivalent calculé au débit et à la Vmax, à titre indicatif'>Ø auto</th><th>Vitesse m/s</th><th></th></tr></thead><tbody>";
+    "<th style='padding:4px 8px'>Tronçon</th><th title='Réseau du tronçon — sert aux totaux par réseau et aux futures pertes de charge'>Réseau</th><th>Débit m³/h</th><th>Vmax m/s</th><th>Gaine (Ø mm ou 55x110)</th><th title='Ø rond équivalent calculé au débit et à la Vmax, à titre indicatif'>Ø auto</th><th>Vitesse m/s</th><th></th></tr></thead><tbody>";
   var maxDia=0;
   VMC.tr.forEach(function(t,i){
     var sec=vmcSec(t.g),v=(sec&&(t.q>0))?(t.q/3600)/sec.area:0;
     var d=parseFloat(t.g);if(isFinite(d)&&d>maxDia)maxDia=Math.round(d);
     th+="<tr style='border-bottom:1px solid #eef2f5'><td style='padding:3px 8px'><input type='text' value='"+ppEsc(t.n)+"' data-sd='tr' data-i='"+i+"' data-k='n' onchange='vmcCell(this)' placeholder='ex. gaine cuisine' style='width:100%'></td>"+
+      "<td><select data-sd='tr' data-i='"+i+"' data-k='rn' onchange='vmcCell(this)' style='width:100%;min-width:86px'><option value=''>—</option><option value='pu'"+(t.rn==="pu"?" selected":"")+">Pulsion</option><option value='ex'"+(t.rn==="ex"?" selected":"")+">Extraction</option></select></td>"+
       "<td><input type='text' value='"+((t.q||"")===0?"":t.q)+"' data-sd='tr' data-i='"+i+"' data-k='q' onchange='vmcCell(this)' style='width:64px'></td>"+
       "<td><input type='text' value='"+((t.v==null?"":t.v===0?"":t.v))+"' data-sd='tr' data-i='"+i+"' data-k='v' onchange='vmcCell(this)' style='width:52px'></td>"+
       "<td><input type='text' value='"+ppEsc(t.g)+"' data-sd='tr' data-i='"+i+"' data-k='g' onchange='vmcCell(this)' placeholder='ex. 180 ou 55x110' style='width:90px'></td>"+
@@ -6681,6 +6687,22 @@ function vmcRender(){
       "<td><button class='minor' style='margin:0;padding:2px 8px;color:#c0392b' onclick='vmcDel(\"tr\","+i+")'>✕</button></td></tr>";
   });
   th+="</tbody></table></div><div style='margin-top:4px'><button class='minor' onclick='vmcAdd(\"tr\")'>➕ Tronçon</button></div>";
+  /* v198 : air neuf & rejet (généraux) — comptés dans les réseaux pulsion/extraction comme Optivent, pour les pertes de charge */
+  var AN=(VMC.an||(VMC.an={g:"",v:3.5})),RJ=(VMC.rj||(VMC.rj={g:"",v:3.5}));
+  var qPu=0,qEx=0;VMC.tr.forEach(function(t){if(t.rn==="pu")qPu+=(t.q||0);else if(t.rn==="ex")qEx+=(t.q||0)});
+  function vmcGenRow(w,label,q,o){var sec2=vmcSec(o.g),vv=(sec2&&q>0)?(q/3600)/sec2.area:0,dd=vmcDiauto(q,o.v);
+    return "<tr><td style='padding:3px 10px'><b>"+label+"</b></td><td>"+(q>0?fmt(q,0)+" m³/h":"-")+"</td>"+
+    "<td><input type='text' value='"+((o.v==null?"":o.v===0?"":o.v)+"' data-w='"+w+"' data-k='v' onchange='vmcGenCell(this)' style='width:52px'></td>")+
+    "<td><input type='text' value='"+ppEsc(o.g)+"' data-w='"+w+"' data-k='g' onchange='vmcGenCell(this)' placeholder='ex. 180 ou 55x110' style='width:90px'></td>"+
+    "<td style='opacity:.6'>"+(dd?("≈ "+fmt(dd,0)+" mm"):"-")+"</td>"+
+    "<td style='font-weight:700"+((vv>3.5)?";color:#c0392b":(vv>0?";color:#1e9e50":""))+"'>"+((vv>0)?fmt(vv,2):"-")+((vv>3.5)?" ⚠":"")+"</td></tr>"}
+  var totPuC=(P.totC>0)?P.totC:P.totE,totExC=(X.totC>0)?X.totC:X.totE; // débit réseau = conception, sinon exigence
+  var gh="<h3 style='margin:14px 0 4px;font-size:.95rem;color:#16324f'>🌬️ Air neuf & rejet (généraux)</h3><div class='card' style='background:#fafcfd;padding:10px'>"+
+    "<p class='hint' style='margin:0 0 6px'>Comptés dans les réseaux pulsion (prise d'air neuf) et extraction (rejet d'air vicié) pour les pertes de charge — débit = total du réseau (conception, sinon exigence).</p>"+
+    "<div style='overflow-x:auto'><table style='min-width:560px;border-collapse:collapse;font-size:.82rem'><thead><tr style='background:#eef3f6;text-align:left'><th style='padding:3px 10px'>Élément</th><th>Débit réseau</th><th>Vmax m/s</th><th>Gaine (Ø mm ou 55x110)</th><th title='Ø rond équivalent calculé au débit et à la Vmax, à titre indicatif'>Ø auto</th><th>Vitesse m/s</th></tr></thead><tbody>"+
+    vmcGenRow("an","Prise d'air neuf",totPuC,AN)+
+    vmcGenRow("rj","Rejet d'air vicié",totExC,RJ)+
+    "</tbody></table></div></div>";
   /* métré forfaitaire */
   var M=vmcMet();
   var mh="<h3 style='margin:14px 0 4px;font-size:.95rem;color:#16324f'>📏 Métré forfaitaire</h3><div class='card' style='background:#fafcfd;padding:10px'>"+
@@ -6691,13 +6713,14 @@ function vmcRender(){
     "<table style='min-width:340px;border-collapse:collapse;font-size:.82rem;margin-top:8px'><thead><tr style='background:#eef3f6;text-align:left'><th style='padding:3px 10px'>Section</th><th>Pourcentage</th><th>Distance (m)</th></tr></thead><tbody>";
   M.rows.forEach(function(x){mh+="<tr><td style='padding:3px 10px'>"+x[0]+"</td><td>"+fmt(x[1]*100,0)+" %</td><td style='font-weight:700'>"+fmt(x[2],1)+"</td></tr>"});
   mh+="</tbody></table></div>";
-  W.innerHTML=P.h+X.h+th+mh;
+  W.innerHTML=P.h+X.h+th+gh+mh;
   /* KPI */
   var dE=P.totE-X.totE,dC=P.totC-X.totC;
   K.innerHTML=(VMC.pu.length||VMC.ex.length)?"<div><div class='lab'>Pulsion exig. / concept.</div><div class='val' style='color:#175f8e'>"+fmt(P.totE,0)+" / "+fmt(P.totC,0)+"</div></div>"+
     "<div><div class='lab'>Extraction exig. / concept.</div><div class='val' style='color:#8a5a17'>"+fmt(X.totE,0)+" / "+fmt(X.totC,0)+"</div></div>"+
     "<div><div class='lab'>Équilibre conception</div><div class='val'"+(Math.abs(dC)>30?";color:#c0392b":"")+">"+(dC>0?"+":"")+fmt(dC,0)+"</div></div>"+
-    "<div><div class='lab'>Gaine à chiffrer</div><div class='val'>"+fmt(P.totL+X.totL,1)+" m</div></div>":"";
+    "<div><div class='lab'>Gaine à chiffrer</div><div class='val'>"+fmt(P.totL+X.totL,1)+" m</div></div>"+
+    "<div><div class='lab'>Tronçons puls. / extr.</div><div class='val'>"+fmt(qPu,0)+" / "+fmt(qEx,0)+"</div></div>":"";
 }
 
 function climTable(){
