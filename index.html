@@ -1278,6 +1278,7 @@ del{opacity:.55}
             <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-pipe-eye" onclick="plPipeEyes()">👁️</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" onclick="plPipeDel()">🗑️ Tronçon</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-pipe-split" onclick="plPipeSplitToggle()">✂ Diviser</button></div>
+            <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-pipe-seg" title="Sélection par morceaux (segment) : l'édition Ø/matériau/hauteur découpe le tronçon aux limites du morceau ; Ctrl+clic = multi" onclick="plPipeSegToggle()">▭ Morceaux</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-pipe-lauto" onclick="plPipeLautoToggle()">⊥ L auto</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-pipe-fit-van" onclick="plPipeFitSet('van')">⧖ Vanne</button></div>
             <div><label>&nbsp;</label><button class="minor" style="width:100%" id="pl-pipe-fit-cpt" onclick="plPipeFitSet('cpt')">Ⓞ Compteur</button></div>
@@ -1574,7 +1575,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v206 · 21/12/2026 (Plans : zone de suppression autour des cônes (plus aucun cercle parasite), champs Hauteur actuelle / Prochaine hauteur avec échange automatique aux ⬆/⬇)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v207 · 22/12/2026 (Plans : ▭ Sélection morceaux — édition Ø/matériau/hauteur par segment, Ctrl+clic multi, découpe uniquement à l’édition)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -4064,7 +4065,7 @@ function emailFicheBois(){
 loadBoisList();loadPelList();
 // --- Module Plans (dessin de pièce à l'échelle) ---
 var PLVAR={nam:["Existant","Projet"],data:[null],cur:0,_ppFrom:null}; /* v188 : plans Existant/Projet — data[i] = instantané du variant i (le variant COURANT vit dans PL, son slot = null) */
-var PL={rooms:[],active:0,scale:0,mode:"sel",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,meas:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeD:20,pipeH:0.5,net:"ef",pipeMat:"mc",pipeOnly:false,penP:null,hoverP:null,curPipe:-1,fits:[],pipeFit:null,fitSel:-1,printAll:0,printMEP:0,cotes:0,hoverP0:null,elevs:[],elevRC:0.5,bg:null,bgA:null,bgDrag:null};
+var PL={rooms:[],active:0,scale:0,mode:"sel",sel:-1,drag:-1,ortho:true,hover:null,history:[],pen:-1,snapped:false,vb:{x:0,y:0,w:400,h:300},panning:null,pinch:null,lenUnit:"cm",wt:0.2,opSel:-1,opid:1,objs:[],objType:"boiler",objSel:-1,objDrag:null,meas:null,margin:0.5,lines:[],penL:null,hoverL:null,lineDash:0,lineSel:-1,floors:[{name:"Étage 0"}],floor:0,ghost:null,pipes:[],pipeSel:-1,pipeMorceaux:false,pipeSegSel:null,pipeD:20,pipeH:0.5,net:"ef",pipeMat:"mc",pipeOnly:false,penP:null,hoverP:null,curPipe:-1,fits:[],pipeFit:null,fitSel:-1,printAll:0,printMEP:0,cotes:0,hoverP0:null,elevs:[],elevRC:0.5,bg:null,bgA:null,bgDrag:null};
 var plPtrs={};
 function plNewRoom(name){var fl=(PL.floor||0);var n=1;PL.rooms.forEach(function(r){if((r.fl||0)===fl)n++});return{name:name||("Pièce "+n),pts:[],closed:false,locks:[],ops:[],h:((PL.floors[fl]||{}).hsp)||null,fl:fl}} /* v189 : hérite la HsP de l'étage */
 function plRoomsOf(fl){return PL.rooms.filter(function(r){return (r.fl||0)===fl})}
@@ -5204,7 +5205,8 @@ function plRender(){
     var selP=pi===PL.pipeSel&&(PL.mode==="pipe"||PL.mode==="sel")&&!PL.printAll;
     var arcs=plPipeArc(pp.pts,d); // v93 : coudes courbés R=1,5×Ø
     var path=plPipePath(pp.pts,d);
-    if(selP)h+="<path d='"+path+"' fill='none' stroke='#f5b800' stroke-width='"+(w+2.2*k)+"' stroke-linejoin='round' stroke-linecap='round' opacity='.4'/>";
+    if(selP)h+="<path d='"+path+"' fill='none' stroke='#f5b800' stroke-width='"+(w+2.2*k)+"' stroke-linejoin='round' stroke-linecap='round' opacity='.4/>";
+    if(!PL.printAll&&(PL.mode==="pipe"||PL.mode==="sel")&&PL.pipeMorceaux&&(PL.pipeSegSel||[]).length){(PL.pipeSegSel||[]).forEach(function(qS){if(qS.ri!==pi||!pp.pts||qS.si>pp.pts.length-2)return;var aH=pp.pts[qS.si],bH=pp.pts[qS.si+1];h+="<line x1='"+aH.x+"' y1='"+aH.y+"' x2='"+bH.x+"' y2='"+bH.y+"' stroke='#f5b800' stroke-width='"+(w+2.4*k)+"' stroke-linecap='round' opacity='.55'/>"})} /* v207 */
     if(d>55){ // gros Ø : double trait (extérieur couleur, intérieur blanc)
       h+="<path d='"+path+"' fill='none' stroke='"+col+"' stroke-width='"+w+"' stroke-linejoin='round' stroke-linecap='round'/>";
       h+="<path d='"+path+"' fill='none' stroke='#fff' stroke-width='"+(Math.round(Math.max(0.8,w*0.62)*100)/100)+"' stroke-linejoin='round' stroke-linecap='round'/>"; /* v199 : traits AFFINÉS — cœur blanc 62 % de la largeur (lignes colorées plus fines), seuil 55 conservé */
@@ -5501,7 +5503,7 @@ function plBgTap(p){ // 2 taps sur le fond = calibrage : longueur réelle → l'
   var f=L/(d*PL.scale); // v156a : BUG CORRIGÉ — avant : f=(L*100)/d supposait 1 px = 1 cm SANS tenir compte de PL.scale → fond faux dès que l'échelle venait d'un mur (décalage de quelques %)
   PL.bg={src:PL.bg.src,x:A.x+(PL.bg.x-A.x)*f,y:A.y+(PL.bg.y-A.y)*f,w:PL.bg.w*f,h:PL.bg.h*f,op:PL.bg.op}; // nouvel objet : l'historique garde l'ancien intact
 }
-function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;PL.dupOp=null;plOpDupHi(); /* v191 */if(m!=="len")PL.meas=null;PL.posOp=null;PL.panning=null;PL.pinch=null;PL.roomDrag=null;PL.objDrag=null;PL.lineDrag=null;PL._lex=-1;PL.hoverP0=null;PL.bgA=null;if(PL.drag>=0)PL.drag=-1;PL.snapped=false;plPtrs={};if(m!=="line"){PL.penL=null;PL.hoverL=null}if(m!=="pipe"){PL.penP=null;PL.hoverP=null;PL.hoverP0=null;PL.curPipe=-1;PL.pipeSplit=false;PL.pipeFit=null;PL.fitSel=-1}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plRampHide();$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");$("pl-pipebar").style.display=(m==="pipe"?"block":"none");$("pl-bgbar").style.display=(m==="bg"&&PL.bg)?"block":"none";["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();if(m==="pipe"){plPipeNetUi();plPipeHi();plPipeHydUi();plPipeSplitHi();plPipeLautoHi();plPipeFitHi()}if(m==="bg"&&!PL.bg)plBgImport();plRender()}
+function plMode(m){PL.mode=m;PL.sel=-1;PL.hover=null;PL.opSel=-1;PL.objSel=-1;PL.posObj=null;PL.dupOp=null;plOpDupHi(); /* v191 */if(m!=="len")PL.meas=null;PL.posOp=null;PL.panning=null;PL.pinch=null;PL.roomDrag=null;PL.objDrag=null;PL.lineDrag=null;PL._lex=-1;PL.hoverP0=null;PL.bgA=null;if(PL.drag>=0)PL.drag=-1;PL.snapped=false;plPtrs={};if(m!=="line"){PL.penL=null;PL.hoverL=null}if(m!=="pipe"){PL.penP=null;PL.hoverP=null;PL.hoverP0=null;PL.curPipe=-1;PL.pipeSplit=false;PL.pipeFit=null;PL.fitSel=-1}$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plRampHide();$("pl-objbar").style.display=(m==="obj"?"grid":"none");$("pl-linebar").style.display=(m==="line"?"block":"none");$("pl-pipebar").style.display=(m==="pipe"?"block":"none");$("pl-bgbar").style.display=(m==="bg"&&PL.bg)?"block":"none";["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.classList.toggle("on",k===m)});plObjBarHi();if(m==="pipe"){plPipeNetUi();plPipeHi();plPipeHydUi();plPipeSplitHi();plPipeSegHi();plPipeLautoHi();plPipeFitHi()}if(m==="bg"&&!PL.bg)plBgImport();plRender()}
 ["sel","draw","move","room","len","cut","door","pan","obj","line","pipe","bg"].forEach(function(k){var b=$("pl-m-"+k);if(b)b.addEventListener("click",function(){plMode(k)})});
 function plToggleOrtho(){PL.ortho=!PL.ortho;plOrthoBtn();plRender()}
 function plOrthoBtn(){var b=$("pl-m-ortho");b.classList.toggle("on",PL.ortho);b.textContent=PL.ortho?"🧲 90° ON":"🧲 90° OFF";
@@ -5605,7 +5607,7 @@ function plRefreshRooms(){var sel=$("pl-roomsel");sel.innerHTML="";
   plHfloorShow(); /* v189 */
   plElevListRefresh()} // v107 : liste des élévations à imprimer sous les boutons
 function plSelFloor(){var v=parseInt($("pl-floorsel").value);if(isNaN(v))return;
-  PL.floor=v;PL.pen=-1;PL.penL=null;PL.hoverL=null;PL.sel=-1;PL.drag=-1;PL.opSel=-1;PL.lineSel=-1;PL.objSel=-1;PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;
+  PL.floor=v;PL.pen=-1;PL.penL=null;PL.hoverL=null;PL.sel=-1;PL.drag=-1;PL.opSel=-1;PL.lineSel=-1;PL.objSel=-1;PL.pipeSel=-1;PL.pipeSegSel=null;PL.penP=null;PL.hoverP=null;
   $("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";
   plSetGhost(true);plRefreshRooms();plRefreshFloors();plFit()}
 function plAddFloor(){plPush();PL.floors.push({name:"Étage "+PL.floors.length});PL.floor=PL.floors.length-1;
@@ -5619,7 +5621,7 @@ function plInsFloorBelow(){ // insère un étage VIDE en dessous de l'étage cou
   PL.objs.forEach(function(o){if((o.fl||0)>=fl)o.fl=(o.fl||0)+1});
   (PL.pipes||[]).forEach(function(pp){if((pp.fl||0)>=fl)pp.fl=(pp.fl||0)+1;if(pp&&(typeof pp.toFl==="number")&&pp.toFl>=fl)pp.toFl=pp.toFl+1});
   PL.floors.forEach(function(F,fi){if(/^Étage \d+$/.test(F.name||""))F.name="Étage "+fi}); // renumérotation des noms auto
-  PL.floor=fl;PL.pen=-1;PL.penL=null;PL.sel=-1;PL.drag=-1;PL.opSel=-1;PL.lineSel=-1;PL.objSel=-1;PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;
+  PL.floor=fl;PL.pen=-1;PL.penL=null;PL.sel=-1;PL.drag=-1;PL.opSel=-1;PL.lineSel=-1;PL.objSel=-1;PL.pipeSel=-1;PL.pipeSegSel=null;PL.penP=null;PL.hoverP=null;
   var R=plNewRoom();PL.rooms.push(R);PL.active=PL.rooms.length-1; // invariant : au moins une pièce par étage
   $("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";
   plSetGhost(true);plRefreshFloors();plRefreshRooms();plFit();
@@ -5647,7 +5649,7 @@ function plDupFloor(){ // v143 : ⧉ duplique l'étage courant (pièces, ouvertu
     var c=JSON.parse(JSON.stringify(pp));c.fl=nf;var t0=toFl0[pp._id];if(typeof t0==="number")c.toFl=(t0>fl)?t0+1:fl; // montée → le voisin du dessus (décalé +1) ; descente → l'étage source devient le dessous
     pidMap[pp._id]=plPipeId();c._id=pidMap[pp._id];PL.pipes.push(c)});
   (PL.fits||[]).forEach(function(f){if(!f||pidMap[f.fid]==null)return;var c=JSON.parse(JSON.stringify(f));c.fid=pidMap[f.fid];PL.fits.push(c)}); // accessoires hébergés des tronçons copiés
-  PL.floor=nf;PL.pen=-1;PL.penL=null;PL.sel=-1;PL.drag=-1;PL.opSel=-1;PL.lineSel=-1;PL.objSel=-1;PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;
+  PL.floor=nf;PL.pen=-1;PL.penL=null;PL.sel=-1;PL.drag=-1;PL.opSel=-1;PL.lineSel=-1;PL.objSel=-1;PL.pipeSel=-1;PL.pipeSegSel=null;PL.penP=null;PL.hoverP=null;
   if(first>=0)PL.active=first;
   $("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";
   plSetGhost(true);plRefreshFloors();plRefreshRooms();plFit();
@@ -5771,11 +5773,12 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     if(fHit>=0){if(PL.fitSel===fHit){plPush();PL.fits.splice(fHit,1);PL.fitSel=-1}else PL.fitSel=fHit;plRender();return}
     PL.fitSel=-1;
     if(PL.pipeSplit){plPipeSplit(p);return} // ✂ Diviser actif : le tap coupe le tronçon touché en 2
+    if(PL.pipeMorceaux&&!PL.penP&&plPipeSegPick(p,e))return; /* v207 : morceaux ON → le tap re-sÉLECTIONNE (Ctrl = multi) ; l'ajout/suppression de points reste disponible morceaux OFF */
     if(PL.pipeSel>=0&&PL.pipes[PL.pipeSel]){ // tronçon sélectionné : tap un point → supprimer ; tap un segment → insérer
       var ppS=PL.pipes[PL.pipeSel],iP=-1;
       ppS.pts.forEach(function(q,i){if(iP<0&&plDist(p,q)<plRad(12))iP=i});
       if(iP>=0){plPush();ppS.pts.splice(iP,1);
-        if(ppS.pts.length<2){PL.pipes.splice(PL.pipeSel,1);PL.pipeSel=-1;PL.penP=null;PL.curPipe=-1}
+        if(ppS.pts.length<2){PL.pipes.splice(PL.pipeSel,1);PL.pipeSel=-1;PL.pipeSegSel=null;PL.penP=null;PL.curPipe=-1}
         plRender();return}
       var jP=-1,segD=plRad(10),s;
       for(s=0;s<ppS.pts.length-1;s++){var dd2=plPtSegDist(p,ppS.pts[s],ppS.pts[s+1]);if(dd2<segD){segD=dd2;jP=s}}
@@ -5836,9 +5839,9 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     PL.pen=pos;PL.hover=null;plRender();return;
   }
   if(PL.mode==="sel"){ // 👉 : sélectionner un élément ou un objet sans rien créer
-    var piS=-1,pbS=plRad(10);(PL.pipes||[]).forEach(function(pp,pi){if(!pp||!pp.pts)return;if((pp.fl||0)!==(PL.floor||0))return;for(var i2=0;i2<pp.pts.length-1;i2++){var dp=plPtSegDist(p,pp.pts[i2],pp.pts[i2+1]);if(dp<pbS){pbS=dp;piS=pi}}});
-    if(piS>=0){PL.pipeSel=piS;PL.lineSel=-1;PL.objSel=-1;PL.opSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";PL.mode="pipe";PL.net=PL.pipes[piS].net||PL.net;PL.pipeHyd=(PL.pipes[piS].net==="ch"&&typeof PL.pipes[piS].hyd==="number")?PL.pipes[piS].hyd:PL.pipeHyd;PL.pipeMat=PL.pipes[piS].mat||((PL_PIPEDATA[PL.net]||PL_PIPEDATA.ef).def);PL.pipeD=PL.pipes[piS].d||20;plMode("pipe");plPipeNetUi(PL.pipeD);$("pl-pose").value=(PL.pipes[piS].h!=null?PL.pipes[piS].h:0.5);PL.pipeH=(PL.pipes[piS].h!=null?PL.pipes[piS].h:0.5); /* v206 : la hauteur de travail suit le tronçon sélectionné */plRender();return}
-    PL.pipeSel=-1;
+    if(plPipeSegPick(p,e)){plMode("pipe");return} /* v207 : sélection unifiée tronçon/morceaux, désambiguïsation centre le plus proche, Ctrl+clic multi */
+
+    PL.pipeSel=-1;PL.pipeSegSel=null;
     var liS=-1,lbS=plRad(12);(PL.lines||[]).forEach(function(ln,li){if(!ln||!ln.a)return;if((ln.fl||0)!==(PL.floor||0))return;var dd=plPtSegDist(p,ln.a,ln.b);if(dd<lbS){lbS=dd;liS=li}});
     if(liS>=0){PL.lineSel=liS;PL.opSel=-1;PL.objSel=-1;$("pl-opbox").style.display="none";$("pl-objedit").style.display="none";plShowLineLen();plRender();return}
     PL.lineSel=-1;$("pl-lenbox").style.display="none";
@@ -7163,6 +7166,7 @@ function plPipeNetUi(dSel){ /* v159m : sélects Matériau + Ø selon le réseau 
 function plPipeMatApply(){ /* v159m : matériau → Ø par défaut du matériau */
   PL.pipeMat=$("pl-pipe-m").value;
   PL.pipeD=(PL_PIPEDATA[PL.net]||PL_PIPEDATA.ef).mats[PL.pipeMat].ds[0][0];
+  if(plPipeSegApply({mat:PL.pipeMat,d:PL.pipeD}))return; /* v207 : matériau + diam par défaut appliqués aux morceaux sélectionnés */
   plPipeNetUi();plPipeDApply();
 }
 function plSetNet(n){if(!PL_NETS[n])return;if(PL.penP&&PL.curPipe>=0){PL.curPipe=-1;PL.pipeSel=-1}PL.net=n;
@@ -7174,6 +7178,7 @@ function plPipeDApply(){ // Ø du prochain tronçon, ou du tronçon sélectionn�
   v=(!isNaN(v)&&v>=6&&v<=250)?Math.round(v):20;
   if(PL.penP&&PL.curPipe>=0){PL.pipeD=v;PL.curPipe=-1;PL.pipeSel=-1;plRender();return} // v98 : Ø à la volée → le tracé en cours est clos, le prochain point démarre un NOUVEAU tronçon au nouveau Ø
   PL.pipeD=v;
+  if(plPipeSegApply({d:v}))return; /* v207 : morceaux sélectionnés ; découpe + diam du morceau */
   if(PL.pipeSel>=0&&PL.pipes[PL.pipeSel]){plPush();PL.pipes[PL.pipeSel].d=v}
   plRender();
 }
@@ -7212,6 +7217,7 @@ function plPipePoseApply(){ // hauteur de pose du prochain tronçon, ou du tron�
   var v=parseFloat($("pl-pose").value);
   v=(!isNaN(v)&&v>=0&&v<=10)?v:0.5;
   PL.pipeH=v;
+  if(plPipeSegApply({h:v}))return; /* v207 : hauteur appliquée aux morceaux sélectionnés */
   if(PL.pipeSel>=0&&PL.pipes[PL.pipeSel]){plPush();PL.pipes[PL.pipeSel].h=v}
   plRender();
 }
@@ -7249,6 +7255,51 @@ function plPipeSplitToggle(){PL.pipeSplit=!PL.pipeSplit;plPipeSplitHi();plRender
 function plPipeLautoToggle(){PL.pipeLauto=(PL.pipeLauto===false);plPipeLautoHi();plRender()} // v100 : cheminement ortho automatique (coudes en L) — undefined = ON par défaut
 function plPipeLautoHi(){var b=$("pl-pipe-lauto");if(b)b.classList.toggle("on",PL.pipeLauto!==false)}
 function plPipeSplitHi(){var b=$("pl-pipe-split");if(b)b.classList.toggle("on",!!PL.pipeSplit)}
+function plPipeSegToggle(){PL.pipeMorceaux=!PL.pipeMorceaux;if(!PL.pipeMorceaux)PL.pipeSegSel=null;plPipeSegHi();plRender()} /* v207 vague A */
+function plPipeSegHi(){var b=$("pl-pipe-seg");if(b)b.classList.toggle("on",!!PL.pipeMorceaux)}
+function plPipeSegPick(p,e){ /* v207 : UNIQUE source de sélection tuyau — tronçon (morceaux OFF) ou segment (ON) ; désambiguïsation angle = centre le plus proche ; Ctrl+clic = multi ; true si un tuyau est touché */
+ var candS=[];(PL.pipes||[]).forEach(function(pp,pi){if(!pp||!pp.pts)return;if((pp.fl||0)!==(PL.floor||0))return;for(var i2=0;i2<pp.pts.length-1;i2++){var dp=plPtSegDist(p,pp.pts[i2],pp.pts[i2+1]);if(dp<=plRad(10))candS.push({ri:pi,si:i2,dp:dp,cx:(pp.pts[i2].x+pp.pts[i2+1].x)/2,cy:(pp.pts[i2].y+pp.pts[i2+1].y)/2})}});
+ if(!candS.length)return false;
+ candS.sort(function(a,b){return a.dp-b.dp||(((a.cx-p.x)*(a.cx-p.x)+(a.cy-p.y)*(a.cy-p.y))-((b.cx-p.x)*(b.cx-p.x)+(b.cy-p.y)*(b.cy-p.y)))});
+ var piS=candS[0].ri,siS=candS[0].si;
+ PL.pipeSel=piS;
+ if(PL.pipeMorceaux){var sgS={ri:piS,si:siS};
+  if(e&&(e.ctrlKey||e.metaKey)){PL.pipeSegSel=PL.pipeSegSel||[];var ixS=-1;for(var qS=0;qS<PL.pipeSegSel.length;qS++){if(PL.pipeSegSel[qS].ri===sgS.ri&&PL.pipeSegSel[qS].si===sgS.si){ixS=qS;break}}if(ixS>=0)PL.pipeSegSel.splice(ixS,1);else PL.pipeSegSel.push(sgS)}
+  else PL.pipeSegSel=[sgS]}
+ PL.lineSel=-1;PL.objSel=-1;PL.opSel=-1;
+ PL.net=PL.pipes[piS].net||PL.net;
+ PL.pipeHyd=(PL.pipes[piS].net==="ch"&&typeof PL.pipes[piS].hyd==="number")?PL.pipes[piS].hyd:PL.pipeHyd;
+ PL.pipeMat=PL.pipes[piS].mat||((PL_PIPEDATA[PL.net]||PL_PIPEDATA.ef).def);
+ PL.pipeD=PL.pipes[piS].d||20;
+ PL.pipeH=(PL.pipes[piS].h!=null)?PL.pipes[piS].h:0.5;$("pl-pose").value=PL.pipeH;
+ plPipeNetUi(PL.pipeD);plRender();
+ return true}
+function plPipeSegApply(props){ /* v207 vague A : diam/mat/hauteur appliqués aux morceaux sélectionnés ; découpe du tronçon AUX LIMITES du morceau, uniquement à l'édition (rien persisté) */
+ if(!PL.pipeMorceaux||!(PL.pipeSegSel||[]).length)return false;
+ var sel=PL.pipeSegSel.slice();plPush();
+ sel.sort(function(a,b){return b.ri-a.ri||b.si-a.si}); // tronçons puis segments descendants : les indices restent valides pendant les découpes
+ var lastB=-1;
+ sel.forEach(function(q){var pp=PL.pipes[q.ri];if(!pp||!pp.pts||pp.pts.length<2||q.si<0||q.si>pp.pts.length-2)return;var iB=plPipeSegSplit(q.ri,q.si,props);if(iB!=null)lastB=iB});
+ PL.pipeSegSel=null;PL.pipeSel=(lastB>=0)?lastB:PL.pipeSel;PL.penP=null;PL.curPipe=-1;
+ if(PL.pipeSel>=0&&PL.pipes[PL.pipeSel]){var ppE=PL.pipes[PL.pipeSel];if(props.d!=null)PL.pipeD=ppE.d;if(props.mat!=null)PL.pipeMat=ppE.mat;PL.pipeH=(ppE.h!=null)?ppE.h:PL.pipeH;$("pl-pose").value=PL.pipeH}
+ plPipeNetUi(PL.pipeD);plRender();
+ return true}
+function plPipeSegSplit(ri,si,props){ /* v207 : découpe pp en A/B/C autour du segment si ; B (= morceau édité) GARDE son _id (ses accessoires hébergés ne bougent pas) ; A/C = nouveaux _id, accessoires réattribués ; retourne l'index de B */
+ var pp=PL.pipes[ri];if(!pp||!pp.pts||pp.pts.length<2)return null;
+ var n=pp.pts.length;
+ function clone(ppS,ptsS){return {net:ppS.net,mat:ppS.mat,d:ppS.d,h:ppS.h,fl:ppS.fl,toFl:null,toPt:null,pts:ptsS,_id:plPipeId(),hyd:ppS.hyd}}
+ if(n===2){for(var kk in props)pp[kk]=props[kk];return ri} // tronçon d'un seul segment : pas de découpe
+ var hasA=si>0,hasC=si<n-2;
+ var A=hasA?clone(pp,pp.pts.slice(0,si+1)):null;
+ var C=hasC?clone(pp,pp.pts.slice(si+1)):null;
+ if(C){C.toFl=pp.toFl;C.toPt=pp.toPt} // le passage d'étage éventuel appartient à la FIN du tracé (C, sinon B)
+ pp.pts=pp.pts.slice(si,si+2); // B garde son _id et les accessoires de son segment
+ for(var k2 in props)pp[k2]=props[k2];
+ if(C){pp.toFl=null;pp.toPt=null}
+ var add=[A,pp,C].filter(Boolean);
+ Array.prototype.splice.apply(PL.pipes,[ri,1].concat(add));
+ (PL.fits||[]).forEach(function(f){if(!f||f.fid!==pp._id)return;if(hasA&&f.si<si)f.fid=A._id;else if(hasC&&f.si>si){f.fid=C._id;f.si=f.si-(si+1)}});
+ return ri+(hasA?1:0)}
 function plPipeSplit(p){ // ✂ Diviser : le tap sur un SEGMENT de tuyau coupe le tronçon en 2 à la projection du tap
   var piX=-1,sgX=-1,best=plRad(10),qx=0,qy=0;
   (PL.pipes||[]).forEach(function(pp,pi){
@@ -7281,7 +7332,7 @@ function plPipeDel(){ // supprime le tronçon sélectionné (+ ses accessoires h
   var idDel=PL.pipes[PL.pipeSel]._id;
   PL.pipes.splice(PL.pipeSel,1);
   if(idDel!=null)PL.fits=(PL.fits||[]).filter(function(f){return f.fid!==idDel});
-  PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;PL.curPipe=-1;plRender();
+  PL.pipeSel=-1;PL.pipeSegSel=null;PL.penP=null;PL.hoverP=null;PL.curPipe=-1;plRender();
 }
 function plPipeArrowSVG(x,y,col,w,dir){ // v103 : montée/descente = flèche simple à 45°, barre perpendiculaire au bout — v193 : taille ÉCRAN (k=PL.vb.w/400) — v201 : fût −30 % + pointe à 60° (ailes à 30° de l'axe, longueur des traits de pointe conservée — choix de Marc)
   var kA2=Math.max(0.02,PL.vb.w/400),sr=0.70,c=0.70710678,aw=0.52359878; // sr : facteur de réduction de taille ; aw : demi-angle de la pointe (30° de chaque côté de l'axe = 60° entre les 2 traits)
@@ -7638,7 +7689,7 @@ function plApplyLen(){
   if(h){PL.rooms=h.rooms;if(h.objs)PL.objs=h.objs;if(h.lines)PL.lines=h.lines;if(h.pipes)PL.pipes=h.pipes;if(h.fits)PL.fits=h.fits;if(h.floors)PL.floors=h.floors;PL.active=h.active;PL.scale=h.scale;PL.pen=h.pen;if(typeof h.floor==="number"){PL.floor=Math.min(h.floor,PL.floors.length-1)}if(h.elevs)PL.elevs=h.elevs;if(h.bg!==undefined)PL.bg=h.bg;PL.bgA=null;PL.bgDrag=null}
   else{var R=plR();if(R.closed)R.closed=false;else R.pts.pop()}
   PL.opSel=-1;$("pl-opbox").style.display="none";
-  PL.sel=-1;PL.drag=-1;PL.snapped=false;PL.lineSel=-1;PL.penL=null;PL.hoverL=null;PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;$("pl-lenbox").style.display="none";plRefreshRooms();plRender();
+  PL.sel=-1;PL.drag=-1;PL.snapped=false;PL.lineSel=-1;PL.penL=null;PL.hoverL=null;PL.pipeSel=-1;PL.pipeSegSel=null;PL.penP=null;PL.hoverP=null;$("pl-lenbox").style.display="none";plRefreshRooms();plRender();
 }
 function plUnlock(){var R=plR();if(PL.sel>=0&&R.locks[PL.sel]){plPush();R.locks[PL.sel]=false;plRender()}}
 function plDelWall(idx){ // supprime le mur de la pièce active
@@ -7677,7 +7728,7 @@ function plDebugExport(){ // v127 : diagnostic affichage plan — télécharge E
 }
 function plClear(ask){ // v93 : confirmation avant de tout effacer (pièce + traits + tuyauterie de l'étage)
   if(ask!==false&&!confirm("Tout effacer sur CET étage (pièce active, traits, tuyauterie) ?\nRécupérable ensuite par Ctrl+Z ou ↺ Annuler."))return;
-  plPush();var R=plR();R.pts=[];R.closed=false;R.locks=[];R.ops=[];PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.hover=null;PL.lines=[];PL.lineSel=-1;PL.penL=null;PL.hoverL=null;PL.pipes=(PL.pipes||[]).filter(function(pp){return (pp.fl||0)!==(PL.floor||0)});PL.fits=(PL.fits||[]).filter(function(fq){return plFitPipe(fq)});PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;PL.fitSel=-1;$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}
+  plPush();var R=plR();R.pts=[];R.closed=false;R.locks=[];R.ops=[];PL.pen=-1;PL.sel=-1;PL.opSel=-1;PL.hover=null;PL.lines=[];PL.lineSel=-1;PL.penL=null;PL.hoverL=null;PL.pipes=(PL.pipes||[]).filter(function(pp){return (pp.fl||0)!==(PL.floor||0)});PL.fits=(PL.fits||[]).filter(function(fq){return plFitPipe(fq)});PL.pipeSel=-1;PL.pipeSegSel=null;PL.penP=null;PL.hoverP=null;PL.fitSel=-1;PL.pipeMorceaux=false;plPipeSegHi();$("pl-lenbox").style.display="none";$("pl-opbox").style.display="none";plRender()}
 function plVarUi(){ /* v188 : sélecteur Existant/Projet + bouton ➕ */
   var sel=$("pl-varsel");if(sel){sel.innerHTML="";
     for(var i=0;i<PLVAR.data.length;i++){var o=document.createElement("option");o.value=i;o.textContent=PLVAR.nam[i]||("Plan "+(i+1));if(i===PLVAR.cur)o.selected=true;sel.appendChild(o)}}
@@ -7712,7 +7763,7 @@ function applyPlanData(d){
   PL.lines=(d.lines||[]).filter(function(l){return l&&l.a&&l.b&&isFinite(l.a.x)&&isFinite(l.b.x)}).map(function(l){return{a:{x:l.a.x,y:l.a.y},b:{x:l.b.x,y:l.b.y},dash:l.dash?1:0,fl:(typeof l.fl==="number")?l.fl:0}});PL.lineSel=-1;PL.penL=null;PL.hoverL=null; /* v193 : traits rattachés à leur étage (anciens traits → étage 0, acté) */
   PL.pipes=(d.pipes||[]).filter(function(pp){return pp&&PL_NETS[pp.net]&&pp.pts&&pp.pts.length>1}).map(function(pp){return{net:pp.net,mat:(pp.mat||undefined),hyd:(typeof pp.hyd==="number")?pp.hyd:undefined,d:(typeof pp.d==="number")?pp.d:20,h:(typeof pp.h==="number")?pp.h:0.5,fl:(typeof pp.fl==="number")?pp.fl:0,toFl:(typeof pp.toFl==="number")?pp.toFl:undefined,toPt:(pp.toPt&&isFinite(pp.toPt.x)&&isFinite(pp.toPt.y))?{x:pp.toPt.x,y:pp.toPt.y}:undefined,pts:(pp.pts||[]).filter(function(q){return q&&isFinite(q.x)&&isFinite(q.y)}).map(function(q){return{x:q.x,y:q.y,z:(typeof q.z==="number")?q.z:undefined,up:(q.up===1)?1:((q.up===0)?0:undefined)}}) /* v203 : ABSENCE préservée — les verticales d'avant v199 (sans flag) se dérivent au rendu */,_id:(typeof pp._id==="number")?pp._id:plPipeId()}}).filter(function(pp){return pp.pts.length>1});
   PL.fits=(d.fits||[]).filter(function(fq){return fq&&["van","cpt"].indexOf(fq.t)>=0&&typeof fq.fid==="number"&&plFitPipe({fid:fq.fid})}).map(function(fq){return{t:fq.t,fid:fq.fid,si:fq.si||0,s:(typeof fq.s==="number")?fq.s:0.5}});
-  PL.pipeSel=-1;PL.penP=null;PL.hoverP=null;PL.fitSel=-1;
+  PL.pipeSel=-1;PL.pipeSegSel=null;PL.penP=null;PL.hoverP=null;PL.fitSel=-1;PL.pipeMorceaux=false;plPipeSegHi();
   PL.wt=d.wt||0.2;plWtRoomShow();PL.margin=(typeof d.margin==="number")?d.margin:0.5;$("pl-margin").value=Math.round(PL.margin*100);
   PL.active=Math.min(d.active||0,PL.rooms.length-1);
   PL.rooms.forEach(function(Rm){Rm.pts=Rm.pts||[];Rm.closed=!!Rm.closed;Rm.locks=Rm.locks||[];Rm.ops=Rm.ops||[];Rm.h=(typeof Rm.h==="number")?Rm.h:null;Rm.wt=(typeof Rm.wt==="number"&&Rm.wt>0)?Rm.wt:undefined;Rm.wts=(Rm.wts&&typeof Rm.wts==="object")?Rm.wts:undefined;Rm.nww=(Rm.nww&&typeof Rm.nww==="object")?Rm.nww:undefined;if(!Rm.name)Rm.name="Pièce"}); /* v187 : + nww (murs sans mur) */
