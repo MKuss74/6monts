@@ -1575,7 +1575,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v207.4 · 22/12/2026 (Plans : Entrée = ✓ Terminer — écouteur dédié en capture window, insensible au focus)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v207.5 · 22/12/2026 (Plans : transition de Ø APRÈS le coude conservée + piquage = 2 morceaux sélectionnables)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -7197,7 +7197,14 @@ function plPipeDApply(){ // Ø du prochain tronçon, ou du tronçon sélectionn�
 function plPipeEnd(){PL.penP=null;PL.hoverP=null;PL.curPipe=-1;plRender()} // termine la polyligne en cours (le tronçon reste)
 function plPipeTap(p){ // v98 : le TAP pose un point du tronçon (mêmes aimantations que la prévisualisation)
   var vP=plPipeSnap(p,PL.curPipe);
-  if(vP){p={x:vP.x,y:vP.y,z:(typeof vP.z==="number")?vP.z:undefined}} // v204 : aimanté sur un tuyau existant → Té + la HAUTEUR du point d'accroche est conservée
+  if(vP){p={x:vP.x,y:vP.y,z:(typeof vP.z==="number")?vP.z:undefined} // v204 : aimanté sur un tuyau existant → Té + la HAUTEUR du point d'accroche est conservée
+    if(vP.hp!=null&&vP.hp!==PL.curPipe&&PL.pipes[vP.hp]&&vP.hs!=null){ /* v207.5 : PIQUAGE = sommet inséré dans le tuyau HÔTE → le segment piqué devient 2 morceaux sélectionnables/éditables séparément (retour terrain Marc) ; sommet colinéaire : aucun coude compté, longueur inchangée, Té toujours dérivé */
+      var hP=PL.pipes[vP.hp];
+      if(hP.pts&&vP.hs<hP.pts.length-1){var aH=hP.pts[vP.hs],bH=hP.pts[vP.hs+1],pj={x:vP.x,y:vP.y};
+        if(plDist(pj,aH)>0.05&&plDist(pj,bH)>0.05)hP.pts.splice(vP.hs+1,0,pj);
+      }
+    }
+  }
   else if(PL.penP&&PL.ortho){var qP=plSnap(p,PL.penP);p={x:qP.x,y:qP.y}}
   p={x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,z:(typeof p.z==="number")?p.z:undefined}; /* v204 : la hauteur d'accroche traverse l'arrondi */
   if(!PL.penP){PL.penP=p;PL.hoverP=null;
@@ -7296,21 +7303,34 @@ function plPipeSegApply(props){ /* v207 vague A : diam/mat/hauteur appliqués au
  if(PL.pipeSel>=0&&PL.pipes[PL.pipeSel]){var ppE=PL.pipes[PL.pipeSel];if(props.d!=null)PL.pipeD=ppE.d;if(props.mat!=null)PL.pipeMat=ppE.mat;PL.pipeH=(ppE.h!=null)?ppE.h:PL.pipeH;$("pl-pose").value=PL.pipeH}
  plPipeNetUi(PL.pipeD);plRender();
  return true}
-function plPipeSegSplit(ri,si,props){ /* v207 : découpe pp en A/B/C autour du segment si ; B (= morceau édité) GARDE son _id (ses accessoires hébergés ne bougent pas) ; A/C = nouveaux _id, accessoires réattribués ; retourne l'index de B */
+function plPipeSegSplit(ri,si,props){ /* v207/v207.5 : découpe pp en A/B/C autour du segment si ; B (= morceau édité) GARDE son _id (ses accessoires hébergés ne bougent pas) ; A/C = nouveaux _id ; à un changement de Ø, la transition se fait APRÈS le coude : le coude de départ appartient à A (ancien Ø), le coude d'arrivée à B (nouveau Ø) — les sommets de coude deviennent INTermédiaires chez leur propriétaire → arcs conservés (retour terrain Marc) */
  var pp=PL.pipes[ri];if(!pp||!pp.pts||pp.pts.length<2)return null;
  var n=pp.pts.length;
  function clone(ppS,ptsS){return {net:ppS.net,mat:ppS.mat,d:ppS.d,h:ppS.h,fl:ppS.fl,toFl:null,toPt:null,pts:ptsS,_id:plPipeId(),hyd:ppS.hyd}}
- if(n===2){for(var kk in props)pp[kk]=props[kk];return ri} // tronçon d'un seul segment : pas de découpe
+ if(n===2){for(var kk in props)pp[kk]=props[kk];return ri}
  var hasA=si>0,hasC=si<n-2;
- var A=hasA?clone(pp,pp.pts.slice(0,si+1)):null;
- var C=hasC?clone(pp,pp.pts.slice(si+1)):null;
- if(C){C.toFl=pp.toFl;C.toPt=pp.toPt} // le passage d'étage éventuel appartient à la FIN du tracé (C, sinon B)
- pp.pts=pp.pts.slice(si,si+2); // B garde son _id et les accessoires de son segment
+ var v0=pp.pts[si],w0=pp.pts[si+1];
+ var u1x=w0.x-v0.x,u1y=w0.y-v0.y,l1=Math.hypot(u1x,u1y)||1;u1x/=l1;u1y/=l1;
+ var eA=0,eB=0,qA=v0,qB=w0;
+ if(props.d!=null&&PL.scale>0){
+  if(hasA&&typeof v0.z!=="number"){
+   var pPrev=pp.pts[si-1],ax=v0.x-pPrev.x,ay=v0.y-pPrev.y,al=Math.hypot(ax,ay)||1;
+   if((ax/al)*u1x+(ay/al)*u1y<=0.999){eA=Math.min((1.5*(pp.d||20)/1000)/PL.scale,Math.max(0.05,l1*0.45));qA={x:Math.round((v0.x+u1x*eA)*10)/10,y:Math.round((v0.y+u1y*eA)*10)/10}}
+  }
+  if(hasC&&typeof w0.z!=="number"){
+   var pNext=pp.pts[si+2],u2x=pNext.x-w0.x,u2y=pNext.y-w0.y,l2=Math.hypot(u2x,u2y)||1;u2x/=l2;u2y/=l2;
+   if(u1x*u2x+u1y*u2y<=0.999){eB=Math.min((1.5*(props.d)/1000)/PL.scale,Math.max(0.05,l2*0.45));qB={x:Math.round((w0.x+u2x*eB)*10)/10,y:Math.round((w0.y+u2y*eB)*10)/10}}
+  }
+ }
+ var A=hasA?clone(pp,pp.pts.slice(0,si+1).concat(eA>0?[qA]:[])):null;
+ var C=hasC?clone(pp,(eB>0?[qB]:[]).concat(pp.pts.slice(si+2))):null;
+ if(C){C.toFl=pp.toFl;C.toPt=pp.toPt}
+ pp.pts=(eA>0?[qA]:[v0]).concat([w0]).concat(eB>0?[qB]:[]);
  for(var k2 in props)pp[k2]=props[k2];
  if(C){pp.toFl=null;pp.toPt=null}
  var add=[A,pp,C].filter(Boolean);
  Array.prototype.splice.apply(PL.pipes,[ri,1].concat(add));
- (PL.fits||[]).forEach(function(f){if(!f||f.fid!==pp._id)return;if(hasA&&f.si<si)f.fid=A._id;else if(hasC&&f.si>si){f.fid=C._id;f.si=f.si-(si+1)}});
+ (PL.fits||[]).forEach(function(f){if(!f||f.fid!==pp._id)return;if(hasA&&f.si<si)f.fid=A._id;else if(f.si===si){f.si=0}else if(hasC&&f.si>si){f.fid=C._id;f.si=f.si-(si+1)}});
  return ri+(hasA?1:0)}
 function plPipeSplit(p){ // ✂ Diviser : le tap sur un SEGMENT de tuyau coupe le tronçon en 2 à la projection du tap
   var piX=-1,sgX=-1,best=plRad(10),qx=0,qy=0;
@@ -7410,7 +7430,7 @@ function plPipeSnap(p,excl){ // aimantation sur un tuyau existant (n'importe où
     if(pi===excl||(pp.fl||0)!==(PL.floor||0))return;
     for(var i=0;i<pp.pts.length-1;i++){var a=pp.pts[i],b=pp.pts[i+1],dd=plPtSegDist(p,a,b);
       if(dd<bd){bd=dd;var dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy)||1,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(l*l)));
-        best={x:a.x+t*dx,y:a.y+t*dy,nx:-dy/l,ny:dx/l,z:plPipeZSeg(pp,i)}}} /* v204 : la projection transmet la hauteur du segment touché */
+        best={x:a.x+t*dx,y:a.y+t*dy,nx:-dy/l,ny:dx/l,z:plPipeZSeg(pp,i),hp:pi,hs:i}}} /* v204 : hauteur du segment touché ; v207.5 : + hôte (pi,si) pour insérer le sommet de piquage */
   });
   return best;
 }
@@ -7538,6 +7558,13 @@ function plPipeQty(pipes){ // v97 : quantitatifs par réseau/Ø (longueurs réel
       if(!q)return;
       (pipes||[]).forEach(function(po,oi){
         if(oi===pi)return;
+        for(var vi=1;vi<(po.pts||[]).length-1;vi++){ /* v207.5 : piquage = extrémité sur un SOMMET de l'hôte dont les segments adjacents sont COLINÉAIRES (sommet inséré par le piquage) → Té compté aussi */
+          var vv=po.pts[vi];
+          if(plDist(q,vv)>=bdT)continue;
+          var pA2=po.pts[vi-1],pC2=po.pts[vi+1];
+          var a1x=vv.x-pA2.x,a1y=vv.y-pA2.y,aL1=Math.hypot(a1x,a1y)||1,a2x=pC2.x-vv.x,a2y=pC2.y-vv.y,aL2=Math.hypot(a2x,a2y)||1;
+          if((a1x/aL1)*(a2x/aL2)+(a1y/aL1)*(a2y/aL2)>0.999&&Math.abs(pl3DEndZ(pp,q===pp.pts[0])-plPipeZSeg(po,vi))<0.01){r.tee++;}
+        }
         for(var si=0;si<(po.pts||[]).length-1;si++){
           var a=po.pts[si],b=po.pts[si+1],dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy||1;
           var t=((q.x-a.x)*dx+(q.y-a.y)*dy)/l2;
