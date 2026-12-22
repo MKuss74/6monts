@@ -1575,7 +1575,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v207.2 · 22/12/2026 (Plans : ▭ Morceaux = vrai mode sélection — tap ailleurs = désélection, aucun tracé tant que ▭ actif, surlignage segment seul + fix opacité)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v207.3 · 22/12/2026 (Plans : tuyauterie — re-tap près du dernier point = ✓ Terminer, tolérance au doigt)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -7196,7 +7196,7 @@ function plPipeTap(p){ // v98 : le TAP pose un point du tronçon (mêmes aimanta
   if(!PL.penP){PL.penP=p;PL.hoverP=null;
     if(typeof p.z==="number"){var eH=$("pl-pose");if(eH)eH.value=p.z;PL.pipeH=p.z} /* v206 : départ accroché sur un réseau existant → « Hauteur actuelle » suit (choix de Marc) */
     plRender();return} // 1er tap : départ du tronçon
-  if(plDist(p,PL.penP)<0.05){PL.penP=null;PL.hoverP=null;PL.curPipe=-1;plRender();return} // re-tap : annule le départ
+  if(plDist(p,PL.penP)<plRad(12)){PL.penP=null;PL.hoverP=null;PL.curPipe=-1;plRender();return} /* v207.3 : re-tap PRÈS du dernier point = ✓ Terminer le tronçon (tolérance élargie 0,05→plRad(12) : utilisable au doigt, retour terrain Marc — Entrée reste disponible sur PC) */
   plPush();
   var addPts=[p];
   if(PL.pipeLauto!==false&&!vP){ // v100 : cheminement ortho automatique — coude en L entre le départ et le tap (sauf si le point est aimanté sur un tuyau/symbole)
