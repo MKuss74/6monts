@@ -1575,7 +1575,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v207.5 · 22/12/2026 (Plans : transition de Ø APRÈS le coude conservée + piquage = 2 morceaux sélectionnables)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v207.6 · 22/12/2026 (Plans : Ø par zones contiguës, coudes et segments conservés, accessoires et identifiants sécurisés)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -7131,23 +7131,21 @@ function plPipeW(d){ /* v190 : largeur à l'échelle (unités plan) — plancher
   var kf=(PL.vb.w/400)*2;
   return PL.scale>0?Math.max(kf,((d||20)/1000)/PL.scale):Math.max(kf,(d||20)/40);
 }
-function plPipeArc(pts,d){ // v93 : coudes COURBÉS R=1,5×Ø — renvoie {index: rayon} pour chaque angle arrondissable (unités plan)
-  var r=(PL.scale>0)?(1.5*(d||20)/1000)/PL.scale:0; // R réel 1,5×Ø converti en unités plan ; sans échelle : pas de courbe
-  if(r<=0)return {};
-  var w=plPipeW(d||20); // en dessous de la largeur du trait, un arc serait invisible : plancher lisible ≈ 0,8×trait
-  var m={},i;
-  for(i=1;i<pts.length-1;i++){
-    var B=pts[i];if(typeof B.z==="number")continue; // montée/descente : pas de courbe
-    var A=pts[i-1],C=pts[i+1];if(!C||typeof C.z==="number")continue; // segment sortant vertical : angle net
-    var u1x=B.x-A.x,u1y=B.y-A.y,l1=Math.hypot(u1x,u1y);
-    var u2x=C.x-B.x,u2y=C.y-B.y,l2=Math.hypot(u2x,u2y);
-    if(l1<0.01||l2<0.01)continue;
-    u1x/=l1;u1y/=l1;u2x/=l2;u2y/=l2;
-    if(u1x*u2x+u1y*u2y>0.999)continue; // tout droit : rien à arrondir
-    var rr=Math.min(Math.max(r,w*0.8),l1*0.45,l2*0.45); // la courbe ne mange pas plus de 45 % d'un segment
-    if(rr<w*0.35)continue; // trop court pour dessiner quelque chose
-    m[i]=rr;
-  }
+function plPipeArcR(pts,i,d){ // v207.6 : rayon réel d'un coude, partagé par le rendu et les découpes de diamètre
+  if(!pts||i<=0||i>=pts.length-1)return 0;
+  var B=pts[i];if(!B||typeof B.z==="number")return 0;
+  var A=pts[i-1],C=pts[i+1];if(!A||!C||typeof C.z==="number")return 0;
+  var u1x=B.x-A.x,u1y=B.y-A.y,l1=Math.hypot(u1x,u1y),u2x=C.x-B.x,u2y=C.y-B.y,l2=Math.hypot(u2x,u2y);
+  if(l1<0.01||l2<0.01)return 0;
+  u1x/=l1;u1y/=l1;u2x/=l2;u2y/=l2;
+  if(u1x*u2x+u1y*u2y>0.999)return 0;
+  var r=(PL.scale>0)?(1.5*(d||20)/1000)/PL.scale:0;if(r<=0)return 0;
+  var w=plPipeW(d||20);
+  return Math.min(Math.max(r,w*0.8),l1*0.45,l2*0.45);
+}
+function plPipeArc(pts,d){ // v93/v207.6 : coudes COURBÉS R=1,5×Ø — le calcul du rayon est factorisé dans plPipeArcR
+  var m={},i,w=plPipeW(d||20);
+  for(i=1;i<pts.length-1;i++){var rr=plPipeArcR(pts,i,d);if(rr>0&&rr>=w*0.35)m[i]=rr}
   return m;
 }
 function plPipePath(pts,d){ // v93 : tracé avec arcs R=1,5×Ø aux angles (éditeur + impression) ; sans d : angles droits
@@ -7293,44 +7291,79 @@ function plPipeSegPick(p,e){ /* v207 : UNIQUE source de sélection tuyau — tro
  PL.pipeH=(PL.pipes[piS].h!=null)?PL.pipes[piS].h:0.5;$("pl-pose").value=PL.pipeH;
  plPipeNetUi(PL.pipeD);plRender();
  return true}
-function plPipeSegApply(props){ /* v207 vague A : diam/mat/hauteur appliqués aux morceaux sélectionnés ; découpe du tronçon AUX LIMITES du morceau, uniquement à l'édition (rien persisté) */
+function plPipeSegApply(props){ /* v207.6 : les morceaux ADJACENTS forment une seule zone éditée ; les zones séparées sont traitées de la fin vers le début */
  if(!PL.pipeMorceaux||!(PL.pipeSegSel||[]).length)return false;
- var sel=PL.pipeSegSel.slice();plPush();
- sel.sort(function(a,b){return b.ri-a.ri||b.si-a.si}); // tronçons puis segments descendants : les indices restent valides pendant les découpes
+ var byRi={};
+ (PL.pipeSegSel||[]).forEach(function(q){
+  var pp=PL.pipes[q.ri];if(!pp||!pp.pts||q.si<0||q.si>pp.pts.length-2)return;
+  (byRi[q.ri]=byRi[q.ri]||[]).push(q.si);
+ });
+ var ranges=[];
+ Object.keys(byRi).forEach(function(ri){
+  var a=byRi[ri].filter(function(v,i,arr){return arr.indexOf(v)===i}).sort(function(x,y){return x-y}),s=a[0],p=a[0];
+  for(var i=1;i<=a.length;i++){
+   if(i<a.length&&a[i]===p+1){p=a[i];continue}
+   ranges.push({ri:+ri,s:s,e:p});if(i<a.length){s=a[i];p=a[i]}
+  }
+ });
+ if(!ranges.length)return false;
+ plPush();
+ ranges.sort(function(a,b){return b.ri-a.ri||b.s-a.s});
  var lastB=-1;
- sel.forEach(function(q){var pp=PL.pipes[q.ri];if(!pp||!pp.pts||pp.pts.length<2||q.si<0||q.si>pp.pts.length-2)return;var iB=plPipeSegSplit(q.ri,q.si,props);if(iB!=null)lastB=iB});
+ ranges.forEach(function(r){var iB=plPipeSegSplit(r.ri,r.s,props,r.e);if(iB!=null)lastB=iB});
  PL.pipeSegSel=null;PL.pipeSel=(lastB>=0)?lastB:PL.pipeSel;PL.penP=null;PL.curPipe=-1;
  if(PL.pipeSel>=0&&PL.pipes[PL.pipeSel]){var ppE=PL.pipes[PL.pipeSel];if(props.d!=null)PL.pipeD=ppE.d;if(props.mat!=null)PL.pipeMat=ppE.mat;PL.pipeH=(ppE.h!=null)?ppE.h:PL.pipeH;$("pl-pose").value=PL.pipeH}
  plPipeNetUi(PL.pipeD);plRender();
  return true}
-function plPipeSegSplit(ri,si,props){ /* v207/v207.5 : découpe pp en A/B/C autour du segment si ; B (= morceau édité) GARDE son _id (ses accessoires hébergés ne bougent pas) ; A/C = nouveaux _id ; à un changement de Ø, la transition se fait APRÈS le coude : le coude de départ appartient à A (ancien Ø), le coude d'arrivée à B (nouveau Ø) — les sommets de coude deviennent INTermédiaires chez leur propriétaire → arcs conservés (retour terrain Marc) */
+function plPipeSegSplit(ri,si,props,siEnd){ /* v207.6 : découpe A/B/C autour de la zone [si..siEnd] ; conserve tous les segments, les rayons de coude et la position des accessoires ; B garde son _id */
  var pp=PL.pipes[ri];if(!pp||!pp.pts||pp.pts.length<2)return null;
- var n=pp.pts.length;
- function clone(ppS,ptsS){return {net:ppS.net,mat:ppS.mat,d:ppS.d,h:ppS.h,fl:ppS.fl,toFl:null,toPt:null,pts:ptsS,_id:plPipeId(),hyd:ppS.hyd}}
- if(n===2){for(var kk in props)pp[kk]=props[kk];return ri}
- var hasA=si>0,hasC=si<n-2;
- var v0=pp.pts[si],w0=pp.pts[si+1];
- var u1x=w0.x-v0.x,u1y=w0.y-v0.y,l1=Math.hypot(u1x,u1y)||1;u1x/=l1;u1y/=l1;
- var eA=0,eB=0,qA=v0,qB=w0;
- if(props.d!=null&&PL.scale>0){
-  if(hasA&&typeof v0.z!=="number"){
-   var pPrev=pp.pts[si-1],ax=v0.x-pPrev.x,ay=v0.y-pPrev.y,al=Math.hypot(ax,ay)||1;
-   if((ax/al)*u1x+(ay/al)*u1y<=0.999){eA=Math.min((1.5*(pp.d||20)/1000)/PL.scale,Math.max(0.05,l1*0.45));qA={x:Math.round((v0.x+u1x*eA)*10)/10,y:Math.round((v0.y+u1y*eA)*10)/10}}
+ var pts=pp.pts,n=pts.length,s=Math.max(0,si),e=Math.max(s,(siEnd==null)?si:siEnd);
+ if(s>n-2||e>n-2)return null;
+ var oldD=pp.d||20,newD=(props.d!=null)?props.d:oldD,chgD=newD!==oldD;
+ function applyProps(){for(var k in props)pp[k]=props[k]}
+ function clone(ptsS){return {net:pp.net,mat:pp.mat,d:pp.d,h:pp.h,fl:pp.fl,toFl:null,toPt:null,pts:ptsS,_id:plPipeId(),hyd:pp.hyd}}
+ if(s===0&&e===n-2){applyProps();return ri}
+ var hasA=s>0,hasC=e<n-2,A=null,C=null,x=0,y=0;
+ if(chgD&&PL.scale>0){
+  var rBEnd=hasC?plPipeArcR(pts,e+1,newD):0;
+  if(hasA){
+   var lX=plDist(pts[s],pts[s+1]),rA=plPipeArcR(pts,s,oldD),rB1=plPipeArcR(pts,s+1,newD);
+   var xMin=rA/0.45,xMax=lX*0.9;
+   if(rB1>0&&(e>s||rBEnd>0))xMax=Math.min(xMax,lX-rB1/0.45);
+   xMax=Math.max(0,xMax);x=xMin<=xMax?xMin:(xMin+xMax)/2;x=Math.max(0,Math.min(x,lX*0.9));
   }
-  if(hasC&&typeof w0.z!=="number"){
-   var pNext=pp.pts[si+2],u2x=pNext.x-w0.x,u2y=pNext.y-w0.y,l2=Math.hypot(u2x,u2y)||1;u2x/=l2;u2y/=l2;
-   if(u1x*u2x+u1y*u2y<=0.999){eB=Math.min((1.5*(props.d)/1000)/PL.scale,Math.max(0.05,l2*0.45));qB={x:Math.round((w0.x+u2x*eB)*10)/10,y:Math.round((w0.y+u2y*eB)*10)/10}}
+  if(hasC){
+   var lY=plDist(pts[e+1],pts[e+2]),rC=plPipeArcR(pts,e+2,oldD);
+   var yMin=rBEnd/0.45,yMax=lY*0.9;
+   if(rC>0)yMax=Math.min(yMax,lY-rC/0.45);
+   yMax=Math.max(0,yMax);y=yMin<=yMax?yMin:(yMin+yMax)/2;y=Math.max(0,Math.min(y,lY*0.9));
   }
  }
- var A=hasA?clone(pp,pp.pts.slice(0,si+1).concat(eA>0?[qA]:[])):null;
- var C=hasC?clone(pp,(eB>0?[qB]:[]).concat(pp.pts.slice(si+2))):null;
- if(C){C.toFl=pp.toFl;C.toPt=pp.toPt}
- pp.pts=(eA>0?[qA]:[v0]).concat([w0]).concat(eB>0?[qB]:[]);
- for(var k2 in props)pp[k2]=props[k2];
- if(C){pp.toFl=null;pp.toPt=null}
- var add=[A,pp,C].filter(Boolean);
- Array.prototype.splice.apply(PL.pipes,[ri,1].concat(add));
- (PL.fits||[]).forEach(function(f){if(!f||f.fid!==pp._id)return;if(hasA&&f.si<si)f.fid=A._id;else if(f.si===si){f.si=0}else if(hasC&&f.si>si){f.fid=C._id;f.si=f.si-(si+1)}});
+ var qS=pts[s],qE=pts[e+1];
+ if(x>0){var ux=pts[s+1].x-pts[s].x,uy=pts[s+1].y-pts[s].y,ul=Math.hypot(ux,uy)||1;qS={x:pts[s].x+ux/ul*x,y:pts[s].y+uy/ul*x}}
+ if(y>0){var vx=pts[e+2].x-pts[e+1].x,vy=pts[e+2].y-pts[e+1].y,vl=Math.hypot(vx,vy)||1;qE={x:pts[e+1].x+vx/vl*y,y:pts[e+1].y+vy/vl*y}}
+ if(hasA){var aPts=pts.slice(0,s+1);if(x>0)aPts.push(qS);A=clone(aPts)}
+ var bPts=[qS].concat(pts.slice(s+1,e+2));if(y>0)bPts.push(qE);
+ if(hasC)C=clone([qE].concat(pts.slice(e+2)));
+ var moves=[];
+ (PL.fits||[]).forEach(function(f){
+  if(!f||f.fid!==pp._id)return;
+  var si0=Math.max(0,Math.min(f.si||0,n-2)),a0=pts[si0],b0=pts[si0+1],t0=Math.max(0.02,Math.min(0.98,(f.s!=null)?f.s:0.5));
+  var host=null,si1=si0;
+  if(si0<s&&A){host=A;si1=si0}
+  else if(si0>e&&C){host=C;si1=si0-(e+1)}
+  else if(si0>=s&&si0<=e){host=pp;si1=si0-s}
+  if(host)moves.push({f:f,host:host,si:si1,x:a0.x+t0*(b0.x-a0.x),y:a0.y+t0*(b0.y-a0.y)});
+ });
+ pp.pts=bPts;applyProps();
+ if(C){C.toFl=pp.toFl;C.toPt=pp.toPt;pp.toFl=null;pp.toPt=null}
+ Array.prototype.splice.apply(PL.pipes,[ri,1].concat([A,pp,C].filter(Boolean)));
+ moves.forEach(function(m){
+  m.f.fid=m.host._id;m.f.si=m.si;
+  var a=m.host.pts[m.si],b=m.host.pts[m.si+1];if(!a||!b)return;
+  var dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy||1,t=((m.x-a.x)*dx+(m.y-a.y)*dy)/l2;
+  m.f.s=Math.max(0.02,Math.min(0.98,t));
+ });
  return ri+(hasA?1:0)}
 function plPipeSplit(p){ // ✂ Diviser : le tap sur un SEGMENT de tuyau coupe le tronçon en 2 à la projection du tap
   var piX=-1,sgX=-1,best=plRad(10),qx=0,qy=0;
@@ -7396,7 +7429,19 @@ function plPipeRiserSVG(q,col,w,dir){ /* v200 : passage d'étage ⊕ — flèche
     "<line x1='"+(tx-ux*wx-vx*wy)+"' y1='"+(ty-uy*wx-vy*wy)+"' x2='"+tx+"' y2='"+ty+"' stroke='"+col+"' stroke-width='"+(Math.round(0.9*kA2*100)/100)+"'/>"+ // chevron aile 1 (30° de l'axe — v201)
     "<line x1='"+(tx-ux*wx+vx*wy)+"' y1='"+(ty-uy*wx+vy*wy)+"' x2='"+tx+"' y2='"+ty+"' stroke='"+col+"' stroke-width='"+(Math.round(0.9*kA2*100)/100)+"'/>"; // chevron aile 2 (30° de l'axe — v201)
 }
-function plPipeId(){PL._pid=(PL._pid||0)+1;return PL._pid} // v101 : identifiant stable des tronçons (les accessoires hébergés y réfèrent)
+function plPipeId(){ // v207.6 : ne réutilise JAMAIS un identifiant déjà présent, même après rechargement avec PL._pid réinitialisé
+ var max=PL._pid||0,used={};
+ (PL.pipes||[]).forEach(function(pp){if(pp&&typeof pp._id==="number"&&isFinite(pp._id)){used[pp._id]=true;if(pp._id>max)max=pp._id}});
+ var id=max+1;while(used[id])id++;PL._pid=id;return id;
+}
+function plPipeRepairIds(){ // v207.6 : répare les doublons déjà enregistrés ; les accessoires ambigus restent sur le premier hôte et sont signalés au chargement
+ var seen={},n=0;
+ (PL.pipes||[]).forEach(function(pp){
+  if(!pp)return;var id=pp._id,valid=typeof id==="number"&&isFinite(id);
+  if(!valid||seen[id]){pp._id=plPipeId();n++}seen[pp._id]=true;
+ });
+ return n;
+}
 function plFitPipe(f){var i;for(i=0;i<(PL.pipes||[]).length;i++){if(PL.pipes[i]&&PL.pipes[i]._id===f.fid)return PL.pipes[i]}return null}
 function plFitPos(f){ // v101 : position de l'accessoire = projection sur SON segment → suit le tuyau quand il bouge
   var pp=plFitPipe(f);if(!pp||!pp.pts||pp.pts.length<2)return null;
@@ -7725,7 +7770,7 @@ function plApplyLen(){
   PL.sel=-1;$("pl-lenbox").style.display="none";plFit(); // recadrer : les textes restent proportionnels au plan recoté
 }function plUndo(){ // annule la dernière action
   var h=PL.history.pop();
-  if(h){PL.rooms=h.rooms;if(h.objs)PL.objs=h.objs;if(h.lines)PL.lines=h.lines;if(h.pipes)PL.pipes=h.pipes;if(h.fits)PL.fits=h.fits;if(h.floors)PL.floors=h.floors;PL.active=h.active;PL.scale=h.scale;PL.pen=h.pen;if(typeof h.floor==="number"){PL.floor=Math.min(h.floor,PL.floors.length-1)}if(h.elevs)PL.elevs=h.elevs;if(h.bg!==undefined)PL.bg=h.bg;PL.bgA=null;PL.bgDrag=null}
+  if(h){PL.rooms=h.rooms;if(h.objs)PL.objs=h.objs;if(h.lines)PL.lines=h.lines;if(h.pipes){PL.pipes=h.pipes;plPipeRepairIds()}if(h.fits)PL.fits=h.fits;if(h.floors)PL.floors=h.floors;PL.active=h.active;PL.scale=h.scale;PL.pen=h.pen;if(typeof h.floor==="number"){PL.floor=Math.min(h.floor,PL.floors.length-1)}if(h.elevs)PL.elevs=h.elevs;if(h.bg!==undefined)PL.bg=h.bg;PL.bgA=null;PL.bgDrag=null}
   else{var R=plR();if(R.closed)R.closed=false;else R.pts.pop()}
   PL.opSel=-1;$("pl-opbox").style.display="none";
   PL.sel=-1;PL.drag=-1;PL.snapped=false;PL.lineSel=-1;PL.penL=null;PL.hoverL=null;PL.pipeSel=-1;PL.pipeSegSel=null;PL.penP=null;PL.hoverP=null;$("pl-lenbox").style.display="none";plRefreshRooms();plRender();
@@ -7801,7 +7846,9 @@ function applyPlanData(d){
   PL.floors=(d.floors&&d.floors.length)?d.floors:[{name:"Étage 0"}];PL.floor=Math.max(0,Math.min(typeof d.floor==="number"?d.floor:0,PL.floors.length-1));PL.ghost=null;$("pl-ghost").value="0";$("pl-floorsel")&&plRefreshFloors();
   PL.lines=(d.lines||[]).filter(function(l){return l&&l.a&&l.b&&isFinite(l.a.x)&&isFinite(l.b.x)}).map(function(l){return{a:{x:l.a.x,y:l.a.y},b:{x:l.b.x,y:l.b.y},dash:l.dash?1:0,fl:(typeof l.fl==="number")?l.fl:0}});PL.lineSel=-1;PL.penL=null;PL.hoverL=null; /* v193 : traits rattachés à leur étage (anciens traits → étage 0, acté) */
   PL.pipes=(d.pipes||[]).filter(function(pp){return pp&&PL_NETS[pp.net]&&pp.pts&&pp.pts.length>1}).map(function(pp){return{net:pp.net,mat:(pp.mat||undefined),hyd:(typeof pp.hyd==="number")?pp.hyd:undefined,d:(typeof pp.d==="number")?pp.d:20,h:(typeof pp.h==="number")?pp.h:0.5,fl:(typeof pp.fl==="number")?pp.fl:0,toFl:(typeof pp.toFl==="number")?pp.toFl:undefined,toPt:(pp.toPt&&isFinite(pp.toPt.x)&&isFinite(pp.toPt.y))?{x:pp.toPt.x,y:pp.toPt.y}:undefined,pts:(pp.pts||[]).filter(function(q){return q&&isFinite(q.x)&&isFinite(q.y)}).map(function(q){return{x:q.x,y:q.y,z:(typeof q.z==="number")?q.z:undefined,up:(q.up===1)?1:((q.up===0)?0:undefined)}}) /* v203 : ABSENCE préservée — les verticales d'avant v199 (sans flag) se dérivent au rendu */,_id:(typeof pp._id==="number")?pp._id:plPipeId()}}).filter(function(pp){return pp.pts.length>1});
+  var idRep=plPipeRepairIds();
   PL.fits=(d.fits||[]).filter(function(fq){return fq&&["van","cpt"].indexOf(fq.t)>=0&&typeof fq.fid==="number"&&plFitPipe({fid:fq.fid})}).map(function(fq){return{t:fq.t,fid:fq.fid,si:fq.si||0,s:(typeof fq.s==="number")?fq.s:0.5}});
+  if(idRep)alert(idRep+" identifiant(s) de tronçon dupliqué(s) réparé(s). Les accessoires ambigus sont restés sur le premier tronçon portant l'ancien identifiant : vérifiez les compteurs et vannes de ce plan.");
   PL.pipeSel=-1;PL.pipeSegSel=null;PL.penP=null;PL.hoverP=null;PL.fitSel=-1;PL.pipeMorceaux=false;plPipeSegHi();
   PL.wt=d.wt||0.2;plWtRoomShow();PL.margin=(typeof d.margin==="number")?d.margin:0.5;$("pl-margin").value=Math.round(PL.margin*100);
   PL.active=Math.min(d.active||0,PL.rooms.length-1);
