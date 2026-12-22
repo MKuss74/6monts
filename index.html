@@ -1575,7 +1575,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v207.1 · 22/12/2026 (Plans : ▭ Morceaux — aide à l’activation + Entrée = ✓ Terminer pendant un tracé tuyauterie)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v207.2 · 22/12/2026 (Plans : ▭ Morceaux = vrai mode sélection — tap ailleurs = désélection, aucun tracé tant que ▭ actif, surlignage segment seul + fix opacité)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -5206,7 +5206,7 @@ function plRender(){
     var selP=pi===PL.pipeSel&&(PL.mode==="pipe"||PL.mode==="sel")&&!PL.printAll;
     var arcs=plPipeArc(pp.pts,d); // v93 : coudes courbés R=1,5×Ø
     var path=plPipePath(pp.pts,d);
-    if(selP)h+="<path d='"+path+"' fill='none' stroke='#f5b800' stroke-width='"+(w+2.2*k)+"' stroke-linejoin='round' stroke-linecap='round' opacity='.4/>";
+    if(selP&&!(PL.pipeMorceaux&&(PL.pipeSegSel||[]).length))h+="<path d='"+path+"' fill='none' stroke='#f5b800' stroke-width='"+(w+2.2*k)+"' stroke-linejoin='round' stroke-linecap='round' opacity='.4'/>"; /* v207.2 : apostrophe opacity restauré (bug v207) + pas de surlignage tronçon entier quand un morceau est sélectionné */
     if(!PL.printAll&&(PL.mode==="pipe"||PL.mode==="sel")&&PL.pipeMorceaux&&(PL.pipeSegSel||[]).length){(PL.pipeSegSel||[]).forEach(function(qS){if(qS.ri!==pi||!pp.pts||qS.si>pp.pts.length-2)return;var aH=pp.pts[qS.si],bH=pp.pts[qS.si+1];h+="<line x1='"+aH.x+"' y1='"+aH.y+"' x2='"+bH.x+"' y2='"+bH.y+"' stroke='#f5b800' stroke-width='"+(w+2.4*k)+"' stroke-linecap='round' opacity='.55'/>"})} /* v207 */
     if(d>55){ // gros Ø : double trait (extérieur couleur, intérieur blanc)
       h+="<path d='"+path+"' fill='none' stroke='"+col+"' stroke-width='"+w+"' stroke-linejoin='round' stroke-linecap='round'/>";
@@ -5774,7 +5774,11 @@ $("pl-svg").addEventListener("pointerdown",function(e){
     if(fHit>=0){if(PL.fitSel===fHit){plPush();PL.fits.splice(fHit,1);PL.fitSel=-1}else PL.fitSel=fHit;plRender();return}
     PL.fitSel=-1;
     if(PL.pipeSplit){plPipeSplit(p);return} // ✂ Diviser actif : le tap coupe le tronçon touché en 2
-    if(PL.pipeMorceaux&&!PL.penP&&plPipeSegPick(p,e))return; /* v207 : morceaux ON → le tap re-sÉLECTIONNE (Ctrl = multi) ; l'ajout/suppression de points reste disponible morceaux OFF */
+    if(PL.pipeMorceaux){ /* v207.2 : ▭ ON = VRAI mode sélection — JAMAIS de tracé : tap tuyau = sélection segment, tap ailleurs = désélection (retour terrain Marc) */
+      if(PL.penP)plPipeEnd();
+      if(plPipeSegPick(p,e))return;
+      PL.pipeSel=-1;PL.pipeSegSel=null;PL.fitSel=-1;plRender();return;
+    }
     if(PL.pipeSel>=0&&PL.pipes[PL.pipeSel]){ // tronçon sélectionné : tap un point → supprimer ; tap un segment → insérer
       var ppS=PL.pipes[PL.pipeSel],iP=-1;
       ppS.pts.forEach(function(q,i){if(iP<0&&plDist(p,q)<plRad(12))iP=i});
@@ -7256,7 +7260,7 @@ function plPipeSplitToggle(){PL.pipeSplit=!PL.pipeSplit;plPipeSplitHi();plRender
 function plPipeLautoToggle(){PL.pipeLauto=(PL.pipeLauto===false);plPipeLautoHi();plRender()} // v100 : cheminement ortho automatique (coudes en L) — undefined = ON par défaut
 function plPipeLautoHi(){var b=$("pl-pipe-lauto");if(b)b.classList.toggle("on",PL.pipeLauto!==false)}
 function plPipeSplitHi(){var b=$("pl-pipe-split");if(b)b.classList.toggle("on",!!PL.pipeSplit)}
-function plPipeSegToggle(){PL.pipeMorceaux=!PL.pipeMorceaux;if(!PL.pipeMorceaux)PL.pipeSegSel=null;plPipeSegHi();plRender();if(PL.pipeMorceaux)alert("Mode morceaux : TOUCHEZ UN TUYAU pour sélectionner son segment (Ctrl+clic = plusieurs). Touchez le vide ou tracez normalement, et éditez Ø/matériau/hauteur dans la barre : seul le morceau sélectionné change.")} /* v207.1 : + aide à l'activation */
+function plPipeSegToggle(){PL.pipeMorceaux=!PL.pipeMorceaux;if(!PL.pipeMorceaux){PL.pipeSegSel=null;plPipeSegHi();plRender();return}if(PL.penP)plPipeEnd(); /* v207.2 : activer ▭ termine le tracé en cours */plPipeSegHi();plRender();alert("Mode morceaux : TOUCHEZ UN TUYAU pour sélectionner son segment (Ctrl+clic = plusieurs) ; touchez AILLEURS pour tout désélectionner. AUCUN tracé tant que ▭ est actif : éditez Ø/matériau/hauteur dans la barre (seul le morceau sélectionné change), puis désactivez ▭ pour retracer.")} /* v207.2 */
 function plPipeSegHi(){var b=$("pl-pipe-seg");if(b)b.classList.toggle("on",!!PL.pipeMorceaux)}
 function plPipeSegPick(p,e){ /* v207 : UNIQUE source de sélection tuyau — tronçon (morceaux OFF) ou segment (ON) ; désambiguïsation angle = centre le plus proche ; Ctrl+clic = multi ; true si un tuyau est touché */
  var candS=[];(PL.pipes||[]).forEach(function(pp,pi){if(!pp||!pp.pts)return;if((pp.fl||0)!==(PL.floor||0))return;for(var i2=0;i2<pp.pts.length-1;i2++){var dp=plPtSegDist(p,pp.pts[i2],pp.pts[i2+1]);if(dp<=plRad(10))candS.push({ri:pi,si:i2,dp:dp,cx:(pp.pts[i2].x+pp.pts[i2+1].x)/2,cy:(pp.pts[i2].y+pp.pts[i2+1].y)/2})}});
