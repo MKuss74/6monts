@@ -1575,7 +1575,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v207 · 22/12/2026 (Plans : ▭ Sélection morceaux — édition Ø/matériau/hauteur par segment, Ctrl+clic multi, découpe uniquement à l’édition)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v207.1 · 22/12/2026 (Plans : ▭ Morceaux — aide à l’activation + Entrée = ✓ Terminer pendant un tracé tuyauterie)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -5054,6 +5054,7 @@ document.addEventListener("keydown",function(e){ // v93 : raccourcis clavier du 
   if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT")return; // saisie en cours : ne pas intercepter
   var sp=$("s-plans");
   if(!sp||!sp.classList.contains("active"))return; // uniquement quand l'onglet Plans est affiché
+  if(e.key==="Enter"&&PL.mode==="pipe"&&PL.penP){e.preventDefault();plPipeEnd();return} /* v207.1 : Entrée = ✓ Terminer pendant un tracé de tuyauterie (demande Marc) */
   if((e.ctrlKey||e.metaKey)&&(e.key==="z"||e.key==="Z")){e.preventDefault();plUndo();return}
   if(e.key==="Delete"||e.key==="Backspace"){
     e.preventDefault();
@@ -7255,7 +7256,7 @@ function plPipeSplitToggle(){PL.pipeSplit=!PL.pipeSplit;plPipeSplitHi();plRender
 function plPipeLautoToggle(){PL.pipeLauto=(PL.pipeLauto===false);plPipeLautoHi();plRender()} // v100 : cheminement ortho automatique (coudes en L) — undefined = ON par défaut
 function plPipeLautoHi(){var b=$("pl-pipe-lauto");if(b)b.classList.toggle("on",PL.pipeLauto!==false)}
 function plPipeSplitHi(){var b=$("pl-pipe-split");if(b)b.classList.toggle("on",!!PL.pipeSplit)}
-function plPipeSegToggle(){PL.pipeMorceaux=!PL.pipeMorceaux;if(!PL.pipeMorceaux)PL.pipeSegSel=null;plPipeSegHi();plRender()} /* v207 vague A */
+function plPipeSegToggle(){PL.pipeMorceaux=!PL.pipeMorceaux;if(!PL.pipeMorceaux)PL.pipeSegSel=null;plPipeSegHi();plRender();if(PL.pipeMorceaux)alert("Mode morceaux : TOUCHEZ UN TUYAU pour sélectionner son segment (Ctrl+clic = plusieurs). Touchez le vide ou tracez normalement, et éditez Ø/matériau/hauteur dans la barre : seul le morceau sélectionné change.")} /* v207.1 : + aide à l'activation */
 function plPipeSegHi(){var b=$("pl-pipe-seg");if(b)b.classList.toggle("on",!!PL.pipeMorceaux)}
 function plPipeSegPick(p,e){ /* v207 : UNIQUE source de sélection tuyau — tronçon (morceaux OFF) ou segment (ON) ; désambiguïsation angle = centre le plus proche ; Ctrl+clic = multi ; true si un tuyau est touché */
  var candS=[];(PL.pipes||[]).forEach(function(pp,pi){if(!pp||!pp.pts)return;if((pp.fl||0)!==(PL.floor||0))return;for(var i2=0;i2<pp.pts.length-1;i2++){var dp=plPtSegDist(p,pp.pts[i2],pp.pts[i2+1]);if(dp<=plRad(10))candS.push({ri:pi,si:i2,dp:dp,cx:(pp.pts[i2].x+pp.pts[i2+1].x)/2,cy:(pp.pts[i2].y+pp.pts[i2+1].y)/2})}});
