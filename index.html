@@ -1558,7 +1558,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v208.1 · 22/12/2026 (Plans : drag des sommets, morceaux et multi-sélection, tés glissants et ancrages protégés)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v208.2 · 23/12/2026 (Plans : tés à 90°, aimantation renforcée, cercles parasites et ancrages de té)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -5204,6 +5204,7 @@ function plRender(){
     }else h+="<path d='"+path+"' fill='none' stroke='"+col+"' stroke-width='"+w+"' stroke-linejoin='round' stroke-linecap='round'/>";
     var k2;for(k2=1;k2<pp.pts.length-1;k2++){ // coude à chaque point intermédiaire (sauf vertical, et sauf si COURBÉ R=1,5×Ø)
       if(typeof pp.pts[k2].z==="number")continue;
+      if(plPipeCollinear(pp.pts,k2))continue; /* v208.2 : ancien point de té devenu aligné = aucun cercle fantôme */
       if(arcs[k2])continue; // v93 : angle remplacé par l'arc de courbe
       if(plConeJAt(pp.pts[k2].x,pp.pts[k2].y)||(pp.net==="vmc"&&plTeeJAt(pp.pts[k2].x,pp.pts[k2].y,"vmc")))continue; /* v205/v208 : ni cône ni faux coude dans la zone d'un té VMC */
       h+="<circle cx='"+pp.pts[k2].x+"' cy='"+pp.pts[k2].y+"' r='"+Math.max(1.6*k,w*0.55)+"' fill='#fff' stroke='"+col+"' stroke-width='"+(0.8*k)+"'/>"; /* v193 : plancher écran (k), pas unités plan */
@@ -5244,7 +5245,8 @@ function plRender(){
       h+="</g>";
     });
     if(pp.toPt&&typeof pp.toFl==="number")h+=plPipeRiserSVG(pp.toPt,col,w,(pp.toFl>(pp.fl||0))?1:-1); // ⊕ : le tronçon poursuit à l'étage voisin (flèche 45°) — v198 : dans les DEUX sens (avant : uniquement toFl=fl+1, jamais en descente)
-    if(selP)pp.pts.forEach(function(q3){ // poignées des points (édition : supprimer / insérer)
+    if(selP)pp.pts.forEach(function(q3,qi3){ // poignées des points (édition : supprimer / insérer)
+      if(qi3>0&&qi3<pp.pts.length-1&&plPipeCollinear(pp.pts,qi3))return; /* v208.2 : pas de poignée fantôme sur un alignement */
       h+="<circle cx='"+q3.x+"' cy='"+q3.y+"' r='"+(2.8*k)+"' fill='#fff' stroke='#f5b800' stroke-width='"+(1.4*k)+"'/>";
     });
   });
@@ -7118,6 +7120,13 @@ function plPipeW(d){ /* v190 : largeur à l'échelle (unités plan) — plancher
   var kf=(PL.vb.w/400)*2;
   return PL.scale>0?Math.max(kf,((d||20)/1000)/PL.scale):Math.max(kf,(d||20)/40);
 }
+function plPipeCollinear(pts,i){ /* v208.2 : un point intermédiaire aligné n'est PAS un coude et ne doit afficher aucun cercle parasite */
+  if(!pts||i<=0||i>=pts.length-1)return false;
+  var A=pts[i-1],B=pts[i],C=pts[i+1];if(!A||!B||!C||typeof B.z==="number"||typeof C.z==="number")return false;
+  var ax=B.x-A.x,ay=B.y-A.y,bx=C.x-B.x,by=C.y-B.y,la=Math.hypot(ax,ay),lb=Math.hypot(bx,by);
+  if(la<0.01||lb<0.01)return false;
+  return Math.abs((ax*bx+ay*by)/(la*lb))>0.995;
+}
 function plPipeArcR(pts,i,d){ // v207.6 : rayon réel d'un coude, partagé par le rendu et les découpes de diamètre
   if(!pts||i<=0||i>=pts.length-1)return 0;
   var B=pts[i];if(!B||typeof B.z==="number")return 0;
@@ -7273,25 +7282,45 @@ function plPipeDragHit(p){ /* v208.1 : sommet prioritaire au glissement, segment
   });
   return{vert:v,seg:s};
 }
-function plPipeDragTeeLock(ri,vi,si,tees){ /* ancrage collecteur = fixe ; extrémité de branche = libre à glisser sur son hôte */
+function plPipeDragTeeLock(ri,vi,si,tees){ /* v208.2 : tous les bras aboutissant au té sont ancrés ; seule la branche activement saisie par son sommet est exemptée */
   var pp=PL.pipes[ri],q=pp&&pp.pts[vi],res={main:false,branch:null};if(!pp)return res;
   (tees||[]).forEach(function(t){
-    var tt=Math.max(plRad(10)*0.5,plPipeW(t.bodyD)*0.35);
-    t.main.forEach(function(a){
+    var tt=Math.max(plRad(10)*0.5,plPipeW(t.bodyD)*0.35),locked=(t.arms||t.main||[]).concat(t.collector||[]),seenArm={},branchHere=null;
+    t.branches.forEach(function(b){if(b.ri===ri&&b.ei===vi){res.branch=t;branchHere=b}});
+    locked.forEach(function(a){
+      if(seenArm[a.key])return;seenArm[a.key]=true;
+      if(branchHere&&vi!=null&&a.key===branchHere.key)return; /* la branche tenue par son té glisse, les autres bras restent fixes */
       if(a.ri!==ri)return;
-      if(si!=null&&a.si===si&&plPtSegDist(t,pp.pts[si],pp.pts[si+1])<tt)res.main=true;
+      if(si!=null&&si>=0&&si<pp.pts.length-1){
+        var touch=a.si===si&&plPtSegDist(t,pp.pts[si],pp.pts[si+1])<tt;
+        if(!touch&&Math.abs(a.si-si)===1){ /* segment voisin qui partage le sommet du té */
+          var shared=a.si===si-1?si:(a.si===si+1?si+1:-1);
+          if(shared>=0&&pp.pts[shared]&&plDist(pp.pts[shared],t)<tt)touch=true;
+        }
+        if(touch)res.main=true;
+      }
       if(vi!=null&&q){var av=a.ei!=null?a.ei:(a.end===0?a.si:a.si+1);if(av===vi&&plDist(q,t)<tt)res.main=true}
     });
-    t.branches.forEach(function(b){if(b.ri===ri&&b.ei===vi)res.branch=t});
   });
   return res;
 }
 function plPipeDragStart(p,e){ /* v208.1 : prépare le geste SANS modifier la géométrie ; tap immobile = sélection, mouvement = drag */
   if(PL.mode!=="pipe"||!PL.pipeMorceaux||PL.penP)return false;
   var hit=plPipeDragHit(p);if(!hit.vert&&!hit.seg)return false;
-  var ctrl=!!(e&&(e.ctrlKey||e.metaKey)),tees=plPipeTeeData(),moves=[],group=[],mode=ctrl?"multi":(hit.vert?"vert":"seg"),primary=null;
+  var ctrl=!!(e&&(e.ctrlKey||e.metaKey)),tees=plPipeTeeData(),moves=[],group=[],mode=ctrl?"multi":(hit.vert?"vert":"seg"),primary=null,teeSlide=null;
   function add(ri,vi){if(ri<0||vi<0||!PL.pipes[ri]||!PL.pipes[ri].pts[vi])return;var key=ri+":"+vi;if(moves.some(function(m){return m.key===key}))return;moves.push({ri:ri,vi:vi,key:key})}
   function addSeg(s){if(!s||group.some(function(q){return q.ri===s.ri&&q.si===s.si}))return;group.push({ri:s.ri,si:s.si});add(s.ri,s.si);add(s.ri,s.si+1)}
+  if(!ctrl&&hit.vert&&plPipeDragTeeLock(hit.vert.ri,hit.vert.vi,null,tees).main){ /* v208.2 : à un sommet commun, priorité à la branche plutôt qu'au collecteur */
+    var hv0=hit.vert,hq0=PL.pipes[hv0.ri].pts[hv0.vi];
+    (PL.pipes||[]).forEach(function(pp,ri){if(!pp||!pp.pts||(pp.fl||0)!==(PL.floor||0))return;pp.pts.forEach(function(q,vi){if(plDist(q,hq0)<0.05&&plPipeDragTeeLock(ri,vi,null,tees).branch)hit.vert={ri:ri,vi:vi}})});
+  }
+  if(mode==="vert"&&hit.vert){ /* v208.2 : glisser le té translation TOUTE sa branche, donc le 90° et la longueur sont conservés */
+    var branchTee=plPipeDragTeeLock(hit.vert.ri,hit.vert.vi,null,tees).branch;
+    if(branchTee){var bp=PL.pipes[hit.vert.ri];mode="tee";teeSlide={ri:hit.vert.ri,vi:hit.vert.vi,tee:JSON.parse(JSON.stringify(branchTee))};
+      for(var bi=0;bi<bp.pts.length;bi++)add(hit.vert.ri,bi);
+      for(var bsi=0;bsi<bp.pts.length-1;bsi++)group.push({ri:hit.vert.ri,si:bsi});
+    }
+  }
   if(mode==="multi"){
     (PL.pipeSegSel||[]).forEach(addSeg);if(hit.seg)addSeg(hit.seg);
     if(hit.vert)add(hit.vert.ri,hit.vert.vi);
@@ -7301,17 +7330,17 @@ function plPipeDragStart(p,e){ /* v208.1 : prépare le geste SANS modifier la g�
       changed=moves.length>before;
     }
   }else if(mode==="vert"){add(hit.vert.ri,hit.vert.vi);group=[{ri:hit.vert.ri,si:Math.max(0,Math.min(hit.vert.vi-1,PL.pipes[hit.vert.ri].pts.length-2))}]}
-  else{addSeg(hit.seg)}
+  else if(mode==="seg"){addSeg(hit.seg)}
   if(!moves.length)return false;
   primary=hit.vert?{ri:hit.vert.ri,vi:hit.vert.vi}:{ri:moves[0].ri,vi:moves[0].vi};
   var lockReason="";
   for(var i=0;i<moves.length;i++){
     var m=moves[i],pp=PL.pipes[m.ri],q=pp.pts[m.vi],last=pp.pts.length-1;
     if(typeof q.z==="number"||((m.vi===0||m.vi===last)&&typeof pp.toFl==="number"))lockReason="Ancrage protégé : ce point est une montée verticale ou un passage d'étage ⊕.";
-    else if(plPipeDragTeeLock(m.ri,m.vi,null,tees).main)lockReason="Ancrage protégé : ce sommet appartient au collecteur d'un té. Déplacez la branche ou un sommet libre.";
+    else if(plPipeDragTeeLock(m.ri,m.vi,null,tees).main)lockReason="Ancrage protégé : ce sommet aboutit à un té. Saisissez la branche par son té ou choisissez un sommet libre.";
   }
-  if(mode!=="vert")for(var g=0;g<group.length;g++){var S=group[g];if(!lockReason&&plPipeDragTeeLock(S.ri,null,S.si,tees).main)lockReason="Ancrage protégé : ce morceau contient le collecteur d'un té. Déplacez la branche ou un morceau libre."} /* v208.1 : en drag de sommet, le té est une barrière de franchissement, pas un verrou du morceau voisin */
-  var d={id:(e&&e.pointerId!=null)?e.pointerId:null,mode:mode,start:{x:p.x,y:p.y},ev:{ctrlKey:ctrl,metaKey:!!(e&&e.metaKey)},moves:moves,group:group,primary:primary,pipes0:JSON.parse(JSON.stringify(PL.pipes)),fits0:JSON.parse(JSON.stringify(PL.fits||[])),sel0:{pipeSel:PL.pipeSel,pipeSegSel:JSON.parse(JSON.stringify(PL.pipeSegSel||null))},pushed:false,moved:false,selected:false,attempted:false,blocked:false,blockNotified:false,lockReason:lockReason,lastSnap:null};
+  if(mode!=="vert"&&mode!=="tee")for(var g=0;g<group.length;g++){var S=group[g];if(!lockReason&&plPipeDragTeeLock(S.ri,null,S.si,tees).main)lockReason="Ancrage protégé : ce morceau aboutit à un té. Déplacez la branche par son sommet ou choisissez un morceau libre."} /* v208.2 : en drag de sommet ou de té, le té est une barrière, pas un verrou du morceau voisin */
+  var d={id:(e&&e.pointerId!=null)?e.pointerId:null,mode:mode,start:{x:p.x,y:p.y},ev:{ctrlKey:ctrl,metaKey:!!(e&&e.metaKey)},moves:moves,group:group,primary:primary,teeSlide:teeSlide,pipes0:JSON.parse(JSON.stringify(PL.pipes)),fits0:JSON.parse(JSON.stringify(PL.fits||[])),sel0:{pipeSel:PL.pipeSel,pipeSegSel:JSON.parse(JSON.stringify(PL.pipeSegSel||null))},pushed:false,moved:false,selected:false,attempted:false,blocked:false,blockNotified:false,lockReason:lockReason,lastSnap:null};
   d.barriers=plPipeDragBarriers(d);PL.pipeDrag=d;return true;
 }
 function plPipeDragBarriers(d){ /* barriers fixes ; le té de la branche déplacée est exclus : il glisse ou se détache au lieu de bloquer son propre geste */
@@ -7328,7 +7357,14 @@ function plPipeDragBarriers(d){ /* barriers fixes ; le té de la branche déplac
   });
   return out;
 }
-function plPipeDragSnap(d,p,orthoRef){ /* priorité actée : sommet > projection sur segment/milieu > ortho ; z du support hérité */
+function plPipeHardSnap(p,ref){ /* v208.2 : cran directionnel plus franc (11,5°) pour retrouver facilement H/V et 45° */
+  if(!ref)return{x:p.x,y:p.y,s:false};
+  var dx=p.x-ref.x,dy=p.y-ref.y,d=Math.hypot(dx,dy);if(d<1)return{x:p.x,y:p.y,s:false};
+  var ang=Math.atan2(dy,dx),step=Math.PI/4,sn=Math.round(ang/step)*step,diff=Math.abs(Math.atan2(Math.sin(ang-sn),Math.cos(ang-sn)));
+  if(diff<0.20)return{x:ref.x+Math.cos(sn)*d,y:ref.y+Math.sin(sn)*d,s:true};
+  return{x:p.x,y:p.y,s:false};
+}
+function plPipeDragSnap(d,p,orthoRef,orthoRef2,hard90){ /* priorité : sommet > segment/milieu > point dur 90° > direction ; z du support hérité */
   var best=null,bd=plRad(12),moving={};d.moves.forEach(function(m){moving[m.key]=true});
   (d.pipes0||[]).forEach(function(pp,ri){
     if(!pp||!pp.pts||(pp.fl||0)!==(PL.floor||0))return;
@@ -7353,7 +7389,23 @@ function plPipeDragSnap(d,p,orthoRef){ /* priorité actée : sommet > projection
     }
   });
   if(best)return best;
-  if(PL.ortho&&orthoRef){var q=plSnap(p,orthoRef);return{x:q.x,y:q.y,z:null,kind:q.s?"ortho":"libre"}}
+  if(PL.ortho&&orthoRef){
+    if(hard90&&orthoRef2){ /* deux voisins fixes : accroche franche sur un angle droit exact, avec repère doré */
+      var candidates=[{x:orthoRef.x,y:orthoRef2.y},{x:orthoRef2.x,y:orthoRef.y}],b90=null,b90d=plRad(16);
+      candidates.forEach(function(c){if(plDist(c,orthoRef)<0.01||plDist(c,orthoRef2)<0.01)return;var dd=plDist(p,c);if(dd<b90d){b90d=dd;b90=c}});
+      if(b90)return{x:b90.x,y:b90.y,z:null,kind:"ortho90"};
+      var ox=(orthoRef.x+orthoRef2.x)/2,oy=(orthoRef.y+orthoRef2.y)/2,rr=plDist(orthoRef,orthoRef2)/2;
+      if(rr>0.01){ /* lieu de Thalès : tout point de ce cercle voit les deux voisins à 90° exact */
+        var vx=p.x-ox,vy=p.y-oy,dp=Math.hypot(vx,vy);
+        if(dp>0.001&&Math.abs(dp-rr)<plRad(12)){
+          var qc={x:ox+vx/dp*rr,y:oy+vy/dp*rr};
+          if(plDist(qc,orthoRef)>0.01&&plDist(qc,orthoRef2)>0.01)return{x:qc.x,y:qc.y,z:null,kind:"ortho90"};
+        }
+      }
+    }
+    if(hard90&&orthoRef2)return{x:p.x,y:p.y,z:null,kind:"libre"}; /* hors zone 90°, ne jamais re-aimanter sur une direction qui casserait l'angle */
+    var q=plPipeHardSnap(p,orthoRef);return{x:q.x,y:q.y,z:null,kind:q.s?"ortho":"libre"};
+  }
   return{x:p.x,y:p.y,z:null,kind:"libre"};
 }
 function plPipeDragMove(p){ /* calcule depuis l'état initial à chaque move ; une barrière refuse le candidat sans détruire le dernier état valide */
@@ -7363,16 +7415,27 @@ function plPipeDragMove(p){ /* calcule depuis l'état initial à chaque move ; u
   var pos=[],dx=p.x-d.start.x,dy=p.y-d.start.y;
   function orig(m){return d.pipes0[m.ri].pts[m.vi]}
   function addPos(m,x,y,s){var o=orig(m);pos.push({ri:m.ri,vi:m.vi,orig:{x:o.x,y:o.y},x:x,y:y,z:s?s.z:null,kind:s?s.kind:"libre"})}
-  function rounded(q,s){return s&&(s.kind==="sommet"||s.kind==="segment")?{x:s.x,y:s.y}:{x:Math.round(q.x*10)/10,y:Math.round(q.y*10)/10}}
+  function rounded(q,s){return s&&s.kind!=="libre"?{x:s.x,y:s.y}:{x:Math.round(q.x*10)/10,y:Math.round(q.y*10)/10}}
+  function teeDelta(){ /* v208.2 : projection du té sur SON collecteur initial, puis translation rigide de toute la branche */
+    var T=d.teeSlide,J0=d.pipes0[T.ri].pts[T.vi],rx=p.x-d.start.x,ry=p.y-d.start.y,cand={x:J0.x+rx,y:J0.y+ry},bestT=null,bdT=plRad(12),arms=T.tee.main||T.tee.collector||[];
+    arms.forEach(function(a){var hp=d.pipes0[a.ri];if(!hp||!hp.pts)return;var ha=hp.pts[a.si],hb=hp.pts[a.si+1];if(!ha||!hb)return;
+      var hx=hb.x-ha.x,hy=hb.y-ha.y,hl2=hx*hx+hy*hy;if(hl2<0.000001)return;
+      var ht=Math.max(0,Math.min(1,((cand.x-ha.x)*hx+(cand.y-ha.y)*hy)/hl2)),proj={x:ha.x+ht*hx,y:ha.y+ht*hy},dd=plDist(cand,proj);
+      if(dd<bdT){bdT=dd;bestT={x:Math.round((proj.x-J0.x)*1e9)/1e9,y:Math.round((proj.y-J0.y)*1e9)/1e9,z:plPipeZSeg(hp,a.si),kind:"segment"}}
+    });
+    return bestT||{x:Math.round(rx*10)/10,y:Math.round(ry*10)/10,z:null,kind:"libre"};
+  }
   if(d.mode==="vert"){
-    var m=d.moves[0],o=orig(m),pp=d.pipes0[m.ri],ref=pp.pts[m.vi-1]||pp.pts[m.vi+1]||o,s=plPipeDragSnap(d,p,ref),q=rounded(p,s);addPos(m,q.x,q.y,s);
+    var m=d.moves[0],o=orig(m),pp=d.pipes0[m.ri],r1=pp.pts[m.vi-1]||null,r2=pp.pts[m.vi+1]||null,ref=r1||r2||o,s=plPipeDragSnap(d,p,ref,r1&&r2?r2:null,true),q=rounded(p,s);addPos(m,q.x,q.y,s);
+  }else if(d.mode==="tee"){
+    var td=teeDelta();d.moves.forEach(function(mt){var ot=orig(mt);addPos(mt,ot.x+td.x,ot.y+td.y,td)});
   }else if(d.mode==="seg"){
     var S=d.group[0],pp2=d.pipes0[S.ri],a0=pp2.pts[S.si],b0=pp2.pts[S.si+1],sdx=b0.x-a0.x,sdy=b0.y-a0.y;
     if(PL.ortho){if(Math.abs(sdx)>0.01&&Math.abs(sdy)>0.01){var mid={x:(a0.x+b0.x)/2,y:(a0.y+b0.y)/2},q0=plSnap({x:mid.x+dx,y:mid.y+dy},mid);dx=q0.x-mid.x;dy=q0.y-mid.y}else if(Math.abs(sdx)>=Math.abs(sdy))dx=0;else dy=0}
     d.moves.forEach(function(m2){var o2=orig(m2),raw={x:o2.x+dx,y:o2.y+dy},s2=plPipeDragSnap(d,raw,null),q2=rounded(raw,s2);addPos(m2,q2.x,q2.y,s2)});
   }else{
     var pm=d.primary,po=orig(pm),rawM={x:po.x+dx,y:po.y+dy},sM=plPipeDragSnap(d,rawM,po),qM=rounded(rawM,sM);dx=qM.x-po.x;dy=qM.y-po.y;
-    d.moves.forEach(function(m3){var o3=orig(m3),raw3={x:o3.x+dx,y:o3.y+dy},q3=(sM.kind==="sommet"||sM.kind==="segment")?raw3:{x:Math.round(raw3.x*10)/10,y:Math.round(raw3.y*10)/10};addPos(m3,q3.x,q3.y,m3.ri===pm.ri&&m3.vi===pm.vi?sM:null)});
+    d.moves.forEach(function(m3){var o3=orig(m3),raw3={x:o3.x+dx,y:o3.y+dy},q3=sM.kind!=="libre"?raw3:{x:Math.round(raw3.x*10)/10,y:Math.round(raw3.y*10)/10};addPos(m3,q3.x,q3.y,m3.ri===pm.ri&&m3.vi===pm.vi?sM:null)});
   }
   var changed=pos.some(function(q){return Math.hypot(q.x-q.orig.x,q.y-q.orig.y)>0.0001});
   if(!changed){ /* retour exact au départ après un move valide : restaurer l'état initial et retirer le plPush du geste sans effet */
@@ -7388,7 +7451,8 @@ function plPipeDragMove(p){ /* calcule depuis l'état initial à chaque move ; u
     d.selected=true;
   }
   if(!d.pushed){plPush();d.pushed=true}
-  PL.pipes=next;PL.fits=JSON.parse(JSON.stringify(d.fits0));d.moved=true;d.blocked=false;d.lastSnap=pos[0].kind;PL.hoverP0=(pos[0].kind==="sommet"||pos[0].kind==="segment")?{x:pos[0].x,y:pos[0].y}:null;plRenderThrottled();return true;
+  var hoverPos=pos.filter(function(q){return d.primary&&q.ri===d.primary.ri&&q.vi===d.primary.vi})[0]||pos[0];
+  PL.pipes=next;PL.fits=JSON.parse(JSON.stringify(d.fits0));d.moved=true;d.blocked=false;d.lastSnap=hoverPos.kind;PL.hoverP0=hoverPos.kind&&hoverPos.kind!=="libre"?{x:hoverPos.x,y:hoverPos.y}:null;plRenderThrottled();return true;
 }
 function plPipeDragEnd(){ /* pointerup : tap = sélection ; drag abouti = une seule entrée d'historique et passe P4 par plRender */
   var d=PL.pipeDrag;if(!d)return;PL.pipeDrag=null;PL.hoverP0=null;
@@ -7397,7 +7461,7 @@ function plPipeDragEnd(){ /* pointerup : tap = sélection ; drag abouti = une se
 function plPipeDragCancel(){ /* mode/étage/pincement/pointercancel : restauration complète, sans laisser un geste collé ni un undo vide */
   var d=PL.pipeDrag;if(!d)return;PL.pipeDrag=null;PL.pipes=JSON.parse(JSON.stringify(d.pipes0));PL.fits=JSON.parse(JSON.stringify(d.fits0));PL.pipeSel=d.sel0.pipeSel;PL.pipeSegSel=d.sel0.pipeSegSel;if(d.pushed&&PL.history&&PL.history.length)PL.history.pop();PL.hoverP0=null;
 }
-function plPipeSegToggle(){plPipeDragCancel();PL.pipeMorceaux=!PL.pipeMorceaux;if(!PL.pipeMorceaux){PL.pipeSegSel=null;plPipeSegHi();plRender();return}if(PL.penP)plPipeEnd(); /* v207.2/v208.1 : activer ▭ termine le tracé en cours */plPipeSegHi();plRender();alert("Mode morceaux : TAP = sélectionner (Ctrl = multi), GLISSER un sommet ou un morceau = déplacer. Les tés glissent sur leur hôte ; ⊕ et montées z sont des ancrages. Un geste = un Annuler.")} /* v207.2/v208.1 */
+function plPipeSegToggle(){plPipeDragCancel();PL.pipeMorceaux=!PL.pipeMorceaux;if(!PL.pipeMorceaux){PL.pipeSegSel=null;plPipeSegHi();plRender();return}if(PL.penP)plPipeEnd(); /* v207.2/v208.1 : activer ▭ termine le tracé en cours */plPipeSegHi();plRender();alert("Mode morceaux : TAP = sélectionner (Ctrl = multi), GLISSER un sommet ou un morceau = déplacer. Les tés entrainent leur branche à 90° ; ⊕ et montées z sont des ancrages. Un geste = un Annuler.")} /* v207.2/v208.1 */
 function plPipeSegHi(){var b=$("pl-pipe-seg");if(b)b.classList.toggle("on",!!PL.pipeMorceaux)}
 function plPipeSegPick(p,e){ /* v207 : UNIQUE source de sélection tuyau — tronçon (morceaux OFF) ou segment (ON) ; désambiguïsation angle = centre le plus proche ; Ctrl+clic = multi ; true si un tuyau est touché */
  var candS=[];(PL.pipes||[]).forEach(function(pp,pi){if(!pp||!pp.pts)return;if((pp.fl||0)!==(PL.floor||0))return;for(var i2=0;i2<pp.pts.length-1;i2++){var dp=plPtSegDist(p,pp.pts[i2],pp.pts[i2+1]);if(dp<=plRad(10))candS.push({ri:pi,si:i2,dp:dp,cx:(pp.pts[i2].x+pp.pts[i2+1].x)/2,cy:(pp.pts[i2].y+pp.pts[i2+1].y)/2})}});
@@ -7679,8 +7743,9 @@ function plPipeTeeData(pipes){ /* v208 : dérivation PURE des vrais tés — 2 b
       var md=unit(m0.dir.x-m1.dir.x,m0.dir.y-m1.dir.y);if(!md)return;
       var branches=arms.filter(function(a){return a!==m0&&a!==m1&&Math.abs(a.dir.x*md.x+a.dir.y*md.y)<=0.995});
       if(!branches.length)return;
+      var collector=arms.filter(function(a){return Math.abs(a.dir.x*md.x+a.dir.y*md.y)>0.995}); /* v208.2 : TOUS les bras colinéaires du collecteur, pas seulement les deux plus longs */
       var all=[m0,m1].concat(branches),bodyD=Math.max.apply(null,all.map(function(a){return a.d}));
-      out.push({key:key,x:J.x,y:J.y,z:zJ,net:net,main:[m0,m1],branches:branches,arms:all,bodyD:bodyD,dir:md});
+      out.push({key:key,x:J.x,y:J.y,z:zJ,net:net,main:[m0,m1],collector:collector,branches:branches,arms:all,bodyD:bodyD,dir:md});
     });
   });
   return out;
