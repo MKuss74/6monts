@@ -1558,7 +1558,7 @@ var COMPO={
  "Zone non chauffée - murs (pignons/étage)": [["Pierre massive 40-60 cm non isolée",2.2],["Non isolé (brique pleine/cavage)",2.2],["Bloc creux non isolé",1.8],["Isolé ±4 cm",0.8],["Isolé 8 cm +",0.35]]
 };
 var ALPHAS={"Extérieur":1,"Sol":0.7,"Espace non chauffé":0.6};
-var APP_VER="v208.2 · 23/12/2026 (Plans : tés à 90°, aimantation renforcée, cercles parasites et ancrages de té)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
+var APP_VER="v208.3 · 24/12/2026 (Plans : piquage déplaçable par son tuyau, té glissant et collecteur verrouillé)"; // à incrémenter à CHAQUE publication (affiché sous le titre + manifest court)
 var TABS=[["s-home","⌂ Accueil"],["s-chauf","🔥 Besoin thermique"],["s-fiches","📋 Fiches Chantier"],["s-plans","📐 Plans"],["s-clim","❄️ CLIM"],["s-san","🚰 Collecteurs"],["s-vmc","💨 VMC"],["s-dev","🧾 Devis"]]; // v116 : l'onglet mène à la page Fiches Chantier (boiler, bois...) et non plus directement à la fiche boiler
 var SUBTABS=[["s-projet","Géométrie"],["s-k","A · Parois & travaux"],["s-conso","B · Consommation"],["s-crois","✔ Croisement"],["s-pp","Pièce par pièce"],["s-em","Émetteurs"],["s-hyd","Hydraulique"]]; // v152/v159
 var curSub="s-projet";
@@ -7304,6 +7304,17 @@ function plPipeDragTeeLock(ri,vi,si,tees){ /* v208.2 : tous les bras aboutissant
   });
   return res;
 }
+function plPipeDragSegTee(p,seg,tees){ /* v208.3 : un segment appartenant à une branche est une prise du piquage complet, pas un morceau à étirer */
+  var best=null,bd=Infinity;if(!seg)return best;
+  (tees||[]).forEach(function(t){
+    (t.branches||[]).forEach(function(b){
+      if(b.ri!==seg.ri||b.ei==null)return;
+      var pp=PL.pipes[b.ri];if(!pp||!pp.pts||!pp.pts[b.ei]||!pp.pts[seg.si]||!pp.pts[seg.si+1])return;
+      var dd=plDist(p,t);if(dd<bd){bd=dd;best={ri:b.ri,vi:b.ei,tee:JSON.parse(JSON.stringify(t))}}
+    });
+  });
+  return best;
+}
 function plPipeDragStart(p,e){ /* v208.1 : prépare le geste SANS modifier la géométrie ; tap immobile = sélection, mouvement = drag */
   if(PL.mode!=="pipe"||!PL.pipeMorceaux||PL.penP)return false;
   var hit=plPipeDragHit(p);if(!hit.vert&&!hit.seg)return false;
@@ -7314,12 +7325,16 @@ function plPipeDragStart(p,e){ /* v208.1 : prépare le geste SANS modifier la g�
     var hv0=hit.vert,hq0=PL.pipes[hv0.ri].pts[hv0.vi];
     (PL.pipes||[]).forEach(function(pp,ri){if(!pp||!pp.pts||(pp.fl||0)!==(PL.floor||0))return;pp.pts.forEach(function(q,vi){if(plDist(q,hq0)<0.05&&plPipeDragTeeLock(ri,vi,null,tees).branch)hit.vert={ri:ri,vi:vi}})});
   }
+  function useTee(ri,vi,tee){var bp=PL.pipes[ri];if(!bp)return;mode="tee";teeSlide={ri:ri,vi:vi,tee:JSON.parse(JSON.stringify(tee))};
+    for(var bi=0;bi<bp.pts.length;bi++)add(ri,bi);
+    for(var bsi=0;bsi<bp.pts.length-1;bsi++)group.push({ri:ri,si:bsi});
+  }
   if(mode==="vert"&&hit.vert){ /* v208.2 : glisser le té translation TOUTE sa branche, donc le 90° et la longueur sont conservés */
     var branchTee=plPipeDragTeeLock(hit.vert.ri,hit.vert.vi,null,tees).branch;
-    if(branchTee){var bp=PL.pipes[hit.vert.ri];mode="tee";teeSlide={ri:hit.vert.ri,vi:hit.vert.vi,tee:JSON.parse(JSON.stringify(branchTee))};
-      for(var bi=0;bi<bp.pts.length;bi++)add(hit.vert.ri,bi);
-      for(var bsi=0;bsi<bp.pts.length-1;bsi++)group.push({ri:hit.vert.ri,si:bsi});
-    }
+    if(branchTee)useTee(hit.vert.ri,hit.vert.vi,branchTee);
+  }
+  if(mode==="seg"&&hit.seg){ /* v208.3 : glisser le tuyau d'un piquage déplace aussi toute sa branche et son té */
+    var segTee=plPipeDragSegTee(p,hit.seg,tees);if(segTee)useTee(segTee.ri,segTee.vi,segTee.tee);
   }
   if(mode==="multi"){
     (PL.pipeSegSel||[]).forEach(addSeg);if(hit.seg)addSeg(hit.seg);
@@ -7337,9 +7352,9 @@ function plPipeDragStart(p,e){ /* v208.1 : prépare le geste SANS modifier la g�
   for(var i=0;i<moves.length;i++){
     var m=moves[i],pp=PL.pipes[m.ri],q=pp.pts[m.vi],last=pp.pts.length-1;
     if(typeof q.z==="number"||((m.vi===0||m.vi===last)&&typeof pp.toFl==="number"))lockReason="Ancrage protégé : ce point est une montée verticale ou un passage d'étage ⊕.";
-    else if(plPipeDragTeeLock(m.ri,m.vi,null,tees).main)lockReason="Ancrage protégé : ce sommet aboutit à un té. Saisissez la branche par son té ou choisissez un sommet libre.";
+    else if(plPipeDragTeeLock(m.ri,m.vi,null,tees).main)lockReason="Ancrage protégé : ce sommet aboutit à un té. Saisissez le té ou le tuyau de la branche, ou choisissez un sommet libre.";
   }
-  if(mode!=="vert"&&mode!=="tee")for(var g=0;g<group.length;g++){var S=group[g];if(!lockReason&&plPipeDragTeeLock(S.ri,null,S.si,tees).main)lockReason="Ancrage protégé : ce morceau aboutit à un té. Déplacez la branche par son sommet ou choisissez un morceau libre."} /* v208.2 : en drag de sommet ou de té, le té est une barrière, pas un verrou du morceau voisin */
+  if(mode!=="vert"&&mode!=="tee")for(var g=0;g<group.length;g++){var S=group[g];if(!lockReason&&plPipeDragTeeLock(S.ri,null,S.si,tees).main)lockReason="Ancrage protégé : ce morceau aboutit à un té. Déplacez le piquage par son té ou son tuyau, ou choisissez un morceau libre."} /* v208.2 : en drag de sommet ou de té, le té est une barrière, pas un verrou du morceau voisin */
   var d={id:(e&&e.pointerId!=null)?e.pointerId:null,mode:mode,start:{x:p.x,y:p.y},ev:{ctrlKey:ctrl,metaKey:!!(e&&e.metaKey)},moves:moves,group:group,primary:primary,teeSlide:teeSlide,pipes0:JSON.parse(JSON.stringify(PL.pipes)),fits0:JSON.parse(JSON.stringify(PL.fits||[])),sel0:{pipeSel:PL.pipeSel,pipeSegSel:JSON.parse(JSON.stringify(PL.pipeSegSel||null))},pushed:false,moved:false,selected:false,attempted:false,blocked:false,blockNotified:false,lockReason:lockReason,lastSnap:null};
   d.barriers=plPipeDragBarriers(d);PL.pipeDrag=d;return true;
 }
@@ -7461,7 +7476,7 @@ function plPipeDragEnd(){ /* pointerup : tap = sélection ; drag abouti = une se
 function plPipeDragCancel(){ /* mode/étage/pincement/pointercancel : restauration complète, sans laisser un geste collé ni un undo vide */
   var d=PL.pipeDrag;if(!d)return;PL.pipeDrag=null;PL.pipes=JSON.parse(JSON.stringify(d.pipes0));PL.fits=JSON.parse(JSON.stringify(d.fits0));PL.pipeSel=d.sel0.pipeSel;PL.pipeSegSel=d.sel0.pipeSegSel;if(d.pushed&&PL.history&&PL.history.length)PL.history.pop();PL.hoverP0=null;
 }
-function plPipeSegToggle(){plPipeDragCancel();PL.pipeMorceaux=!PL.pipeMorceaux;if(!PL.pipeMorceaux){PL.pipeSegSel=null;plPipeSegHi();plRender();return}if(PL.penP)plPipeEnd(); /* v207.2/v208.1 : activer ▭ termine le tracé en cours */plPipeSegHi();plRender();alert("Mode morceaux : TAP = sélectionner (Ctrl = multi), GLISSER un sommet ou un morceau = déplacer. Les tés entrainent leur branche à 90° ; ⊕ et montées z sont des ancrages. Un geste = un Annuler.")} /* v207.2/v208.1 */
+function plPipeSegToggle(){plPipeDragCancel();PL.pipeMorceaux=!PL.pipeMorceaux;if(!PL.pipeMorceaux){PL.pipeSegSel=null;plPipeSegHi();plRender();return}if(PL.penP)plPipeEnd(); /* v207.2/v208.1 : activer ▭ termine le tracé en cours */plPipeSegHi();plRender();alert("Mode morceaux : TAP = sélectionner (Ctrl = multi), GLISSER un sommet, un morceau, un té ou sa branche = déplacer. Un té ou sa branche entraine tout le piquage ; ⊕ et montées z sont des ancrages. Un geste = un Annuler.")} /* v207.2/v208.1 */
 function plPipeSegHi(){var b=$("pl-pipe-seg");if(b)b.classList.toggle("on",!!PL.pipeMorceaux)}
 function plPipeSegPick(p,e){ /* v207 : UNIQUE source de sélection tuyau — tronçon (morceaux OFF) ou segment (ON) ; désambiguïsation angle = centre le plus proche ; Ctrl+clic = multi ; true si un tuyau est touché */
  var candS=[];(PL.pipes||[]).forEach(function(pp,pi){if(!pp||!pp.pts)return;if((pp.fl||0)!==(PL.floor||0))return;for(var i2=0;i2<pp.pts.length-1;i2++){var dp=plPtSegDist(p,pp.pts[i2],pp.pts[i2+1]);if(dp<=plRad(10))candS.push({ri:pi,si:i2,dp:dp,cx:(pp.pts[i2].x+pp.pts[i2+1].x)/2,cy:(pp.pts[i2].y+pp.pts[i2+1].y)/2})}});
